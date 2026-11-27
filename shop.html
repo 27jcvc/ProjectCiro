@@ -52,6 +52,12 @@
         .skip-link:focus {
             top: 0.5rem;
         }
+
+        /* Indicador de focus per als botons d'ordenació (el checkbox està ocult) */
+        .sort-option input:focus + span {
+            outline: 2px solid #5C1D24;
+            outline-offset: 2px;
+        }
     </style>
 </head>
 
@@ -66,7 +72,7 @@
     <header
         class="w-full px-6 py-6 md:px-12 flex justify-end items-center gap-4 md:gap-6 text-xs md:text-sm font-medium">
         <nav aria-label="Navegació principal" class="flex items-center gap-4 md:gap-6">
-            <a href="index.html#chi-siamo"
+            <a href="index.html#qui-som"
                 class="text-colorTitol hover:text-colorPrimary-hover transition-colors mr-2 rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
                 Qui som?</a>
 
@@ -82,12 +88,17 @@
         </nav>
 
         <!-- Cart Icon with badge -->
-        <section class="relative cursor-pointer ml-1 p-1 group" title="Carrito de compras">
-            <i class="fa-solid fa-cart-shopping group-hover:text-colorPrimary transition-colors text-lg md:text-xl"></i>
+        <section class="relative cursor-pointer ml-1 p-1 group" aria-label="Carret de la compra">
+            <i class="fa-solid fa-cart-shopping group-hover:text-colorPrimary transition-colors text-lg md:text-xl"
+                aria-hidden="true"></i>
+            <!-- Text visible també sense CSS: identifica el número com els articles del carret -->
+            <span class="sr-only">Articles al carret:</span>
             <span id="cart-badge"
                 class="absolute -top-1 -right-2 bg-colorPrimary text-colorBtnText font-bold w-4 h-4 rounded-full flex items-center justify-center border border-colorBorder">
                 0
             </span>
+            <!-- Regió viva: anuncia els canvis al carret -->
+            <p id="cart-status" class="sr-only" role="status" aria-live="polite"></p>
         </section>
     </header>
 
@@ -121,7 +132,7 @@
                 <legend class="visually-hidden">Ordenar per</legend>
 
                 <!-- Opció: Novetats -->
-                <label class="cursor-pointer">
+                <label class="cursor-pointer sort-option">
                     <input type="checkbox" name="sort" value="new" class="peer visually-hidden" checked>
 
                     <span class="bg-colorPrimary/10
@@ -143,7 +154,7 @@
                 </label>
 
                 <!-- Opció: Preu ascendent -->
-                <label class="cursor-pointer">
+                <label class="cursor-pointer sort-option">
                     <input type="checkbox" name="sort" value="price-asc" class="peer visually-hidden">
                     <span class="bg-colorPrimary/10
                                     text-colorPrimary
@@ -165,7 +176,7 @@
                 </label>
 
                 <!-- Opció: Preu descendent -->
-                <label class="cursor-pointer">
+                <label class="cursor-pointer sort-option">
                     <input type="checkbox" name="sort" value="price-desc" class="peer visually-hidden">
                     <span class="bg-colorPrimary/10
                                     text-colorPrimary
@@ -187,7 +198,7 @@
                 </label>
 
                 <!-- Opció: Puntuació -->
-                <label class="cursor-pointer">
+                <label class="cursor-pointer sort-option">
                     <input type="checkbox" name="sort" value="rating" class="peer visually-hidden" checked>
                     <span class="bg-colorPrimary/10
                                     text-colorPrimary
@@ -322,16 +333,16 @@
             <div class="flex flex-col items-start group">
                 <div class="w-full aspect-[16/10] bg-colorPrimary rounded-md overflow-hidden mb-3 relative shadow-sm">
                     <img src="https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=800&auto=format&fit=crop"
-                        alt="Gargantilla de Perles Cultivades"
+                        alt="Arracades de cristalls amb una pedra blava sobre una fulla verda"
                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none motion-reduce:transform-none" />
                 </div>
                 <button type="button" onclick="addToCart()"
-                    aria-label="Afegir a la cistella: Gargantilla de Perles Cultivades"
+                    aria-label="Afegir a la cistella: Arracades de Cristall Blau"
                     class="bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText text-[11px] px-3 py-1 rounded-md mb-2 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
                     Afegir a la cistella
                 </button>
                 <h3 class="italic font-semibold text-lg md:text-xl text-colorTitol leading-snug">
-                    Gargantilla de Perles Cultivades
+                    Arracades de Cristall Blau
                 </h3>
                 <p class="text-colorSubtitol text-xs md:text-sm font-medium mt-1">
                     580,00 €
@@ -395,47 +406,32 @@
 
         <!-- PEU DE PÀGINA -->
     <footer class="w-full border-t border-colorBorderDark/50 mt-12 pt-12 pb-8 px-6 md:px-12">
-        <section class="max-w-6xl mx-auto">
+        <div class="max-w-6xl mx-auto">
 
             <!-- Graella de 4 columnes -->
-            <section class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 mb-12 text-xs md:text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 mb-12 text-xs md:text-sm">
 
                 <!-- Columna 1: Atenció al Client -->
                 <section class="space-y-3">
                     <h3 class="font-medium text-sm md:text-base text-colorTitol mb-3">Atenció al Client</h3>
                     <ul class="space-y-2 text-colorSubtitol text-xs">
                         <li>
-                            <h2>
-                                <a href="#" class="hover:text-colorPrimary-hover transition-colors">Preguntes Freqüents
-                                    (FAQ)</a>
-                            </h2>
+                            <a href="#" class="hover:text-colorPrimary-hover transition-colors">Preguntes Freqüents (FAQ)</a>
                         </li>
                         <li>
-                            <h2>
-                                <a href="#" class="hover:text-colorPrimary-hover transition-colors">Seguiment de
-                                    comandes</a>
-                            </h2>
+                            <a href="#" class="hover:text-colorPrimary-hover transition-colors">Seguiment de comandes</a>
                         </li>
                         <li>
-                            <h2>
-                                <a href="#" class="hover:text-colorPrimary-hover transition-colors">Política de
-                                    devolucions i
-                                    reemborsaments</a>
-                            </h2>
+                            <a href="#" class="hover:text-colorPrimary-hover transition-colors">Política de devolucions i
+                                reemborsaments</a>
                         </li>
                         <li>
-                            <h2>
-                                <a href="#" class="hover:text-colorPrimary-hover transition-colors">Informació
-                                    d'enviaments i
-                                    terminis de lliurament</a>
-                            </h2>
+                            <a href="#" class="hover:text-colorPrimary-hover transition-colors">Informació d'enviaments i
+                                terminis de lliurament</a>
                         </li>
                         <li class="pt-1">
-                            <h2>
-                                <a href="#"
-                                    class="hover:text-colorPrimary-hover transition-colors leading-relaxed block">Contacte:
-                                    Correu de suport, telèfon o accés directe a WhatsApp/Xat.</a>
-                            </h2>
+                            <a href="#" class="hover:text-colorPrimary-hover transition-colors leading-relaxed block">Contacte:
+                                Correu de suport, telèfon o accés directe a WhatsApp/Xat.</a>
                         </li>
                     </ul>
                 </section>
@@ -445,49 +441,32 @@
                     <h3 class="font-medium text-sm md:text-base text-colorTitol mb-3">Confiança i Seguretat</h3>
                     <ul class="space-y-2 text-colorSubtitol text-xs">
                         <li>
-                            <h2>
-                                <a href="#" class="hover:text-colorPrimary-hover transition-colors">
-                                    Mètodes de pagament acceptats</a>
-                            </h2>
+                            <a href="#" class="hover:text-colorPrimary-hover transition-colors">Mètodes de pagament acceptats</a>
                         </li>
                         <li>
-                            <h2>
-                                <a href="#" class="hover:text-brand-burgundy transition-colors">Empreses de
-                                    transport</a>
-                            </h2>
+                            <a href="#" class="hover:text-colorPrimary-hover transition-colors">Empreses de transport</a>
                         </li>
                     </ul>
                 </section>
 
                 <!-- Columna 3: Informació Legal i Corporativa -->
                 <section class="space-y-3">
-                    <h3 class="font-medium text-sm md:text-base text-colorTitol mb-3">Informació Legal i Corporativa
-                    </h3>
+                    <h3 class="font-medium text-sm md:text-base text-colorTitol mb-3">Informació Legal i Corporativa</h3>
                     <ul class="space-y-2 text-colorSubtitol text-xs">
                         <li>
-                            <h2>
-                                <a href="#" class="hover:text-brand-burgundy transition-colors">Termes i
-                                    condicions</a>
-                            </h2>
+                            <a href="#" class="hover:text-colorPrimary-hover transition-colors">Termes i condicions</a>
                         </li>
                         <li>
-                            <h2>
-                                <a href="#" class="hover:text-brand-burgundy transition-colors">Política de privacitat i
-                                    Avís legal</a>
+                            <a href="#" class="hover:text-colorPrimary-hover transition-colors">Política de privacitat i
+                                Avís legal</a>
                         </li>
-                        </h2>
                         <li>
-                            <h2>
-                                <a href="#" class="hover:text-brand-burgundy transition-colors">Configuració / Política
-                                    de
-                                    cookies</a>
+                            <a href="#" class="hover:text-colorPrimary-hover transition-colors">Configuració / Política de
+                                cookies</a>
                         </li>
-                        </h2>
                         <li>
-                            <h2>
-                                <a href="#" class="hover:text-brand-burgundy transition-colors">Sobre nosaltres / La nostra
-                                    història</a>
-                            </h2>
+                            <a href="#" class="hover:text-colorPrimary-hover transition-colors">Sobre nosaltres / La nostra
+                                història</a>
                         </li>
                     </ul>
                 </section>
@@ -496,59 +475,59 @@
                 <section class="space-y-3">
                     <h3 class="font-medium text-sm md:text-base text-colorTitol mb-3">Navegació i Localització</h3>
                     <ul class="space-y-2 text-colorSubtitol text-xs">
-
                         <li>
-                            <h2>
-                                <a href="#"
-                                    class="hover:text-colorPrimary-hover text-colorSubtitol transition-colors">Selector
-                                    d'idioma i
-                                    moneda</a>
-                            </h2>
+                            <a href="#" class="hover:text-colorPrimary-hover transition-colors">Selector d'idioma i moneda</a>
                         </li>
                         <li>
-                            <h2>
-                                <a href="#" class="hover:text-colorPrimary-hover transition-colors">Cercador de botigues
-                                    físiques</a>
-                            </h2>
+                            <a href="#" class="hover:text-colorPrimary-hover transition-colors">Cercador de botigues físiques</a>
                         </li>
                     </ul>
                 </section>
 
-            </section>
+            </div>
+
+            <!-- Mapa del lloc: segona via de navegació cap a les pàgines del lloc -->
+            <nav aria-label="Mapa del lloc" class="pt-6 border-t border-colorBorderDark/40">
+                <h3 class="font-medium text-sm md:text-base text-colorTitol mb-3">Mapa del lloc</h3>
+                <ul class="flex flex-wrap gap-4 text-xs text-colorSubtitol">
+                    <li><a href="index.html" class="hover:text-colorPrimary-hover underline underline-offset-2 transition-colors">Inici</a></li>
+                    <li><a href="shop.html" class="hover:text-colorPrimary-hover underline underline-offset-2 transition-colors">Botiga</a></li>
+                    <li><a href="login.html" class="hover:text-colorPrimary-hover underline underline-offset-2 transition-colors">Inici de sessió</a></li>
+                    <li><a href="register.html" class="hover:text-colorPrimary-hover underline underline-offset-2 transition-colors">Crear compte</a></li>
+                </ul>
+            </nav>
 
             <!-- Línia inferior del peu -->
-            <section
-                class="pt-6 border-t border-colorBorderDark/40 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-brand-muted">
+            <div class="mt-12 pt-6 border-t border-colorBorderDark/40 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-brand-muted">
 
-                <h2 class="text-colorTitol">© 2024 Ciro. Tots els drets reservats.</h2>
-
+                <p class="text-colorTitol">© 2024 Ciro. Tots els drets reservats.</p>
 
                 <!-- Icones de xarxes socials -->
-                <section class="flex items-center space-x-4 text-base text-colorTitol">
-                    <h2>
+                <ul class="flex items-center space-x-4 text-base text-colorTitol">
+                    <li>
                         <a href="#" class="hover:text-colorPrimary-hover transition-colors" aria-label="X / Twitter">
-                            <i class="fa-brands fa-x-twitter"></i>
+                            <i class="fa-brands fa-x-twitter" aria-hidden="true"></i>
                         </a>
-                    </h2>
-                    <h2>
+                    </li>
+                    <li>
                         <a href="#" class="hover:text-colorPrimary-hover transition-colors" aria-label="Instagram">
-                            <i class="fa-brands fa-instagram"></i>
+                            <i class="fa-brands fa-instagram" aria-hidden="true"></i>
                         </a>
-                    </h2>
-                    <h2>
+                    </li>
+                    <li>
                         <a href="#" class="hover:text-colorPrimary-hover transition-colors" aria-label="YouTube">
-                            <i class="fa-brands fa-youtube"></i>
+                            <i class="fa-brands fa-youtube" aria-hidden="true"></i>
                         </a>
-                    </h2>
-                    <h2>
+                    </li>
+                    <li>
                         <a href="#" class="hover:text-colorPrimary-hover transition-colors" aria-label="LinkedIn">
-                            <i class="fa-brands fa-linkedin"></i>
+                            <i class="fa-brands fa-linkedin" aria-hidden="true"></i>
                         </a>
-                    </h2>
-                </section>
-            </section>
+                    </li>
+                </ul>
+            </div>
 
-        </section>
+        </div>
     </footer>
 
 
