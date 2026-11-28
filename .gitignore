@@ -1,0 +1,33 @@
+# ==========================================
+# ProjectCiro - .gitignore
+# ==========================================
+
+# --- Dependencias ---
+node_modules/
+vendor/              # PHP: dependencias de Composer (cuando añadas PHP)
+
+# --- Variables de entorno y secretos ---
+.env
+.env.*
+!.env.example
+
+# --- Compilación de Tailwind (generado con npm) ---
+src/output.css
+
+# --- Sistema ---
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# --- Editores e IDEs ---
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- PHP (cuando aplique) ---
+*.phar
+composer.lock        # opcional: quítalo si quieres versionarlo
+.phpunit.result.cache
