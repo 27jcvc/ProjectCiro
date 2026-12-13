@@ -1,75 +1,166 @@
 <?php
+/**
+ * Database.php - Configuración y conexión PDO segura
+ * 
+ * Implementa:
+ * - Prepared statements con bindParam/bindValue
+ * - Atributos PDO seguros (ERRMODE_EXCEPTION, EMULATE_PREPARES=false)
+ * - Conexión con charset utf8mb4
+ * 
+ * @package ProjectCiro\Config
+ * @author Ciro Team
+ * @version 1.0
+ */
 
-
-// Leemos el archivo .env de forma nativa
+// Cargar variables de entorno
 $env = parse_ini_file(__DIR__ . '/.env');
 
-// Definimos las constantes usando los valores leídos del .env
+// Constantes de configuración
 define('HOST', $env['HOST'] ?? 'localhost');
 define('DBNAME', $env['DBNAME'] ?? '');
 define('USER', $env['USER'] ?? 'root');
 define('PASS', $env['PASS'] ?? '');
+
+/**
+ * Clase Database - Gestión de conexiones PDO
+ * 
+ * Proporciona métodos estáticos para obtener y cerrar conexiones PDO
+ * configuradas de forma segura para prevenir inyección SQL.
+ * 
+ * Archivos SQL:
+ * - db_schema.sql: Estructura de la BD (tablas, índices, FKs)
+ * - db_seed.sql: Datos iniciales / de ejemplo
+ */
 class Database {
-
-    public static function getConnection(): PDO | null {
-
+    /**
+     * Obtiene una conexión PDO configurada de forma segura
+     * 
+     * Configura atributos críticos de seguridad:
+     * - ATTR_ERRMODE => EXCEPTION: lanza excepciones en errores
+     * - ATTR_EMULATE_PREPARES => false: usa prepared statements nativos
+     * - ATTR_DEFAULT_FETCH_MODE => FETCH_ASSOC: arrays asociativos por defecto
+     * 
+     * @return PDO|null Conexión PDO o null si falla la conexión
+     * @throws PDOException Si hay error de conexión (modo ERRMODE_EXCEPTION)
+     */
+    public static function getConnection(): ?PDO {
         try {
-            // Construye la conexión MySQL mediante PDO con los datos configurados arriba.
-            // Usamos las constantes
-            $connexio = new PDO(
-                "mysql:host=" . HOST . ";dbname=" . DBNAME . ";charset=utf8mb4", USER, PASS);
+            $dsn = "mysql:host=" . HOST . ";dbname=" . DBNAME . ";charset=utf8mb4";
+            
+            $connexio = new PDO($dsn, USER, PASS, [
+                // Seguridad: excepciones en lugar de errores silenciosos
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                // Seguridad: prepared statements nativos (no emulados) - evita inyección SQL
+                PDO::ATTR_EMULATE_PREPARES => false,
+                // Fetch por defecto como array asociativo
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                // MySQL: desactivar buffer de resultados para consultas grandes
+                PDO::MYSQL_ATTR_USE_BUFFERED_QUERY => true,
+            ]);
 
-            // Entrega la conexión al código que necesite consultar la base de datos.
             return $connexio;
 
         } catch (PDOException $e) {
-            // Muestra el motivo de fallo y comunica al llamador que no hay conexión disponible.
-            echo "Error: " . $e -> getMessage();
-
+            // En producción: loguear, no mostrar al usuario
+            error_log("Error de conexión PDO: " . $e->getMessage());
             return null;
         }
     }
 
-    // Crea y devuelve una conexión PDO; devuelve null si la conexión no puede establecerse.
-
-    // Libera la referencia local a la conexión e informa si había una conexión que cerrar.
-    public static function close($connexio): bool{
-
-        // No hay nada que liberar si el intento de conexión devolvió null.
+    /**
+     * Cierra la conexión PDO
+     * 
+     * Asignar null a la variable PDO cierra la conexión y libera recursos.
+     * 
+     * @param PDO|null $connexio Conexión a cerrar
+     * @return bool True si se cerró, false si era null
+     */
+    public static function close(?PDO $connexio): bool {
         if ($connexio === null) {
             return false;
         }
-
-        // Al finalizar una petición web PHP también libera los recursos de la conexión.
-        // Asignar null libera esta referencia; closeCursor() solo liberaría resultados de una sentencia.
+        // Asignar null cierra la conexión y libera recursos
         $connexio = null;
-
         return true;
     }
 
+    /**
+     * Inicializa la base de datos completa: esquema + datos semilla
+     * 
+     * Ejecuta en orden:
+     * 1. db_schema.sql - Estructura de la BD (tablas, índices, FKs)
+     * 2. db_seed.sql - Datos iniciales / de ejemplo
+     * 
+     * @return void
+     */
+    public static function inicialize(): void {
+        self::runSchema();
+        self::runSeed();
+    }
 
-        // Ejecuta el script SQL de inicialización si está presente en el directorio del controlador.
-    public static function inicialize(): void{
-        
+    /**
+     * Ejecuta solo el esquema de la base de datos (db_schema.sql)
+     * Crea tablas, índices, foreign keys, etc.
+     * 
+     * @return void
+     */
+    public static function runSchema(): void {
+        self::executeSqlFile('db_schema.sql');
+    }
 
+    /**
+     * Ejecuta solo los datos semilla (db_seed.sql)
+     * Inserta datos iniciales / de ejemplo
+     * 
+     * @return void
+     */
+    public static function runSeed(): void {
+        self::executeSqlFile('db_seed.sql');
+    }
+
+    /**
+     * Ejecuta un archivo SQL
+     * 
+     * @param string $filename Nombre del archivo en config/
+     * @return void
+     */
+    private static function executeSqlFile(string $filename): void {
         try {
-            // Abre la conexión y localiza el archivo SQL relativo a este archivo PHP.
-            // Usamos las constantes
-            $connexio = new PDO("mysql:host=" . HOST . ";charset=utf8mb4", USER, PASS);
-            $sqlPath = __DIR__ . '/pt04_julio_vazquez.sql';
+            $dsn = "mysql:host=" . HOST . ";charset=utf8mb4";
+            $connexio = new PDO($dsn, USER, PASS, [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_EMULATE_PREPARES => false,
+            ]);
 
-            // Lee y ejecuta el script para crear la estructura y cargar los datos iniciales.
+            $sqlPath = __DIR__ . '/' . $filename;
+
             if (file_exists($sqlPath)) {
                 $sql = file_get_contents($sqlPath);
                 $connexio->exec($sql);
+            } else {
+                error_log("Archivo SQL no encontrado: " . $sqlPath);
             }
 
-            // Libera la conexión después de la inicialización.
-            Database::close($connexio);
-            
+            self::close($connexio);
+
         } catch (PDOException $e) {
-            // Informa de errores PDO durante la ejecución del script de inicialización.
-            echo "Error: " . $e -> getMessage();
+            error_log("Error ejecutando $filename: " . $e->getMessage());
         }
-    }    
+    }
 }
+
+/**
+ * EJEMPLO DE USO CON bindParam() Y bindValue()
+ * 
+ * // bindValue: vincula VALOR (se evalúa ahora)
+ * $stmt = $pdo->prepare('SELECT * FROM usuarios WHERE id = :id');
+ * $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+ * $stmt->execute();
+ * 
+ * // bindParam: vincula VARIABLE POR REFERENCIA (se evalúa en execute())
+ * $stmt = $pdo->prepare('INSERT INTO logs (mensaje) VALUES (:msg)');
+ * $stmt->bindParam(':msg', $mensaje, PDO::PARAM_STR);
+ * foreach ($mensajes as $mensaje) {
+ *     $stmt->execute(); // $mensaje cambia en cada iteración
+ * }
+ */

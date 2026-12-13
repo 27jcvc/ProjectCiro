@@ -11,38 +11,110 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <script src="./public/js/forms.js" defer></script>
+
+    <!-- Estils dels missatges de validació (no depenen de recompilar Tailwind) -->
+    <style>
+        .form-message {
+            margin-top: 0.75rem;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            line-height: 1.4;
+        }
+
+        .form-message[data-state="error"] {
+            color: #7a1c1c;
+            border-color: #7a1c1c;
+            background: #fbecec;
+        }
+
+        .form-message[data-state="success"] {
+            color: #1d5c2a;
+            border-color: #1d5c2a;
+            background: #edf7ef.
+        }
+
+        .form-message[hidden] {
+            display: none;
+        }
+
+        .form-help {
+            margin-top: 0.25rem;
+            font-size: 0.6875rem;
+            color: #3C3734;
+        }
+
+        .form-error {
+            margin-top: 0.25rem;
+            font-size: 0.6875rem;
+            font-weight: 600;
+            color: #7a1c1c;
+        }
+
+        .form-error[hidden] {
+            display: none;
+        }
+    </style>
 </head>
 
 <body class="min-h-screen flex flex-col justify-between bg-brand-bg text-brand-dark">
 
-        <!-- HEADER / NAVIGATION -->
+    <!-- Enllaç per saltar al contingut (primer element en tabular) -->
+    <a href="#formulari"
+        class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-white focus:text-colorTitol focus:px-4 focus:py-2 focus:rounded focus:underline focus:outline-none focus:ring-2 focus:ring-colorPrimary">
+        Saltar al contingut principal
+    </a>
+
+    <!-- HEADER / NAVIGATION -->
     <header
         class="w-full px-6 py-6 md:px-12 flex justify-end items-center gap-4 md:gap-6 text-xs md:text-sm font-medium border-b border-colorBorderDark/50">
-        
-        <a href="index.php?action=home" class="text-colorTitol hover:text-colorPrimary-hover font-medium text-base underline underline-offset-4 transition-colors">
-            Tornar al inici
-        </a>
+        <nav aria-label="Navegació principal">
+            <a href="index.php?action=home" 
+                class="text-colorTitol hover:text-colorPrimary-hover font-medium text-base underline underline-offset-4 transition-colors">
+                Tornar al inici
+            </a>
+        </nav>
     </header>
 
 
     <!-- MAIN CONTENT / REGISTRATION SECTION -->
     <main class="flex-grow flex items-center justify-center px-4 py-8 md:py-12">
-        <div class="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-stretch">
+        <section class="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-stretch">
 
             <!-- LEFT COLUMN: FORM CARD -->
-            <div class="border border-colorBorder md:border-2 rounded-xl p-8 md:p-12 flex flex-col justify-center min-h-[420px]">
+            <section
+                class="border border-colorBorder md:border-2 rounded-xl p-8 md:p-12 flex flex-col justify-center min-h-[420px]">
                 <h1 class="text-2xl md:text-3xl font-serif font-normal text-colorTitol mb-6">
                     Registrar-me
                 </h1>
 
-                <form action="javascript:alert('Registre completat!')" method="POST" class="space-y-3.5">
+                <!-- MOSTRAR ERRORES SI LOS HAY -->
+                <?php if (!empty($registerErrors)): ?>
+                    <div class="form-message" data-state="error" role="alert">
+                        <ul class="list-disc list-inside space-y-1">
+                            <?php foreach ($registerErrors as $error): ?>
+                                <li><?= htmlspecialchars($error) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                <?php endif; ?>
+
+                <form action="index.php?action=register" method="post" class="space-y-3.5" id="formulari" novalidate>
+                    <!-- CSRF Token -->
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? bin2hex(random_bytes(32))) ?>">
+
                     <!-- Nom -->
                     <div>
                         <label for="nom" class="block text-xs text-colorTitol mb-1 font-medium">
                             Nom
                         </label>
-                        <input type="text" id="nom" name="nom" required
+                        <input type="text" id="nom" name="nom" required autocomplete="name"
+                            value="<?= htmlspecialchars($registerData['nom'] ?? '') ?>"
                             class="rounded-xs w-full bg-white border border-colorBorderDark rounded-sm px-3 py-2 text-sm text-colorTitol focus:outline-none focus:ring-1 focus:ring-colorBorder shadow-inner">
                     </div>
 
@@ -51,7 +123,8 @@
                         <label for="email" class="block text-xs text-colorTitol mb-1 font-medium">
                             Correu electrònic
                         </label>
-                        <input type="email" id="email" name="email" required
+                        <input type="email" id="email" name="email" required autocomplete="email"
+                            value="<?= htmlspecialchars($registerData['email'] ?? '') ?>"
                             class="rounded-xs w-full bg-white border border-colorBorderDark rounded-sm px-3 py-2 text-sm text-colorTitol focus:outline-none focus:ring-1 focus:ring-colorBorder shadow-inner">
                     </div>
 
@@ -60,8 +133,11 @@
                         <label for="password" class="block text-xs text-colorTitol mb-1 font-medium">
                             Contrasenya
                         </label>
-                        <input type="password" id="password" name="password" required
+                        <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password"
+                            aria-describedby="password-help password-error"
                             class="rounded-xs w-full bg-white border border-colorBorderDark rounded-sm px-3 py-2 text-sm text-colorTitol focus:outline-none focus:ring-1 focus:ring-colorBorder shadow-inner">
+                        <p id="password-help" class="form-help">Mínim 8 caràcters, majúscula, minúscula i número.</p>
+                        <p id="password-error" class="form-error" hidden></p>
                     </div>
 
                     <!-- Confirma la contrasenya -->
@@ -69,38 +145,52 @@
                         <label for="confirm_password" class="block text-xs text-colorTitol mb-1 font-medium">
                             Confirma la contrasenya
                         </label>
-                        <input type="password" id="confirm_password" name="confirm_password" required
+                        <input type="password" id="confirm_password" name="confirm_password" required minlength="8" autocomplete="new-password"
+                            aria-describedby="confirm_password-error"
                             class="rounded-xs w-full bg-white border border-colorBorderDark rounded-sm px-3 py-2 text-sm text-colorTitol focus:outline-none focus:ring-1 focus:ring-colorBorder shadow-inner">
+                        <p id="confirm_password-error" class="form-error" hidden></p>
                     </div>
 
                     <!-- Botó Enviar -->
                     <div class="pt-2">
-                        <button type="submit"
-                            class="bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText text-xs font-normal px-6 py-2 rounded transition-colors shadow-sm">
+                        <button type="submit" aria-label="Enviar" 
+                            class="bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText text-xs font-normal px-6 py-2 rounded transition-colors shadow-sm w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 cursor-pointer">
                             Enviar
                         </button>
                     </div>
 
+                    <p id="form-status" class="form-message" role="alert" hidden></p>
+
                     <!-- Ja tinc compte link -->
-                    <div class="pt-1">
-                        <a href="index.php?action=login" class="text-xs text-colorTitol hover:text-colorPrimary-hover underline underline-offset-2 transition-colors">
+                    <section class="pt-1">
+                        <a href="index.php?action=login" aria-label="Ja tinc compte"
+                            class="text-xs text-colorTitol hover:text-colorPrimary-hover underline underline-offset-2 transition-colors">
                             Ja tinc compte
                         </a>
-                    </div>
+                    </section>
                 </form>
-            </div>
+            </section>
 
         <!-- RIGHT COLUMN: IMAGE CARD -->
-        <div class="w-full h-full min-h-[460px] rounded-3xl overflow-hidden shadow-sm">
+        <section class="w-full h-full min-h-[460px] rounded-3xl overflow-hidden shadow-sm">
             <img src="https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=1000&auto=format&fit=crop" 
                 alt="Taller de joieria i poliment d'un anell de diamants" 
-                class="w-full h-full object-cover object-center"/>
-        </div>
+                class="w-full h-full object-cover object-center" />
+        </section>
 
-        </div>
+        </section>
     </main>
 
     <footer class="w-full border-t border-colorBorderDark/50 mt-12 pt-12 pb-8 px-6 md:px-12">
+        <nav aria-label="Mapa del lloc" class="max-w-4xl mx-auto">
+            <h2 class="font-medium text-sm md:text-base text-colorTitol mb-3">Mapa del lloc</h2>
+            <ul class="flex flex-wrap gap-4 text-xs text-colorSubtitol">
+                <li><a href="index.php?action=home" class="hover:text-colorPrimary-hover underline underline-offset-2 transition-colors">Inici</a></li>
+                <li><a href="index.php?action=shop" class="hover:text-colorPrimary-hover underline underline-offset-2 transition-colors">Botiga</a></li>
+                <li><a href="index.php?action=login" class="hover:text-colorPrimary-hover underline underline-offset-2 transition-colors">Inici de sessió</a></li>
+                <li><a href="index.php?action=register" class="hover:text-colorPrimary-hover underline underline-offset-2 transition-colors">Crear compte</a></li>
+            </ul>
+        </nav>
     </footer>
 
 </body>

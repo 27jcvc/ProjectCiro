@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Cliente – Mis pedidos</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: { extend: {
+    fontFamily: { sans: ['Inter', 'sans-serif'] },
+    colors: { wine: '#5c1d24', sand: '#ded4ca', cream: '#f6f2ec', line: '#e9e4db', ink: '#222220', muted: '#6b665e', faint: '#8a8578' },
+    boxShadow: { card: '0 4px 16px rgba(92,29,36,.07)' }
+  } }
+}
+</script>
+</head>
+<body class="bg-sand font-sans text-ink antialiased">
+
+<!-- Nav -->
+<nav class="flex items-center justify-between h-[68px] px-6 lg:px-10 border-b border-[#cdbfb1]">
+  <div class="flex items-center gap-8">
+    <a href="#" class="text-2xl italic font-medium text-wine">Ciro</a>
+    <a href="#" class="text-[15px] hover:underline">Qui som?</a>
+  </div>
+  <div class="flex items-center gap-3">
+    <span class="grid place-items-center size-8 rounded-full bg-wine text-white text-xs font-medium">2</span>
+    <span class="size-8 rounded-full bg-wine"></span>
+    <span class="hidden sm:inline text-sm font-medium">Lucía Martín</span>
+  </div>
+</nav>
+
+<div class="mx-auto max-w-[1440px] grid gap-8 p-6 lg:p-10 lg:grid-cols-[280px_1fr] items-start">
+
+  <!-- Sidebar -->
+  <aside class="rounded-xl bg-white border border-line shadow-card p-5">
+    <div class="flex items-center gap-3">
+      <span class="size-11 rounded-full bg-wine"></span>
+      <div class="min-w-0"><p class="text-sm font-semibold">Lucía Martín</p><p class="text-xs text-faint truncate">lucia.martin@mail.com</p></div>
+    </div>
+    <hr class="my-4 border-line">
+    <ul class="flex flex-col gap-1 text-[13px]">
+      <li><a href="#" class="flex items-center gap-3 rounded-lg bg-wine text-white font-medium px-4 py-3">📦 Mis pedidos</a></li>
+      <li><a href="#" class="flex items-center gap-3 rounded-lg text-muted px-4 py-3 hover:bg-cream">♡ Lista de favoritos</a></li>
+      <li><a href="#" class="flex items-center gap-3 rounded-lg text-muted px-4 py-3 hover:bg-cream">⌖ Direcciones</a></li>
+      <li><a href="#" class="flex items-center gap-3 rounded-lg text-muted px-4 py-3 hover:bg-cream">▭ Métodos de pago</a></li>
+      <li><a href="#" class="flex items-center gap-3 rounded-lg text-muted px-4 py-3 hover:bg-cream">⚙ Preferencias</a></li>
+      <li><a href="#" class="flex items-center gap-3 rounded-lg text-muted px-4 py-3 hover:bg-cream">☰ Configuración</a></li>
+      <li><a href="#" class="flex items-center gap-3 rounded-lg text-muted px-4 py-3 hover:bg-cream">⇥ Cerrar sesión</a></li>
+    </ul>
+  </aside>
+
+  <!-- Principal -->
+  <main class="min-w-0 space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-[26px] italic font-medium leading-tight">Mis pedidos</h1>
+        <p class="text-sm text-muted">Consulta el estado de tus compras</p>
+      </div>
+      <a href="#" class="rounded-[10px] bg-wine text-white text-sm font-medium px-5 py-3 hover:opacity-90">Volver a la tienda</a>
+    </div>
+
+    <!-- Resumen -->
+    <section class="grid gap-6 md:grid-cols-3">
+      <article class="rounded-xl bg-white border border-line shadow-card p-6">
+        <p class="text-[13px] text-muted">Pedidos totales</p>
+        <div class="mt-5 flex items-center justify-between"><span class="text-[22px] font-semibold">12</span><span class="rounded-full bg-[#f0ede6] text-muted text-[11px] font-medium px-2 py-0.5">+2 este mes</span></div>
+      </article>
+      <article class="rounded-xl bg-wine text-white shadow-card p-6">
+        <p class="text-[13px] text-sand">En curso</p>
+        <div class="mt-5"><span class="text-[22px] font-semibold">1</span></div>
+      </article>
+      <article class="rounded-xl bg-white border border-line shadow-card p-6">
+        <p class="text-[13px] text-muted">Gasto acumulado</p>
+        <div class="mt-5 flex items-center justify-between"><span class="text-[22px] font-semibold">2.240 €</span><span class="rounded-full bg-[#f0ede6] text-muted text-[11px] font-medium px-2 py-0.5">−8%</span></div>
+      </article>
+    </section>
+
+    <!-- Búsqueda y filtros -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <input type="search" placeholder="🔍  Buscar en mis pedidos…"
+        class="w-full sm:w-[300px] h-9 rounded-full bg-white border border-[#d9cfc3] px-4 text-[13px] placeholder:text-muted outline-none focus:ring-2 focus:ring-wine/30">
+      <div class="flex flex-wrap gap-2 text-[13px] font-medium">
+        <button class="rounded-full bg-wine text-white px-4 py-1.5">✓ Todos</button>
+        <button class="rounded-full bg-white border border-[#d9cfc3] text-wine px-4 py-1.5 hover:bg-cream">Enviado</button>
+        <button class="rounded-full bg-white border border-[#d9cfc3] text-wine px-4 py-1.5 hover:bg-cream">Entregado</button>
+        <button class="rounded-full bg-white border border-[#d9cfc3] text-wine px-4 py-1.5 hover:bg-cream">Cancelado</button>
+      </div>
+    </div>
+
+    <!-- Tabla -->
+    <section class="rounded-xl bg-white border border-line shadow-card p-6 overflow-x-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-semibold">Últimos pedidos</h2>
+        <a href="#" class="text-[13px] font-medium text-wine hover:underline">Ver todos →</a>
+      </div>
+      <table class="w-full min-w-[680px] text-left">
+        <thead>
+          <tr class="bg-cream text-[10.5px] uppercase tracking-wider text-faint">
+            <th class="py-2 pl-2 rounded-l-md font-medium">Pedido</th><th class="py-2 font-medium">Artículos</th><th class="py-2 font-medium">Fecha</th><th class="py-2 font-medium">Total</th><th class="py-2 rounded-r-md font-medium">Estado</th>
+          </tr>
+        </thead>
+        <tbody class="text-[13px] divide-y divide-[#ece7de]">
+          <tr class="h-[72px]"><td class="pl-2 font-medium text-wine">#ORD-1042</td><td><div class="flex items-center gap-3 text-muted"><span class="size-9 rounded-lg bg-[#ebe3da] border border-[#ddd2c5]"></span>Anillo Compromiso Gold Royale</div></td><td class="text-muted">28 nov 2026</td><td class="font-medium">1.250,00 €</td><td><span class="rounded-full bg-[#e9e7f2] text-[#4a4670] text-xs font-medium px-3 py-1">Enviado</span></td></tr>
+          <tr class="h-[72px]"><td class="pl-2 font-medium text-wine">#ORD-1029</td><td><div class="flex items-center gap-3 text-muted"><span class="size-9 rounded-lg bg-[#ebe3da] border border-[#ddd2c5]"></span>Gargantilla Perlas Cultivadas</div></td><td class="text-muted">14 nov 2026</td><td class="font-medium">580,00 €</td><td><span class="rounded-full bg-[#e3ecdf] text-[#3e5c36] text-xs font-medium px-3 py-1">Entregado</span></td></tr>
+          <tr class="h-[72px]"><td class="pl-2 font-medium text-wine">#ORD-1017</td><td><div class="flex items-center gap-3 text-muted"><span class="size-9 rounded-lg bg-[#ebe3da] border border-[#ddd2c5]"></span>Pendientes Hoop Silver Classic</div></td><td class="text-muted">02 nov 2026</td><td class="font-medium">120,00 €</td><td><span class="rounded-full bg-[#e3ecdf] text-[#3e5c36] text-xs font-medium px-3 py-1">Entregado</span></td></tr>
+          <tr class="h-[72px]"><td class="pl-2 font-medium text-wine">#ORD-1008</td><td><div class="flex items-center gap-3 text-muted"><span class="size-9 rounded-lg bg-[#ebe3da] border border-[#ddd2c5]"></span>Pulsera Rígida Titanio Black</div></td><td class="text-muted">21 oct 2026</td><td class="font-medium">290,00 €</td><td><span class="rounded-full bg-[#ebe8e1] text-muted text-xs font-medium px-3 py-1">Cancelado</span></td></tr>
+        </tbody>
+      </table>
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p class="text-xs text-faint">Mostrando 4 de 12 pedidos</p>
+        <nav class="flex items-center gap-2 text-sm" aria-label="Paginación">
+          <a href="#" class="rounded-lg border border-wine text-wine px-3 py-1.5">← Previous</a>
+          <a href="#" class="grid place-items-center size-8 rounded-lg bg-wine text-white">1</a>
+          <a href="#" class="grid place-items-center size-8 rounded-lg bg-wine/90 text-white">2</a>
+          <a href="#" class="grid place-items-center size-8 rounded-lg bg-wine/90 text-white">3</a>
+          <span class="grid place-items-center size-8 rounded-lg bg-wine/90 text-white">…</span>
+          <a href="#" class="rounded-lg bg-wine text-white px-4 py-1.5">Next →</a>
+        </nav>
+      </div>
+    </section>
+
+    <!-- Datos de cuenta -->
+    <section class="grid gap-6 md:grid-cols-2">
+      <article class="rounded-xl bg-white border border-line shadow-card p-6 text-sm">
+        <h3 class="text-[11px] uppercase tracking-wider text-faint mb-2">Dirección de envío</h3>
+        <p class="font-medium">Calle Mayor 12, 2º 1ª</p><p class="text-muted">08001 Barcelona, España</p>
+        <a href="#" class="mt-3 inline-block text-[13px] font-medium text-wine hover:underline">Cambiar</a>
+      </article>
+      <article class="rounded-xl bg-white border border-line shadow-card p-6 text-sm">
+        <h3 class="text-[11px] uppercase tracking-wider text-faint mb-2">Método de pago</h3>
+        <p class="font-medium">Visa •••• 4417</p><p class="text-muted">Caduca 08/28</p>
+        <a href="#" class="mt-3 inline-block text-[13px] font-medium text-wine hover:underline">Cambiar</a>
+      </article>
+    </section>
+  </main>
+</div>
+
+<!-- Footer -->
+<footer class="mt-6 border-t border-[#cdbfb1] px-6 lg:px-20 pt-12 pb-8">
+  <div class="mx-auto max-w-[1276px] grid gap-8 sm:grid-cols-2 lg:grid-cols-4 text-[14px]">
+    <div><h4 class="text-lg font-medium mb-4">Atención al Cliente</h4><ul class="space-y-3 text-[#292929]"><li>Preguntas Frecuentes (FAQ)</li><li>Política de devoluciones y reembolsos</li><li>Información de envíos y tiempos de entrega</li><li>Contacto: Correo de soporte, teléfono o acceso directo a WhatsApp/Chat.</li></ul></div>
+    <div><h4 class="text-lg font-medium mb-4">Confianza y Seguridad</h4><ul class="space-y-3 text-[#292929]"><li>Métodos de pago aceptados</li><li>Empresas de transporte</li></ul></div>
+    <div><h4 class="text-lg font-medium mb-4">Información Legal y Corporativa</h4><ul class="space-y-3 text-[#292929]"><li>Términos y condiciones</li><li>Política de privacidad y Aviso legal</li><li>Configuración / Política de cookies</li><li>Sobre nosotros / Nuestra historia</li></ul></div>
+    <div><h4 class="text-lg font-medium mb-4">Navegación y Localización</h4><ul class="space-y-3 text-[#292929]"><li>Selector de idioma y moneda</li><li>Buscador de tiendas físicas</li></ul></div>
+  </div>
+  <div class="mx-auto max-w-[1276px] mt-10 pt-5 border-t border-wine/60 flex flex-wrap items-center justify-between gap-4 text-sm text-muted">
+    <p>© 2026 Ciro. Todos los derechos reservados.</p>
+    <div class="flex gap-4 text-ink font-semibold"><a href="#" aria-label="X">X</a><a href="#" aria-label="Instagram">IG</a><a href="#" aria-label="YouTube">YT</a><a href="#" aria-label="LinkedIn">in</a></div>
+  </div>
+</footer>
+</body>
+</html>

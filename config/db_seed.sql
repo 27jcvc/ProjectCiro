@@ -1,37 +1,28 @@
--- Crea la base de datos solo si todavía no existe.
-CREATE DATABASE IF NOT EXISTS `pt04_julio_vazquez`
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
+-- ============================================================================
+-- 02_inicializar_datos.sql
+-- Inserción de datos iniciales / de ejemplo
+-- Ejecutar DESPUÉS de 01_crear_bbdd.sql
+-- ============================================================================
 
--- Selecciona la base de datos donde se crearán la tabla y los datos de ejemplo.
 USE `pt04_julio_vazquez`;
 
--- Asegura la codificación correcta de acentos, símbolos y del signo del euro.
 SET NAMES utf8mb4;
 
--- Eliminar la tabla previa si existe para limpiar tablas huérfanas.
--- Esta instrucción queda desactivada para conservar los datos ya guardados.
---  DROP TABLE IF EXISTS `articles`;
+-- ============================================================================
+-- DATOS INICIALES: usuaris
+-- Hash correcto para '123456' generado con password_hash('123456', PASSWORD_DEFAULT)
+-- ============================================================================
+INSERT INTO `usuaris` (`nom`, `email`, `password`, `rol`) VALUES
+('Administrador Principal', 'admin@ciro.com', '$2y$10$uNcEZdRC5MbiqeTbkZSUYOfXDazALpOfyvvdc7xTAb7Dym1Xl55jK', 'admin'),
+('Julio Vázquez', 'julio@ciro.com', '$2y$10$uNcEZdRC5MbiqeTbkZSUYOfXDazALpOfyvvdc7xTAb7Dym1Xl55jK', 'user')
+ON DUPLICATE KEY UPDATE
+    `nom` = VALUES(`nom`),
+    -- NO actualizar password para no sobrescribir cambios del usuario
+    `rol` = VALUES(`rol`);
 
--- Crea la tabla de artículos si aún no existe.
-CREATE TABLE IF NOT EXISTS `articles` (
-    -- Identificador numérico único que aumenta automáticamente.
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    -- Nombre de la joya, con un máximo de 255 caracteres.
-    `titol` VARCHAR(255) NOT NULL,
-    -- Descripción de la joya: material, acabado, etc.
-    `cos` TEXT NOT NULL,
-    -- Precio de venta en euros.
-    `preu` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    -- URL de la imagen principal de la joya.
-    `imatge` VARCHAR(500) NULL DEFAULT NULL,
-    -- Impide guardar dos artículos con el mismo título.
-    UNIQUE KEY `uq_articles_titol` (`titol`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- Inserta las joyas de muestra y actualiza sus datos si el título ya existe.
--- ON DUPLICATE KEY UPDATE mantiene la inicialización idempotente:
--- Database::inicialize() ejecuta este archivo en cada petición.
+-- ============================================================================
+-- DATOS INICIALES: articles (joyas)
+-- ============================================================================
 INSERT INTO `articles` (`titol`, `cos`, `preu`, `imatge`) VALUES
 ('Anillo Solitario Diamond Sparkle', 'Anillo solitario en oro blanco de 18 quilates con diamante central de 0,50 quilates y engaste de cuatro garras. Acabado pulido brillante y talla ajustable.', 450.00, 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'),
 ('Pulsera Rígida Titanio Black', 'Pulsera rígida de titanio con acabado negro mate y cierre de presión. Diseño minimalista, ligero y resistente al desgaste.', 290.00, 'https://images.unsplash.com/photo-1573408301185-9146fe634ad0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'),
@@ -61,3 +52,32 @@ ON DUPLICATE KEY UPDATE
     `cos` = VALUES(`cos`),
     `preu` = VALUES(`preu`),
     `imatge` = VALUES(`imatge`);
+
+-- ============================================================================
+-- DATOS DE EJEMPLO: adreces (usuario admin, id=1)
+-- ============================================================================
+INSERT IGNORE INTO `adreces` (`usuari_id`, `nom`, `cognoms`, `adreca`, `ciutat`, `codi_postal`, `provincia`, `pais`, `telefon`, `es_principal`) VALUES
+(1, 'Administrador', 'Principal', 'Carrer Major 123', 'Barcelona', '08001', 'Barcelona', 'Espanya', '+34 600 111 222', 1);
+
+-- ============================================================================
+-- DATOS DE EJEMPLO: metodes_pagament
+-- ============================================================================
+INSERT IGNORE INTO `metodes_pagament` (`usuari_id`, `tipus`, `titular`, `numero_masked`, `expiracio`, `es_principal`) VALUES
+(1, 'targeta', 'Administrador Principal', '•••• •••• •••• 1234', '2028-12-01', 1);
+
+-- ============================================================================
+-- DATOS DE EJEMPLO: favoritos (opcional)
+-- ============================================================================
+-- INSERT IGNORE INTO `favoritos` (`usuari_id`, `article_id`) VALUES (1, 1), (1, 2);
+
+-- ============================================================================
+-- DATOS DE EJEMPLO: pedidos
+-- ============================================================================
+INSERT IGNORE INTO `pedidos` (`id`, `usuari_id`, `usuari_nom`, `usuari_email`, `estat`, `subtotal`, `cost_enviament`, `descompte`, `total`, `metode_pagament`, `adreca_enviament`, `metode_enviament`, `created_at`) VALUES
+(1, 1, 'Administrador Principal', 'admin@ciro.com', 'entregat', 450.00, 0.00, 0.00, 450.00, 'targeta', 'Carrer Major 123, 08001 Barcelona', 'Estàndard', NOW());
+
+-- ============================================================================
+-- DATOS DE EJEMPLO: pedido_items
+-- ============================================================================
+INSERT IGNORE INTO `pedido_items` (`pedido_id`, `article_id`, `titol`, `preu_unitari`, `quantitat`, `subtotal`) VALUES
+(1, 1, 'Anell Solitari Diamond Sparkle', 450.00, 1, 450.00);
