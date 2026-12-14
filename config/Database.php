@@ -16,11 +16,32 @@
 $envPath = __DIR__ . '/.env';
 $env = is_file($envPath) ? (parse_ini_file($envPath) ?: []) : [];
 
-// Constantes de configuración
-define('HOST', $env['HOST'] ?? 'localhost');
-define('DBNAME', $env['DBNAME'] ?? '');
-define('USER', $env['USER'] ?? 'root');
-define('PASS', $env['PASS'] ?? '');
+// Lee una variable de entorno (getenv con fallback a $_ENV/$_SERVER). Devuelve null si no existe o está vacía.
+$readEnv = static function (string $key): ?string {
+    $value = getenv($key);
+    if ($value === false || $value === '') {
+        $value = $_ENV[$key] ?? $_SERVER[$key] ?? null;
+    }
+    return (is_string($value) && $value !== '') ? $value : null;
+};
+
+// Constantes de configuración: variables de entorno (Railway MYSQL*) > config/.env > valores por defecto
+if (!defined('HOST')) {
+    define('HOST', $readEnv('MYSQLHOST') ?? $readEnv('HOST') ?? ($env['HOST'] ?? 'localhost'));
+}
+if (!defined('PORT')) {
+    define('PORT', $readEnv('MYSQLPORT') ?? ($env['PORT'] ?? '3306'));
+}
+if (!defined('DBNAME')) {
+    define('DBNAME', $readEnv('MYSQLDATABASE') ?? $readEnv('DBNAME') ?? ($env['DBNAME'] ?? ''));
+}
+if (!defined('USER')) {
+    define('USER', $readEnv('MYSQLUSER') ?? $readEnv('USER') ?? ($env['USER'] ?? 'root'));
+}
+if (!defined('PASS')) {
+    define('PASS', $readEnv('MYSQLPASSWORD') ?? $readEnv('PASS') ?? ($env['PASS'] ?? ''));
+}
+unset($readEnv);
 
 /**
  * Clase Database - Gestión de conexiones PDO
@@ -48,7 +69,7 @@ class Database
     public static function getConnection(): ?PDO
     {
         try {
-            $dsn = "mysql:host=" . HOST . ";dbname=" . DBNAME . ";charset=utf8mb4";
+            $dsn = "mysql:host=" . HOST . ";port=" . PORT . ";dbname=" . DBNAME . ";charset=utf8mb4";
 
             $connexio = new PDO($dsn, USER, PASS, [
                 // Seguridad: excepciones en lugar de errores silenciosos
@@ -101,7 +122,7 @@ class Database
     {
         // FIX: inicialize() se llamaba en cada petición y re-ejecutaba db_schema.sql y db_seed.sql completos; el seed usa ON DUPLICATE KEY UPDATE, así que sobrescribía en cada carga los precios/descripciones que el admin hubiera editado (y era un cuello de botella). Ahora solo se inicializa si la tabla base 'usuaris' no existe todavía.
         try {
-            $dsn = "mysql:host=" . HOST . ";charset=utf8mb4";
+            $dsn = "mysql:host=" . HOST . ";port=" . PORT . ";charset=utf8mb4";
             $cn = new PDO($dsn, USER, PASS, [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             ]);
@@ -169,7 +190,7 @@ class Database
     private static function executeSqlFile(string $filename): void
     {
         try {
-            $dsn = "mysql:host=" . HOST . ";charset=utf8mb4";
+            $dsn = "mysql:host=" . HOST . ";port=" . PORT . ";dbname=" . DBNAME . ";charset=utf8mb4";
             $connexio = new PDO($dsn, USER, PASS, [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_EMULATE_PREPARES => false,
