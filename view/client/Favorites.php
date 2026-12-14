@@ -1,0 +1,37 @@
+<?php
+/**
+ * Client Favorites - Llista de preferits
+ */
+require_once __DIR__ . '/ClientLayout.php';
+
+$userName = htmlspecialchars($_SESSION['user_nom'] ?? 'Usuari');
+$userInitials = strtoupper(substr($_SESSION['user_nom'] ?? 'U', 0, 2));
+$currentPage = 'favorites';
+?>
+<?php $clientContent = <<<'HTML'
+<div class="flex flex-wrap items-start justify-between gap-4">
+  <div><h1 class="text-[28px] font-medium italic leading-tight">Llista de preferits</h1><p class="mt-1 text-[13px] text-muted">6 articles guardats</p></div>
+  <a href="index.php?action=client&client_page=cart" class="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-xs font-medium shadow-card hover:bg-panel"><i class="fa-solid fa-cart-shopping text-[10px]"></i> Afegir-ho tot a la cistella</a>
+</div>
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  <article class="rounded-xl border border-card-line bg-white shadow-card !rounded-xl p-2.5"><div class="relative h-[130px] rounded-lg bg-thumb"><button type="button" data-fav aria-pressed="true" aria-label="Treure de preferits" class="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white text-xs text-colorPrimary"><i class="fa-solid fa-heart"></i></button></div>
+  <h2 class="mt-3 text-xs font-semibold">Anillo Solitario Diamond</h2><p class="mt-1 text-xs text-colorPrimary">450,00 €</p>
+  <button type="button" data-add class="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-colorPrimary text-xs font-medium text-white transition-colors hover:bg-colorPrimary-hover"><i class="fa-solid fa-cart-shopping text-[10px]"></i> Afegir a la cistella</button></article>
+  <article class="rounded-xl border border-card-line bg-white shadow-card !rounded-xl p-2.5"><div class="relative h-[130px] rounded-lg bg-thumb"><button type="button" data-fav aria-pressed="true" aria-label="Treure de preferits" class="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white text-xs text-colorPrimary"><i class="fa-solid fa-heart"></i></button></div>
+  <h2 class="mt-3 text-xs font-semibold">Pendientes Hoop Silver</h2><p class="mt-1 text-xs text-colorPrimary">120,00 €</p>
+  <button type="button" data-add class="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-colorPrimary text-xs font-medium text-white transition-colors hover:bg-colorPrimary-hover"><i class="fa-solid fa-cart-shopping text-[10px]"></i> Afegir a la cistella</button></article>
+  <article class="rounded-xl border border-card-line bg-white shadow-card !rounded-xl p-2.5"><div class="relative h-[130px] rounded-lg bg-thumb"><button type="button" data-fav aria-pressed="true" aria-label="Treure de preferits" class="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white text-xs text-colorPrimary"><i class="fa-solid fa-heart"></i></button></div>
+  <h2 class="mt-3 text-xs font-semibold">Pulsera Rígida Titanio</h2><p class="mt-1 text-xs text-colorPrimary">290,00 €</p>
+  <button type="button" data-add class="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-colorPrimary text-xs font-medium text-white transition-colors hover:bg-colorPrimary-hover"><i class="fa-solid fa-cart-shopping text-[10px]"></i> Afegir a la cistella</button></article>
+  <article class="rounded-xl border border-card-line bg-white shadow-card !rounded-xl p-2.5"><div class="relative h-[130px] rounded-lg bg-thumb"><button type="button" data-fav aria-pressed="true" aria-label="Treure de preferits" class="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white text-xs text-colorPrimary"><i class="fa-solid fa-heart"></i></button></div>
+  <h2 class="mt-3 text-xs font-semibold">Colgante Medalla Rose Gold</h2><p class="mt-1 text-xs text-colorPrimary">323,00 €</p>
+  <button type="button" data-add class="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-colorPrimary text-xs font-medium text-white transition-colors hover:bg-colorPrimary-hover"><i class="fa-solid fa-cart-shopping text-[10px]"></i> Afegir a la cistella</button></article>
+  <article class="rounded-xl border border-card-line bg-white shadow-card !rounded-xl p-2.5"><div class="relative h-[130px] rounded-lg bg-thumb"><button type="button" data-fav aria-pressed="true" aria-label="Treure de preferits" class="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white text-xs text-colorPrimary"><i class="fa-solid fa-heart"></i></button></div>
+  <h2 class="mt-3 text-xs font-semibold">Anillo Compromiso Gold</h2><p class="mt-1 text-xs text-colorPrimary">1.250,00 €</p>
+  <button type="button" data-add class="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-colorPrimary text-xs font-medium text-white transition-colors hover:bg-colorPrimary-hover"><i class="fa-solid fa-cart-shopping text-[10px]"></i> Afegir a la cistella</button></article>
+  <article class="rounded-xl border border-card-line bg-white shadow-card !rounded-xl p-2.5"><div class="relative h-[130px] rounded-lg bg-thumb"><button type="button" data-fav aria-pressed="true" aria-label="Treure de preferits" class="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white text-xs text-colorPrimary"><i class="fa-solid fa-heart"></i></button></div>
+  <h2 class="mt-3 text-xs font-semibold">Gargantilla Perlas Cultivadas</h2><p class="mt-1 text-xs text-colorPrimary">580,00 €</p>
+  <button type="button" data-add class="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-colorPrimary text-xs font-medium text-white transition-colors hover:bg-colorPrimary-hover"><i class="fa-solid fa-cart-shopping text-[10px]"></i> Afegir a la cistella</button></article>
+</div>
+HTML;
+require __DIR__ . '/ClientLayout.php';

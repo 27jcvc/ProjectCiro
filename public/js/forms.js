@@ -228,12 +228,13 @@
             });
         });
 
-        // Submit del formulari
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
+        // Submit normal del formulari: els controladors responen amb HTML o redirect,
+        // no amb JSON. Fer-ho per fetch provocava "Error de connexió" en rebre HTML.
+        form.addEventListener('submit', (e) => {
             hideFormMessage();
 
             if (!validateForm(form)) {
+                e.preventDefault();
                 showFormMessage(MESSAGES.generic.error, 'error');
                 // Focus al primer camp amb error
                 const firstError = form.querySelector('[aria-invalid="true"]');
@@ -243,67 +244,14 @@
                 return;
             }
 
-            // Desactivar botó pendant enví
+            // Desactivar botó per evitar enviaments duplicats mentre el navegador navega
             const submitBtn = form.querySelector(SELECTORS.submitBtn);
             if (submitBtn) {
                 submitBtn.disabled = true;
                 submitBtn.textContent = 'Enviant...';
                 submitBtn.classList.add('opacity-75', 'cursor-wait');
             }
-
-            try {
-                // Enviar via fetch (AJAX) o submit normal
-                const formData = new FormData(form);
-                const action = form.action || window.location.href;
-
-                const response = await fetch(action, {
-                    method: 'POST',
-                    body: formData,
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest'
-                    }
-                });
-
-                const result = await response.json();
-
-                if (result.success) {
-                    showFormMessage(result.message || MESSAGES.generic.success, 'success');
-                    // Redirigir si hi ha URL
-                    if (result.redirect) {
-                        setTimeout(() => window.location.href = result.redirect, 1000);
-                    } else if (result.data?.redirect) {
-                        setTimeout(() => window.location.href = result.data.redirect, 1000);
-                    } else {
-                        // Recarregar pàgina per defecte
-                        setTimeout(() => window.location.reload(), 1000);
-                    }
-                } else {
-                    showFormMessage(result.message || MESSAGES.generic.error, 'error');
-                    if (result.errors) {
-                        // Mostrar errors de camps específics
-                        Object.entries(result.errors).forEach(([field, msg]) => {
-                            const input = form.querySelector(`[name="${field}"]`);
-                            if (input) showFieldError(input, msg);
-                        });
-                    }
-                }
-            } catch (err) {
-                console.error('Form error:', err);
-                showFormMessage('Error de connexió. Torna a provar.', 'error');
-            } finally {
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = submitBtn.dataset.originalText || 'Enviar';
-                    submitBtn.classList.remove('opacity-75', 'cursor-wait');
-                }
-            }
         });
-
-        // Guardar text original del botó
-        const submitBtn = form.querySelector(SELECTORS.submitBtn);
-        if (submitBtn) {
-            submitBtn.dataset.originalText = submitBtn.textContent;
-        }
     });
 
 })();

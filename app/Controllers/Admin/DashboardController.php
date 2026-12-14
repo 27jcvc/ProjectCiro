@@ -16,8 +16,11 @@ class DashboardController {
         // Últimos usuarios
         $recentUsers = $this->getRecentUsers();
         
-        // Cargar vista
+        // FIX: AdminDashboard.php es un fragmento sin layout; se incluía directamente y el panel salía sin cabecera, menú ni estilos. Se captura su salida y se inyecta en AdminLayout.
+        ob_start();
         require_once __DIR__ . '/../../../view/admin/AdminDashboard.php';
+        $adminContent = ob_get_clean();
+        require_once __DIR__ . '/../../../view/admin/AdminLayout.php';
     }
     
     private function getStats(): array {

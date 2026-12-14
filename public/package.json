@@ -1,6 +1,7 @@
 {
   "dependencies": {
     "@tailwindcss/cli": "^4.3.3",
+    "ecc-universal": "^2.2.3",
     "tailwindcss": "^4.3.3"
   }
 }

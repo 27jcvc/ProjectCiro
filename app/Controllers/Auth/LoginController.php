@@ -46,7 +46,8 @@ function setRememberMeCookie(int $userId): void {
         'expires' => $expires,
         'path' => '/',
         'domain' => '',           // Dominio actual
-        'secure' => true,         // Solo HTTPS
+        // FIX: en localhost (HTTP) una cookie Secure es descartada por el navegador, así que "recordarme" nunca funcionaba. Solo se marca Secure cuando la petición es HTTPS.
+        'secure' => (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off'),
         'httponly' => true,       // Sin acceso JavaScript (anti-XSS)
         'samesite' => 'Lax',      // Protección CSRF
     ]);
@@ -59,10 +60,19 @@ $loginErrors = [];
 $loginEmail = '';
 $showView = true;
 
+// Si s'arriba des del modal de preferits, tornar a la botiga després de l'inici de sessió.
+if (empty($_SESSION['user_id']) && ($_GET['redirect'] ?? '') === 'shop') {
+    $_SESSION['redirect_after_login'] = 'index.php?action=shop';
+}
+
 // ============================================================
 // PROCESAR FORMULARIO LOGIN (POST)
 // ============================================================
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    // FIX: la vista ya enviaba un csrf_token, pero nunca se comprobaba (la "protección CSRF" era decorativa). Sin esta validación se podía forzar un login ajeno (login CSRF).
+    if (!hash_equals($_SESSION['csrf_token'] ?? '', $_POST['csrf_token'] ?? '')) {
+        $loginErrors[] = 'La sessió ha caducat. Torna-ho a provar.';
+    } else {
     // Obtener y sanear entrada (trim + validación básica)
     $email = trim($_POST["email"] ?? '');
     $password = $_POST["password"] ?? ''; // NO htmlspecialchars en password - se hashea
@@ -111,7 +121,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
             
             // 4. Redirección post-login (PRG pattern)
-            $redirectUrl = $_SESSION['redirect_after_login'] ?? 'index.php?action=home';
+            $defaultRedirect = (($user['rol'] ?? '') === 'admin')
+                ? 'index.php?action=admin'
+                : 'index.php?action=shop';
+            $redirectUrl = $_SESSION['redirect_after_login'] ?? $defaultRedirect;
             unset($_SESSION['redirect_after_login']);
             
             if (($user['rol'] ?? '') === 'admin') {
@@ -121,6 +134,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             header('Location: ' . $redirectUrl);
             exit;
         }
+    }
     }
 }
 

@@ -16,8 +16,10 @@ class ClientsController {
         $where = '';
         $params = [];
         if ($search !== '') {
-            $where = "WHERE nom LIKE :search OR email LIKE :search";
-            $params[':search'] = "%{$search}%";
+            // FIX: el placeholder :search estaba repetido y MySQL nativo (EMULATE_PREPARES=false) lo rechaza. Se separan los dos marcadores.
+            $where = "WHERE nom LIKE :search_name OR email LIKE :search_email";
+            $params[':search_name'] = "%{$search}%";
+            $params[':search_email'] = "%{$search}%";
         }
         
         $pdo = Database::getConnection();
@@ -41,7 +43,8 @@ class ClientsController {
         
         $totalPages = max(1, (int)ceil($total / $perPage));
         
-        require_once __DIR__ . '/../../../view/admin/ClientsList.php';
+        // FIX: view/admin/ClientsList.php no existe; la vista real es AdminClients.php (antes el require lanzaba un fatal error).
+        require_once __DIR__ . '/../../../view/admin/AdminClients.php';
     }
     
     public function delete(): void {
@@ -58,7 +61,8 @@ class ClientsController {
         
         $pdo = Database::getConnection();
         if ($pdo) {
-            $stmt = $pdo->prepare("DELETE FROM usuaris WHERE id = :id AND admin = 0");
+            // FIX: la tabla usuaris no tiene columna "admin" (el rol está en "rol"), así que el DELETE lanzaba PDOException. Se protege al administrador con rol.
+            $stmt = $pdo->prepare("DELETE FROM usuaris WHERE id = :id AND rol <> 'admin'");
             $stmt->bindValue(':id', $id, PDO::PARAM_INT);
             $stmt->execute();
         }

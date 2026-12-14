@@ -9,7 +9,8 @@
  * - Limpieza de token remember-me en BD
  */
 
-require_once __DIR__ . '/../model/UserModel.php';
+// FIX: la ruta incluía app/Controllers/model/UserModel.php (inexistente): "require_once" lanzaba un fatal error y el logout nunca funcionaba. La ruta correcta sube tres niveles hasta la raíz.
+require_once __DIR__ . '/../../../model/UserModel.php';
 
 // 1. Si hay cookie remember-me, eliminar token de la BD
 if (isset($_COOKIE['remember_me'])) {
@@ -25,7 +26,8 @@ if (isset($_COOKIE['remember_me'])) {
         'expires' => time() - 3600,     // Expirado en el pasado
         'path' => '/',                  // Misma ruta
         'domain' => '',                 // Dominio actual
-        'secure' => true,               // Solo HTTPS
+        // FIX: con secure=true el navegador ignora la cookie en localhost (HTTP) y la cookie remember_me no se borraba; ahora solo se marca Secure si la petición es HTTPS.
+        'secure' => (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off'),
         'httponly' => true,             // Sin acceso JS
         'samesite' => 'Lax',            // CSRF protection
     ]);

@@ -10,6 +10,8 @@ require_once __DIR__ . '/../../model/ArticleClass.php';
 $cart = $_SESSION['cart'] ?? [];
 $cartItems = [];
 $subtotal = 0.0;
+// FIX: esta vista usaba $userName sin recibirlo (el controlador no lo definía), generando "Undefined variable" y mostrando "Hola, ".
+$userName = $userName ?? ($_SESSION['user_nom'] ?? 'Usuari');
 
 if (!empty($cart)) {
     $ids = array_keys($cart);
@@ -18,23 +20,33 @@ if (!empty($cart)) {
     if ($pdo) {
         $stmt = $pdo->prepare("SELECT id, titol, preu, imatge FROM articles WHERE id IN ($placeholders)");
         $stmt->execute($ids);
-        $articles = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+        // FIX: PDO::FETCH_KEY_PAIR requiere exactamente 2 columnas; con 4 lanzaba PDOException. Se indexa por id a mano.
+        $articles = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $articles[$row['id']] = $row;
+        }
 
-        foreach ($cart as $id => $qty) {
-            if (isset($articles[$id])) {
-                $article = $articles[$id];
-                $price = (float) $article['preu'];
-                $lineTotal = $price * $qty;
-                $subtotal += $lineTotal;
-                $cartItems[] = [
-                    'id' => $id,
-                    'titol' => $article['titol'],
-                    'preu' => $price,
-                    'imatge' => $article['imatge'] ?? '',
-                    'quantitat' => $qty,
-                    'subtotal' => $lineTotal
-                ];
+        foreach ($cart as $id => $item) {
+            if (!isset($articles[$id])) {
+                continue;
             }
+            // FIX: el carrito puede guardar un entero (versiones antiguas) o ['quantity'=>n] (AjaxController); multiplicar el array por el precio daba TypeError.
+            $qty = is_array($item) ? (int) ($item['quantity'] ?? 0) : (int) $item;
+            if ($qty <= 0) {
+                continue;
+            }
+            $article = $articles[$id];
+            $price = (float) $article['preu'];
+            $lineTotal = $price * $qty;
+            $subtotal += $lineTotal;
+            $cartItems[] = [
+                'id' => $id,
+                'titol' => $article['titol'],
+                'preu' => $price,
+                'imatge' => $article['imatge'] ?? '',
+                'quantitat' => $qty,
+                'subtotal' => $lineTotal
+            ];
         }
     }
 }

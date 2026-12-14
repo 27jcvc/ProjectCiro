@@ -16,15 +16,19 @@ class Article
     private $cos;
     private $preu;
     private $imatge;
+    private $disponible;
+    private $stock;
 
     // Inicializa el objeto con el identificador, el título y el contenido recibidos.
-    public function __construct($id, $title, $cos, $preu, $imatge)
+    public function __construct($id, $title, $cos, $preu, $imatge, $disponible = 1, $stock = 0)
     {
         $this->id = $id;
         $this->title = $title;
         $this->cos = $cos;
         $this->preu = $preu;
         $this->imatge = $imatge;
+        $this->disponible = (bool) $disponible;
+        $this->stock = (int) $stock;
     }
 
     // Devuelve el identificador del artículo como texto.
@@ -54,10 +58,20 @@ class Article
     {
         return $this->imatge;
     }
+
+    public function disponible(): bool
+    {
+        return $this->disponible;
+    }
+
+    public function stock(): int
+    {
+        return $this->stock;
+    }
 }
 
 // Inserta un artículo nuevo mediante una consulta preparada con bindParam.
-function addArticle(string $titol, string $cos, float $preu = 0.0, string $imatge = ''): int|false
+function addArticle(string $titol, string $cos, float $preu = 0.0, string $imatge = '', int $stock = 0, bool $disponible = true): int|false
 {
     $connexio = Database::getConnection();
 
@@ -67,14 +81,18 @@ function addArticle(string $titol, string $cos, float $preu = 0.0, string $imatg
 
     // Usa parámetros enlazados con bindParam para separar los datos del texto SQL.
     $stmt = $connexio->prepare(
-        'INSERT INTO articles (titol, cos, preu, imatge) VALUES (:titol, :cos, :preu, :imatge)'
+        'INSERT INTO articles (titol, cos, preu, imatge, disponible, stock) VALUES (:titol, :cos, :preu, :imatge, :disponible, :stock)'
     );
+
+    $disponibleInt = $disponible ? 1 : 0;
 
     // bindParam: vincula variables por referencia
     $stmt->bindParam(':titol', $titol, PDO::PARAM_STR);
     $stmt->bindParam(':cos', $cos, PDO::PARAM_STR);
     $stmt->bindParam(':preu', $preu, PDO::PARAM_STR); // PDO::PARAM_STR para decimales
     $stmt->bindParam(':imatge', $imatge, PDO::PARAM_STR);
+    $stmt->bindParam(':disponible', $disponibleInt, PDO::PARAM_INT);
+    $stmt->bindParam(':stock', $stock, PDO::PARAM_INT);
 
     $resultat = $stmt->execute();
 
@@ -163,7 +181,7 @@ function verifyTitol(string $title): bool
 }
 
 // Actualiza el título y el contenido del artículo identificado por su ID.
-function modifyArticle(int $id, string $title, string $cos, float $preu, string $imatge): bool
+function modifyArticle(int $id, string $title, string $cos, float $preu, string $imatge, int $stock = 0, bool $disponible = true): bool
 {
     // Evita ejecutar la actualización si no existe el artículo solicitado.
     if (!verifyId($id)) {
@@ -182,9 +200,13 @@ function modifyArticle(int $id, string $title, string $cos, float $preu, string 
          SET titol = :titol, 
              cos = :cos,
              preu = :preu,
-             imatge = :imatge
+             imatge = :imatge,
+             disponible = :disponible,
+             stock = :stock
          WHERE id = :id'
     );
+
+    $disponibleInt = $disponible ? 1 : 0;
 
     // bindParam para cada parámetro
     $stmt->bindParam(':id', $id, PDO::PARAM_INT);
@@ -192,6 +214,8 @@ function modifyArticle(int $id, string $title, string $cos, float $preu, string 
     $stmt->bindParam(':cos', $cos, PDO::PARAM_STR);
     $stmt->bindParam(':preu', $preu, PDO::PARAM_STR);
     $stmt->bindParam(':imatge', $imatge, PDO::PARAM_STR);
+    $stmt->bindParam(':disponible', $disponibleInt, PDO::PARAM_INT);
+    $stmt->bindParam(':stock', $stock, PDO::PARAM_INT);
 
     $resultat = $stmt->execute();
 
@@ -224,7 +248,9 @@ function getArticles(): array
                 $fila['titol'],
                 $fila['cos'],
                 $fila['preu'],
-                $fila['imatge']
+                $fila['imatge'],
+                $fila['disponible'] ?? 1,
+                $fila['stock'] ?? 0
             ));
         }
     }
@@ -256,7 +282,9 @@ function getQtArticles(int $qt): array
                 $fila['titol'],
                 $fila['cos'],
                 $fila['preu'],
-                $fila['imatge']
+                $fila['imatge'],
+                $fila['disponible'] ?? 1,
+                $fila['stock'] ?? 0
             ));
         }
     }
@@ -295,7 +323,7 @@ function getArticlesPaginados(int $limite, int $offset): array
         return [];
     }
 
-    $stmt = $db->prepare("SELECT * FROM articles LIMIT :limite OFFSET :offset");
+    $stmt = $db->prepare("SELECT * FROM articles ORDER BY id DESC LIMIT :limite OFFSET :offset");
     
     // bindValue para LIMIT y OFFSET (enteros)
     $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
@@ -304,9 +332,22 @@ function getArticlesPaginados(int $limite, int $offset): array
     
     $resultats = $stmt->fetchAll();
     
+    $articles = [];
+    foreach ($resultats as $fila) {
+        $articles[] = new Article(
+            $fila['id'],
+            $fila['titol'],
+            $fila['cos'],
+            $fila['preu'],
+            $fila['imatge'],
+            $fila['disponible'] ?? 1,
+            $fila['stock'] ?? 0
+        );
+    }
+    
     Database::close($db);
     
-    return $resultats;
+    return $articles;
 }
 
 /**

@@ -1,44 +1,59 @@
 <?php
 /**
- * ArticlesPage.php - Vista para renderizado de artículos y paginación
- * 
+ * ArticlesPage.php - Renderizado de artículos y paginación de la tienda.
+ *
  * Todas las salidas usan htmlspecialchars() para prevenir XSS.
- * URLs generadas con http_build_query() para seguridad.
+ * Las URLs se generan con http_build_query().
  */
 
-// Renderiza una tarjeta de artículo individual
+/**
+ * Renderiza una tarjeta de artículo con el diseño de la tienda de Figma.
+ */
 function renderArticleCard(Article $article): string
 {
-    // Sanitizar todas las salidas
     $id = (int) $article->id();
     $titol = htmlspecialchars($article->title(), ENT_QUOTES, 'UTF-8');
+    $titolAttr = htmlspecialchars($article->title(), ENT_QUOTES, 'UTF-8');
     $preu = number_format((float) $article->preu(), 2, ',', '.') . ' €';
     $imatge = htmlspecialchars($article->imatge() ?? '', ENT_QUOTES, 'UTF-8');
-    $alt = htmlspecialchars($article->title(), ENT_QUOTES, 'UTF-8');
 
     return <<<HTML
-            <section class="flex flex-col items-start group">
-                <div class="w-full aspect-[16/10] bg-colorPrimary rounded-md overflow-hidden mb-3 relative shadow-sm">
+            <article class="flex flex-col items-start group" role="listitem" data-article-id="{$id}">
+                <div class="w-full aspect-[16/10] bg-colorPrimary rounded-sm overflow-hidden mb-4 relative shadow-md">
                     <img src="{$imatge}"
-                        alt="{$alt}"
-                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                        alt="{$titolAttr}"
+                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none motion-reduce:transform-none"
+                        loading="lazy" />
+                    <button type="button"
+                        class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white text-colorTitol flex items-center justify-center hover:text-colorPrimary transition-colors cursor-pointer shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2"
+                        data-wishlist-id="{$id}"
+                        data-wishlist-btn
+                        data-tooltip="Afegir a favorits"
+                        aria-label="Afegir a preferits: {$titolAttr}"
+                        aria-pressed="false"
+                        onclick="toggleWishlist({$id}, this)">
+                        <i class="fa-regular fa-heart" aria-hidden="true"></i>
+                    </button>
                 </div>
-                <button onclick="addToCart()" data-id="{$id}" class="bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText text-[11px] px-3 py-1 rounded-md mb-2 transition-colors cursor-pointer">
-                    Afegir a la cesta
+                <button type="button"
+                    onclick="addToCart({$id}, 1, this)"
+                    aria-label="Afegir a la cistella: {$titolAttr}"
+                    class="bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText text-xs md:text-sm px-3 py-1 rounded-md mb-2 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
+                    Afegir a la cistella
                 </button>
-                <h3 class="italic font-semibold text-lg md:text-xl text-colorTitol leading-snug">{$titol}</h3>
-                <p class="text-colorSubtitul text-xs md:text-sm font-medium mt-1">{$preu}</p>
-            </section>
+                <h3 class="italic font-medium text-xl md:text-2xl text-colorTitol leading-snug">{$titol}</h3>
+                <p class="text-brand-dark italic text-base md:text-lg font-medium mt-1">{$preu}</p>
+            </article>
     HTML;
 }
 
-// Renderiza la sección completa de artículos (grid)
+/**
+ * Renderiza las tarjetas de artículos dentro del grid ya existente en la vista.
+ */
 function renderArticleSection(array $articles): void
 {
-    echo '<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">';
-
     foreach ($articles as $article) {
-        // getArticles() devuelve objetos Article; getArticlesPaginados() devuelve arrays.
+        // getArticles() devuelve objetos Article; getArticlesPaginados() también.
         if (is_array($article)) {
             $article = new Article(
                 (int) ($article['id'] ?? 0),
@@ -53,21 +68,15 @@ function renderArticleSection(array $articles): void
             echo renderArticleCard($article);
         }
     }
-
-    echo '</section>';
 }
 
 /**
- * Imprime paginación completa con selector de cantidad por página
- * 
- * @param int $articles_per_pagina Artículos por página actual
- * @param int $currentPage Página actual
- * @param int $nPages Total de páginas
- * @param array $opt_per_pagina Opciones disponibles para el usuario
+ * Imprime la barra de paginación completa (selector + navegación) con el
+ * diseño de Figma. Los enlaces llevan data-page para que shop.js los
+ * intercepte y cargue los artículos por AJAX.
  */
 function imprimirPaginacionCompleta(int $articles_per_pagina, int $currentPage, int $nPages, array $opt_per_pagina): void
 {
-    // Normalizar valores
     if ($articles_per_pagina < 1) {
         $articles_per_pagina = 6;
     } elseif ($articles_per_pagina > max($opt_per_pagina)) {
@@ -79,78 +88,86 @@ function imprimirPaginacionCompleta(int $articles_per_pagina, int $currentPage, 
     }
     $currentPage = max(1, min($currentPage, $nPages));
 
-    echo '<section class="mt-12 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs">';
+    $opcions = array_values(array_unique(array_merge($opt_per_pagina, [$articles_per_pagina])));
+    sort($opcions);
 
-    // 1. Selector de cantidad por página (formulario GET)
-    $classSelect = 'appearance-none bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText px-4 py-1.5 pr-8 rounded-md font-medium cursor-pointer focus:outline-none';
-    echo '<form method="get" action="" class="relative m-0">';
+    $linkPrevClass = 'bg-transparent text-colorTitol hover:bg-colorPrimary hover:text-colorBtnText border border-colorBorder/60 px-3 py-1.5 rounded-md font-normal transition-colors flex items-center gap-1 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2';
+    $linkNextClass = 'bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText px-3 py-1.5 rounded-md font-normal transition-colors flex items-center gap-1 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2';
+    $linkNumberClass = 'w-8 h-8 bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText rounded-md flex items-center justify-center font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2';
 
-    // Mantener el resto de filtros de la URL (ordenación, búsqueda, etc.)
+    echo '<section id="pagination-container" class="mt-12 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm">';
+
+    // Selector de cantidad por página (formulario GET de respaldo).
+    echo '<div class="relative">';
+    echo '<form method="get" action="" class="m-0">';
+
     foreach ($_GET as $clau => $valor) {
-        if ($clau === 'p' || $clau === 'qt_pagines' || is_array($valor)) {
+        if (in_array($clau, ['p', 'qt_pagines']) || is_array($valor)) {
             continue;
         }
-        // Sanitizar clave y valor para hidden inputs
-        $safeKey = htmlspecialchars((string)$clau, ENT_QUOTES, 'UTF-8');
-        $safeVal = htmlspecialchars((string)$valor, ENT_QUOTES, 'UTF-8');
+        $safeKey = htmlspecialchars((string) $clau, ENT_QUOTES, 'UTF-8');
+        $safeVal = htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
         echo '<input type="hidden" name="' . $safeKey . '" value="' . $safeVal . '">';
     }
 
-    // Al cambiar cantidad, volver a página 1
     echo '<input type="hidden" name="p" value="1">';
-    echo '<select name="qt_pagines" id="qt_pagines_select" class="' . $classSelect . '" onchange="this.form.submit()">';
+    echo '<select name="qt_pagines" id="qt_pagines_select" aria-label="Productes per pàgina" class="appearance-none bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText px-4 py-2 pr-9 rounded-lg font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2" onchange="this.form.submit()">';
 
-    // Opciones habituales + valor actual si no está en la lista
-    $opcions = array_values(array_unique(array_merge($opt_per_pagina, [$articles_per_pagina])));
-    sort($opcions);
     foreach ($opcions as $cantidad) {
-        $selected = ($cantidad === $articles_per_pagina) ? ' selected' : '';
-        $safeCant = htmlspecialchars((string)$cantidad, ENT_QUOTES, 'UTF-8');
+        $selected = ((int) $cantidad === $articles_per_pagina) ? ' selected' : '';
+        $safeCant = htmlspecialchars((string) $cantidad, ENT_QUOTES, 'UTF-8');
         echo '<option value="' . $safeCant . '"' . $selected . '>' . $safeCant . '</option>';
     }
 
     echo '</select>';
-    echo '<i class="fa-solid fa-chevron-down absolute right-2.5 top-2.5 text-colorBtnText text-[10px] pointer-events-none"></i>';
+    echo '<i class="fa-solid fa-chevron-down absolute right-2.5 top-2.5 text-colorBtnText text-[10px] pointer-events-none" aria-hidden="true"></i>';
     echo '</form>';
+    echo '</div>';
 
-    // 2. Controles de paginación
-    $classAnterior = 'bg-colorPrimary/10 text-colorPrimary hover:bg-colorPrimary-hover hover:text-colorBtnText border border-colorPrimary/30 px-3 py-1.5 rounded-md font-medium transition-colors flex items-center gap-1 cursor-pointer';
-    $classSeguent = 'bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText px-3 py-1.5 rounded-md font-medium transition-colors flex items-center gap-1 cursor-pointer';
-    $classNumber = 'w-7 h-7 bg-colorPrimary text-colorBtnText rounded-md flex items-center justify-center font-bold cursor-pointer';
-    $classNumberInactiu = 'w-7 h-7 bg-colorPrimary/10 hover:bg-colorPrimary-hover text-colorPrimary border border-colorPrimary/30 hover:text-colorBtnText rounded-md flex items-center justify-center font-medium transition-colors cursor-pointer';
+    echo '<nav id="pagination-nav" class="flex items-center gap-1.5" aria-label="Paginació">';
 
-    echo '<nav class="flex flex-wrap items-center justify-center gap-1.5" aria-label="Paginació">';
-
-    // Botón anterior (solo si no estamos en la primera página)
+    // Botón anterior.
     if ($currentPage > 1) {
-        $prevUrl = urlPaginacio(['p' => $currentPage - 1]);
-        echo '<a class="' . $classAnterior . '" href="' . htmlspecialchars($prevUrl, ENT_QUOTES, 'UTF-8') . '" rel="prev">';
-        echo '<i class="fa-solid fa-arrow-left text-[10px]"></i> Anterior';
+        $prevUrl = htmlspecialchars(urlPaginacio(['p' => $currentPage - 1]), ENT_QUOTES, 'UTF-8');
+        echo '<a href="' . $prevUrl . '" data-page="' . ($currentPage - 1) . '" class="' . $linkPrevClass . '" rel="prev">';
+        echo '<i class="fa-solid fa-arrow-left text-[10px]" aria-hidden="true"></i> Anterior';
         echo '</a>';
+    } else {
+        echo '<button type="button" class="' . $linkPrevClass . '" disabled aria-disabled="true">';
+        echo '<i class="fa-solid fa-arrow-left text-[10px]" aria-hidden="true"></i> Anterior';
+        echo '</button>';
     }
 
-    // Mostrar máximo 3 botones de página, centrados en la actual
+    // Como máximo 3 números de página, centrados en la actual.
     $inici = max(1, $currentPage - 1);
     $final = min($nPages, $inici + 2);
     $inici = max(1, $final - 2);
 
     for ($i = $inici; $i <= $final; $i++) {
-        $pageUrl = urlPaginacio(['p' => $i]);
-        $safeUrl = htmlspecialchars($pageUrl, ENT_QUOTES, 'UTF-8');
-        
         if ($i === $currentPage) {
-            echo '<span class="' . $classNumber . '" aria-current="page">' . $i . '</span>';
+            echo '<button type="button" aria-current="page" aria-label="Pàgina ' . $i . ', pàgina actual" class="w-8 h-8 bg-colorPrimary text-colorBtnText rounded-md flex items-center justify-center font-bold ring-2 ring-colorTitol ring-offset-2 ring-offset-colorFons cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">' . $i . '</button>';
         } else {
-            echo '<a class="' . $classNumberInactiu . '" href="' . $safeUrl . '">' . $i . '</a>';
+            $pageUrl = htmlspecialchars(urlPaginacio(['p' => $i]), ENT_QUOTES, 'UTF-8');
+            echo '<a href="' . $pageUrl . '" data-page="' . $i . '" class="' . $linkNumberClass . '" aria-label="Anar a la pàgina ' . $i . '">' . $i . '</a>';
         }
     }
 
-    // Botón siguiente (solo si no estamos en la última página)
+    if ($final < $nPages) {
+        echo '<span class="px-2 h-8 bg-colorPrimary text-colorBtnText rounded-md flex items-center justify-center font-medium" aria-hidden="true">...</span>';
+        $lastUrl = htmlspecialchars(urlPaginacio(['p' => $nPages]), ENT_QUOTES, 'UTF-8');
+        echo '<a href="' . $lastUrl . '" data-page="' . $nPages . '" class="' . $linkNumberClass . '" aria-label="Anar a la pàgina ' . $nPages . '">' . $nPages . '</a>';
+    }
+
+    // Botón siguiente.
     if ($currentPage < $nPages) {
-        $nextUrl = urlPaginacio(['p' => $currentPage + 1]);
-        echo '<a class="' . $classSeguent . '" href="' . htmlspecialchars($nextUrl, ENT_QUOTES, 'UTF-8') . '" rel="next">';
-        echo 'Seguent <i class="fa-solid fa-arrow-right text-[10px]"></i>';
+        $nextUrl = htmlspecialchars(urlPaginacio(['p' => $currentPage + 1]), ENT_QUOTES, 'UTF-8');
+        echo '<a href="' . $nextUrl . '" data-page="' . ($currentPage + 1) . '" class="' . $linkNextClass . '" rel="next">';
+        echo 'Següent <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>';
         echo '</a>';
+    } else {
+        echo '<button type="button" class="' . $linkNextClass . '" disabled aria-disabled="true">';
+        echo 'Següent <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>';
+        echo '</button>';
     }
 
     echo '</nav>';
@@ -159,16 +176,11 @@ function imprimirPaginacionCompleta(int $articles_per_pagina, int $currentPage, 
 
 /**
  * Conserva los parámetros actuales de la URL y aplica los cambios indicados.
- * Usa http_build_query() para generar query string seguro (urlencode automático).
- * 
- * @param array $canvis Parámetros a cambiar/añadir
- * @return string URL con query string
  */
 function urlPaginacio(array $canvis): string
 {
     $params = $_GET;
 
-    // Descartar valores vacíos o arrays para no generar enlaces incorrectos
     foreach ($params as $clau => $valor) {
         if ($valor === '' || is_array($valor)) {
             unset($params[$clau]);
@@ -177,6 +189,5 @@ function urlPaginacio(array $canvis): string
 
     $params = array_merge($params, $canvis);
 
-    // http_build_query aplica urlencode() automáticamente a claves y valores
     return '?' . http_build_query($params);
 }

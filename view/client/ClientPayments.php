@@ -26,6 +26,11 @@ if ($pdo) {
 
 // Processar eliminació
 if ($action === 'delete' && isset($_GET['id'])) {
+    // FIX: el borrado se ejecutaba con un simple GET (enlace), sin token CSRF. Ahora solo se acepta por POST y el formulario envía el token.
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        header('Location: index.php?action=client&client_page=payments');
+        exit;
+    }
     $id = (int) $_GET['id'];
     if ($pdo) {
         $pdo->prepare("DELETE FROM metodes_pagament WHERE id = :id AND usuari_id = :uid")->execute([':id' => $id, ':uid' => $userId]);
@@ -43,8 +48,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($action === 'create' || $action ==
     $es_principal = isset($_POST['es_principal']) ? 1 : 0;
 
     if ($titular && $numero && $expiracio) {
-        // Amagar número (només últims 4 dígits)
-        $numeroMasked = str_repeat('•', strlen($numero) - 4) . substr($numero, -4);
+        // FIX: con un número de menos de 4 caracteres, strlen($numero) - 4 era negativo y str_repeat() lanzaba ValueError (error 500). Se limita a 0.
+        $numeroMasked = str_repeat('•', max(0, strlen($numero) - 4)) . substr($numero, -4);
 
         if ($action === 'create') {
             if ($pdo) {
@@ -225,9 +230,12 @@ if (($action === 'edit' || $action === 'view') && isset($_GET['id'])) {
                         <div class="mt-4 flex gap-2 pt-3 border-t border-line">
                             <a href="?action=client&client_page=payments&pay_action=edit&id=<?= (int) $method['id'] ?>"
                                 class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-field-line bg-white px-3 py-2 text-[11px] text-ink transition-colors hover:bg-panel">Editar</a>
-                            <a href="?action=client&client_page=payments&pay_action=delete&id=<?= (int) $method['id'] ?>"
-                                class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-field-line bg-white px-3 py-2 text-[11px] text-colorPrimary transition-colors hover:bg-panel"
-                                onclick="return confirm('Eliminar aquesta targeta?');">Eliminar</a>
+                            <form method="post" action="?action=client&client_page=payments&pay_action=delete&id=<?= (int) $method['id'] ?>" class="flex-1"
+                                onsubmit="return confirm('Eliminar aquesta targeta?');">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '') ?>">
+                                <button type="submit"
+                                    class="w-full inline-flex items-center justify-center gap-1 rounded-lg border border-field-line bg-white px-3 py-2 text-[11px] text-colorPrimary transition-colors hover:bg-panel">Eliminar</button>
+                            </form>
                             <?php if (!$method['es_principal']): ?>
                                 <a href="?action=client&client_page=payments&pay_action=set_primary&id=<?= (int) $method['id'] ?>"
                                     class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-field-line bg-white px-3 py-2 text-[11px] text-colorPrimary transition-colors hover:bg-panel">Principal</a>

@@ -24,11 +24,20 @@ try {
         $hasFavorites = $pdo->query("SHOW TABLES LIKE 'favoritos'")->fetchColumn();
 
         if ($hasOrders) {
-            $ordersCount = (int) $pdo->prepare("SELECT COUNT(*) FROM pedidos WHERE usuari_id = :uid")->execute([':uid' => $userId]) ? $pdo->query("SELECT COUNT(*) FROM pedidos WHERE usuari_id = $userId")->fetchColumn() : 0;
-            $totalSpent = (float) $pdo->query("SELECT COALESCE(SUM(total), 0) FROM pedidos WHERE usuari_id = $userId AND estat != 'cancel·lat'")->fetchColumn() ?? 0.0;
+            // FIX: se interpolaba $userId en el SQL y además se ejecutaba la consulta dos veces (una con prepare()->execute() mal usado). Se usan sentencias preparadas una sola vez.
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM pedidos WHERE usuari_id = :uid");
+            $stmt->execute([':uid' => $userId]);
+            $ordersCount = (int) $stmt->fetchColumn();
+
+            $stmt = $pdo->prepare("SELECT COALESCE(SUM(total), 0) FROM pedidos WHERE usuari_id = :uid AND estat != 'cancel·lat'");
+            $stmt->execute([':uid' => $userId]);
+            $totalSpent = (float) ($stmt->fetchColumn() ?? 0.0);
         }
         if ($hasFavorites) {
-            $favoritesCount = (int) $pdo->query("SELECT COUNT(*) FROM favoritos WHERE usuari_id = $userId")->fetchColumn() ?? 0;
+            // FIX: misma interpolación directa de $userId en el SQL.
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM favoritos WHERE usuari_id = :uid");
+            $stmt->execute([':uid' => $userId]);
+            $favoritesCount = (int) ($stmt->fetchColumn() ?? 0);
         }
     }
 } catch (Throwable $e) {

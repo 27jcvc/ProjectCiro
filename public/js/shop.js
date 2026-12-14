@@ -26,6 +26,7 @@
     let state = {
         cart: [],
         wishlist: [],
+        loggedIn: document.body.dataset.loggedIn === '1',
         currentPage: 1,
         currentFilters: {
             search: '',
@@ -33,7 +34,8 @@
             order: 'DESC',
             priceMin: 0,
             priceMax: 0,
-            limit: 12
+            limit: 6,
+            category: 'all'
         }
     };
     
@@ -158,6 +160,68 @@
         }
     }
     
+    /**
+     * Actualitza badge de la wishlist al header
+     */
+    function updateWishlistBadge(count) {
+        const badge = document.getElementById('wishlist-badge');
+        if (!badge) return;
+        const total = Number(count) || 0;
+        badge.textContent = total;
+        badge.style.display = total > 0 ? 'flex' : 'none';
+        badge.classList.add('animate-bounce');
+        setTimeout(() => badge.classList.remove('animate-bounce'), 500);
+    }
+
+    /**
+     * Modal que demana iniciar sessió per guardar preferits
+     */
+    let authModalTrigger = null;
+
+    function openAuthModal(trigger = null) {
+        const modal = document.getElementById('auth-modal');
+        if (!modal) return;
+        authModalTrigger = trigger || document.activeElement;
+        modal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+        const loginLink = modal.querySelector('a[href*="action=login"]');
+        if (loginLink) loginLink.focus();
+    }
+
+    function closeAuthModal() {
+        const modal = document.getElementById('auth-modal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        modal.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+        if (authModalTrigger && document.contains(authModalTrigger)) {
+            authModalTrigger.focus();
+        }
+        authModalTrigger = null;
+    }
+
+    function initAuthModal() {
+        const modal = document.getElementById('auth-modal');
+        if (!modal) return;
+
+        const overlay = document.getElementById('auth-modal-overlay');
+        const closeBtn = document.getElementById('auth-modal-close');
+        modal.querySelectorAll('[data-auth-close]').forEach(btn => btn.addEventListener('click', closeAuthModal));
+        if (overlay) overlay.addEventListener('click', closeAuthModal);
+        if (closeBtn) closeBtn.addEventListener('click', closeAuthModal);
+
+        document.addEventListener('keydown', function (e) {
+            if (modal.classList.contains('hidden')) return;
+            if (e.key === 'Escape') { closeAuthModal(); return; }
+            if (e.key === 'Tab') {
+                const f = modal.querySelectorAll('button, a[href]');
+                if (!f.length) return;
+                const first = f[0], last = f[f.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            }
+        });
+    }
+
     /**
      * Actualitza botons de wishlist (normalitzant IDs a Number)
      */
@@ -317,6 +381,11 @@
     // ============================================================
     
     window.toggleWishlist = async function(articleId, button = null) {
+        if (!state.loggedIn) {
+            openAuthModal(button);
+            return;
+        }
+
         if (button) {
             button.disabled = true;
             button.setAttribute('aria-busy', 'true');
@@ -328,11 +397,20 @@
             if (result.success) {
                 state.wishlist = (result.data.wishlist || []).map(Number);
                 updateWishlistButtons(state.wishlist);
+                updateWishlistBadge(result.data.count);
+                const drawer = document.getElementById('wishlist-drawer');
+                if (drawer && !drawer.classList.contains('invisible')) {
+                    renderWishlistDrawer();
+                }
                 showToast(
                     result.data.added ? 'Afegit a favorits ❤️' : 'Eliminat de favorits',
                     result.data.added ? 'success' : 'info'
                 );
                 window.dispatchEvent(new CustomEvent('wishlist:updated', { detail: result.data }));
+            } else if (result.errors && result.errors.code === 'auth_required') {
+                state.loggedIn = false;
+                updateWishlistBadge(0);
+                openAuthModal(button);
             } else {
                 showToast(result.message || 'Error', 'error');
             }
@@ -348,17 +426,415 @@
     };
     
     async function loadWishlist() {
+        if (!state.loggedIn) {
+            state.wishlist = [];
+            updateWishlistButtons([]);
+            updateWishlistBadge(0);
+            return;
+        }
+
         try {
             const result = await ajax('wishlist_get', {}, 'GET');
             if (result.success) {
                 state.wishlist = (result.data.ids || []).map(Number);
                 updateWishlistButtons(state.wishlist);
+                updateWishlistBadge(result.data.count ?? state.wishlist.length);
+            } else if (result.errors && result.errors.code === 'auth_required') {
+                state.loggedIn = false;
+                updateWishlistBadge(0);
             }
         } catch (error) {
             console.error('Error loadWishlist:', error);
         }
     }
     
+    // ============================================================
+    // CALAIX DEL CARRET (DRAWER) - Estil Figma
+    // ============================================================
+    
+    /**
+     * Obri el calaix del carret
+     */
+    function openCart() {
+        const overlay = document.getElementById('cart-overlay');
+        const drawer = document.getElementById('cart-drawer');
+        const btn = document.getElementById('cart-button');
+        if (!drawer || !overlay) return;
+        overlay.classList.remove('hidden');
+        drawer.classList.remove('translate-x-full', 'invisible');
+        if (btn) btn.setAttribute('aria-expanded', 'true');
+        document.body.classList.add('overflow-hidden');
+        renderCartDrawer();
+        const closeBtn = document.getElementById('cart-close');
+        if (closeBtn) closeBtn.focus();
+    }
+    
+    /**
+     * Tanca el calaix del carret
+     */
+    function closeCart() {
+        const overlay = document.getElementById('cart-overlay');
+        const drawer = document.getElementById('cart-drawer');
+        const btn = document.getElementById('cart-button');
+        if (!drawer || !overlay) return;
+        overlay.classList.add('hidden');
+        drawer.classList.add('translate-x-full', 'invisible');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        document.body.classList.remove('overflow-hidden');
+        if (btn) btn.focus();
+    }
+    
+    /**
+     * Renderitza el contingut del calaix del carret des de la sessió (AJAX)
+     */
+    async function renderCartDrawer() {
+        const body = document.getElementById('cart-drawer-body');
+        const foot = document.getElementById('cart-drawer-foot');
+        const countEl = document.getElementById('cart-drawer-count');
+        if (!body || !foot) return;
+        
+        try {
+            const result = await ajax('cart_get', {}, 'GET');
+            if (!result.success) {
+                body.innerHTML = '<p class="text-colorSubtitol text-sm py-10 text-center">No s\'ha pogut carregar el carret.</p>';
+                foot.innerHTML = '';
+                return;
+            }
+            
+            const cart = result.data.cart || [];
+            const count = result.data.count || 0;
+            const total = result.data.total || 0;
+            
+            if (countEl) countEl.textContent = count === 1 ? '1 article' : count + ' articles';
+            
+            if (!cart.length) {
+                body.innerHTML = '<p class="text-colorSubtitol text-sm py-10 text-center">La teva cistella està buida.</p>';
+                foot.innerHTML = '<a href="index.php?action=shop" class="block text-center w-full border border-colorBorderDark/60 rounded-xl py-3 text-sm text-colorTitol hover:bg-colorFons transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">Continuar comprant</a>';
+                return;
+            }
+            
+            const itemsHtml = cart.map(item => {
+                const id = Number(item.id);
+                const titol = escapeHtml(item.titol || '');
+                const preu = Number(item.preu || 0);
+                const qty = Number(item.quantity || 1);
+                const imatge = escapeHtml(item.imatge || '');
+                const lineTotal = preu * qty;
+                return `
+                    <li class="flex gap-4 py-5 border-b border-colorLine">
+                        <div class="w-20 h-20 rounded-lg bg-colorFons overflow-hidden shrink-0">
+                            ${imatge ? '<img src="' + imatge + '" alt="" class="w-full h-full object-cover">' : ''}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm text-colorTitol font-medium">${titol}</p>
+                            <p class="text-sm text-colorPrimary mt-1">${formatPrice(preu)}</p>
+                            <div class="flex items-center justify-between mt-2">
+                                <div class="inline-flex items-center border border-colorBorderDark/50 rounded-lg text-sm">
+                                    <button type="button" data-action="dec" data-id="${id}" aria-label="Treure una unitat de ${titol}" class="w-8 h-8 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">−</button>
+                                    <span class="w-8 text-center" aria-label="Quantitat">${qty}</span>
+                                    <button type="button" data-action="inc" data-id="${id}" aria-label="Afegir una unitat de ${titol}" class="w-8 h-8 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">+</button>
+                                </div>
+                                <button type="button" data-action="remove" data-id="${id}" aria-label="Eliminar ${titol}" class="text-xs text-colorSubtitol hover:text-colorPrimary underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">Eliminar</button>
+                            </div>
+                            <p class="text-sm text-colorTitol mt-2 font-semibold">Subtotal: ${formatPrice(lineTotal)}</p>
+                        </div>
+                    </li>
+                `;
+            }).join('');
+            
+            body.innerHTML = '<ul class="divide-y divide-colorLine">' + itemsHtml + '</ul>';
+            
+            const formattedTotal = formatPrice(total);
+            foot.innerHTML =
+                '<dl class="text-sm space-y-2 mb-4">' +
+                '<div class="flex justify-between"><dt class="text-colorSubtitol">Subtotal</dt><dd>' + formattedTotal + '</dd></div>' +
+                '<div class="flex justify-between"><dt class="text-colorSubtitol">Enviament</dt><dd class="text-colorPrimary">Gratuït</dd></div>' +
+                '<div class="flex justify-between border-t border-colorLine pt-3 text-lg font-semibold"><dt>Total</dt><dd>' + formattedTotal + '</dd></div>' +
+                '</dl>' +
+                '<button type="button" data-action="checkout" class="w-full bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText rounded-xl py-3 text-sm font-medium cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2"><i class="fa-solid fa-cart-shopping mr-2" aria-hidden="true"></i>Finalitzar compra</button>' +
+                '<button type="button" data-action="close" class="w-full mt-3 border border-colorBorderDark/60 rounded-xl py-3 text-sm text-colorTitol hover:bg-colorFons cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">Continuar comprant</button>' +
+                '<p id="cart-note" class="text-xs text-colorSubtitol mt-4">Pagament segur · Devolució en 30 dies</p>';
+        } catch (error) {
+            console.error('Error renderCartDrawer:', error);
+            body.innerHTML = '<p class="text-colorSubtitol text-sm py-10 text-center">Error en carregar el carret.</p>';
+            foot.innerHTML = '';
+        }
+    }
+    
+    /**
+     * Gestiona clics dins del calaix (inc/dec/remove/checkout/close)
+     */
+    function initCartDrawerActions() {
+        const drawer = document.getElementById('cart-drawer');
+        if (!drawer) return;
+        
+        // Obrir/tancar
+        const btn = document.getElementById('cart-button');
+        const overlay = document.getElementById('cart-overlay');
+        const closeBtn = document.getElementById('cart-close');
+        if (btn) btn.addEventListener('click', openCart);
+        if (closeBtn) closeBtn.addEventListener('click', closeCart);
+        if (overlay) overlay.addEventListener('click', closeCart);
+        
+        // Accions d'articles (delegat)
+        drawer.addEventListener('click', async function (e) {
+            const t = e.target.closest('[data-action]');
+            if (!t) return;
+            const action = t.dataset.action;
+            const id = t.dataset.id ? Number(t.dataset.id) : null;
+            
+            if (action === 'close') { closeCart(); return; }
+            if (action === 'checkout') {
+                const note = document.getElementById('cart-note');
+                if (note) note.textContent = 'El pagament encara no està disponible en aquesta versió.';
+                return;
+            }
+            
+            async function refresh() {
+                const res = await ajax('cart_get', {}, 'GET');
+                if (res.success) {
+                    state.cart = res.data.cart || [];
+                    renderCartDrawer();
+                    updateCartBadge(res.data.count);
+                }
+            }
+            
+            if (action === 'inc' && id) {
+                const qtySpan = t.closest('li')?.querySelector('[aria-label="Quantitat"]');
+                const currentQty = qtySpan ? Number(qtySpan.textContent) : 1;
+                await ajax('cart_update', { article_id: id, quantity: currentQty + 1 }, 'POST');
+                await refresh();
+                return;
+            }
+            if (action === 'dec' && id) {
+                const qtySpan = t.closest('li')?.querySelector('[aria-label="Quantitat"]');
+                const currentQty = qtySpan ? Number(qtySpan.textContent) : 1;
+                if (currentQty > 1) {
+                    await ajax('cart_update', { article_id: id, quantity: currentQty - 1 }, 'POST');
+                } else {
+                    await ajax('cart_remove', { article_id: id }, 'POST');
+                }
+                await refresh();
+                return;
+            }
+            if (action === 'remove' && id) {
+                await ajax('cart_remove', { article_id: id }, 'POST');
+                await refresh();
+                return;
+            }
+        });
+        
+        // Teclat: ESC tanca, Tab atrapa focus
+        document.addEventListener('keydown', function (e) {
+            if (drawer.classList.contains('invisible')) return;
+            if (e.key === 'Escape') { closeCart(); return; }
+            if (e.key === 'Tab') {
+                const f = drawer.querySelectorAll('button, a[href]');
+                if (!f.length) return;
+                const first = f[0], last = f[f.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            }
+        });
+    }
+    
+    // Inicialització del calaix del carret
+    function initCartDrawer() {
+        if (document.getElementById('cart-drawer')) {
+            initCartDrawerActions();
+            // Carrega el carret al iniciar i actualitza el badge
+            ajax('cart_get', {}, 'GET').then(result => {
+                if (result.success) {
+                    state.cart = result.data.cart || [];
+                    updateCartBadge(result.data.count);
+                }
+            });
+        }
+    }
+    
+    // ============================================================
+    // CALAIX DELS PREFERITS (DRAWER)
+    // ============================================================
+
+    function openWishlist() {
+        const overlay = document.getElementById('wishlist-overlay');
+        const drawer = document.getElementById('wishlist-drawer');
+        const btn = document.getElementById('wishlist-button');
+        if (!drawer || !overlay) return;
+        overlay.classList.remove('hidden');
+        drawer.classList.remove('translate-x-full', 'invisible');
+        if (btn) btn.setAttribute('aria-expanded', 'true');
+        document.body.classList.add('overflow-hidden');
+        renderWishlistDrawer();
+        const closeBtn = document.getElementById('wishlist-close');
+        if (closeBtn) closeBtn.focus();
+    }
+
+    function closeWishlist() {
+        const overlay = document.getElementById('wishlist-overlay');
+        const drawer = document.getElementById('wishlist-drawer');
+        const btn = document.getElementById('wishlist-button');
+        if (!drawer || !overlay) return;
+        overlay.classList.add('hidden');
+        drawer.classList.add('translate-x-full', 'invisible');
+        if (btn) {
+            btn.setAttribute('aria-expanded', 'false');
+            btn.focus();
+        }
+        document.body.classList.remove('overflow-hidden');
+    }
+
+    async function renderWishlistDrawer() {
+        const body = document.getElementById('wishlist-drawer-body');
+        const foot = document.getElementById('wishlist-drawer-foot');
+        const countEl = document.getElementById('wishlist-drawer-count');
+        if (!body || !foot) return;
+
+        try {
+            const result = await ajax('wishlist_get', {}, 'GET');
+            if (!result.success) {
+                if (result.errors && result.errors.code === 'auth_required') {
+                    state.loggedIn = false;
+                    updateWishlistBadge(0);
+                    closeWishlist();
+                    openAuthModal();
+                    return;
+                }
+                body.innerHTML = '<p class="text-colorSubtitol text-sm py-10 text-center">No s\'ha pogut carregar els preferits.</p>';
+                foot.innerHTML = '';
+                return;
+            }
+
+            const items = result.data.wishlist || [];
+            const count = result.data.count || 0;
+
+            if (countEl) countEl.textContent = count === 1 ? '1 article' : count + ' articles';
+
+            if (!items.length) {
+                body.innerHTML = '<p class="text-colorSubtitol text-sm py-10 text-center">Encara no tens articles als preferits.</p>';
+                foot.innerHTML = '<button type="button" data-action="close" class="w-full border border-colorBorderDark/60 rounded-xl py-3 text-sm text-colorTitol hover:bg-colorFons cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">Continuar comprant</button>';
+                return;
+            }
+
+            const itemsHtml = items.map(item => {
+                const id = Number(item.id);
+                const titol = escapeHtml(item.titol || '');
+                const preu = Number(item.preu || 0);
+                const imatge = escapeHtml(item.imatge || '');
+                return `
+                    <li class="flex gap-4 py-5 border-b border-colorLine">
+                        <div class="w-20 h-20 rounded-lg bg-colorFons overflow-hidden shrink-0">
+                            ${imatge ? '<img src="' + imatge + '" alt="" class="w-full h-full object-cover">' : ''}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm text-colorTitol font-medium">${titol}</p>
+                            <p class="text-sm text-brand-dark mt-1">${formatPrice(preu)}</p>
+                            <div class="flex flex-wrap items-center gap-3 mt-3">
+                                <button type="button" data-action="add" data-id="${id}"
+                                    aria-label="Afegir a la cistella: ${titol}"
+                                    class="bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText text-xs px-3 py-1 rounded-md transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
+                                    Afegir a la cistella
+                                </button>
+                                <button type="button" data-action="remove" data-id="${id}"
+                                    aria-label="Treure de preferits: ${titol}"
+                                    class="text-xs text-colorSubtitol hover:text-colorPrimary underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
+                                    Eliminar
+                                </button>
+                            </div>
+                        </div>
+                    </li>
+                `;
+            }).join('');
+
+            body.innerHTML = '<ul class="divide-y divide-colorLine">' + itemsHtml + '</ul>';
+            foot.innerHTML =
+                '<p class="text-sm text-colorSubtitol mb-4">' + (count === 1 ? '1 article desat' : count + ' articles desats') + '</p>' +
+                '<button type="button" data-action="close" class="w-full border border-colorBorderDark/60 rounded-xl py-3 text-sm text-colorTitol hover:bg-colorFons cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">Continuar comprant</button>';
+        } catch (error) {
+            console.error('Error renderWishlistDrawer:', error);
+            body.innerHTML = '<p class="text-colorSubtitol text-sm py-10 text-center">Error en carregar els preferits.</p>';
+            foot.innerHTML = '';
+        }
+    }
+
+    function initWishlistDrawerActions() {
+        const drawer = document.getElementById('wishlist-drawer');
+        if (!drawer) return;
+
+        const btn = document.getElementById('wishlist-button');
+        const overlay = document.getElementById('wishlist-overlay');
+        const closeBtn = document.getElementById('wishlist-close');
+        if (btn) {
+            btn.addEventListener('click', function () {
+                if (!state.loggedIn) {
+                    openAuthModal(btn);
+                    return;
+                }
+                openWishlist();
+            });
+        }
+        if (closeBtn) closeBtn.addEventListener('click', closeWishlist);
+        if (overlay) overlay.addEventListener('click', closeWishlist);
+
+        drawer.addEventListener('click', async function (e) {
+            const t = e.target.closest('[data-action]');
+            if (!t) return;
+            const action = t.dataset.action;
+            const id = t.dataset.id ? Number(t.dataset.id) : null;
+
+            if (action === 'close') { closeWishlist(); return; }
+
+            if (action === 'add' && id) {
+                await window.addToCart(id, 1, t);
+                return;
+            }
+
+            if (action === 'remove' && id) {
+                t.disabled = true;
+                try {
+                    const result = await ajax('wishlist_toggle', { article_id: id });
+                    if (result.success) {
+                        state.wishlist = (result.data.wishlist || []).map(Number);
+                        updateWishlistButtons(state.wishlist);
+                        updateWishlistBadge(result.data.count);
+                        showToast('Eliminat de favorits', 'info');
+                        await renderWishlistDrawer();
+                    } else if (result.errors && result.errors.code === 'auth_required') {
+                        state.loggedIn = false;
+                        updateWishlistBadge(0);
+                        closeWishlist();
+                        openAuthModal();
+                    } else {
+                        showToast(result.message || 'Error', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error removeWishlist:', error);
+                    showToast('Error de connexió', 'error');
+                } finally {
+                    t.disabled = false;
+                }
+            }
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (drawer.classList.contains('invisible')) return;
+            if (e.key === 'Escape') { closeWishlist(); return; }
+            if (e.key === 'Tab') {
+                const f = drawer.querySelectorAll('button, a[href]');
+                if (!f.length) return;
+                const first = f[0], last = f[f.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            }
+        });
+    }
+
+    function initWishlistDrawer() {
+        if (document.getElementById('wishlist-drawer')) {
+            initWishlistDrawerActions();
+        }
+    }
+
     // ============================================================
     // FILTRAT, CERCA I PAGINACIÓ D'ARTICLES
     // ============================================================
@@ -384,7 +860,8 @@
                 sort: state.currentFilters.sort,
                 order: state.currentFilters.order,
                 price_min: state.currentFilters.priceMin,
-                price_max: state.currentFilters.priceMax
+                price_max: state.currentFilters.priceMax,
+                category: state.currentFilters.category
             };
             
             const result = await ajax('articles_filter', params, 'GET');
@@ -410,49 +887,51 @@
     }
     
     /**
-     * Renderitza articles al grid
+     * Renderitza articles al grid - Estil Figma
      */
     function renderArticles(articles, append = false) {
         const container = document.getElementById('articles-grid');
         if (!container) return;
 
         if (!articles.length && !append) {
-            container.innerHTML = '<p class="col-span-full text-center text-gray-500 py-8">No s\'han trobat articles amb aquests filtres.</p>';
+            container.innerHTML = '<p class="col-span-full text-center text-colorSubtitol py-8">No s\'han trobat articles amb aquests filtres.</p>';
             return;
         }
         
         const html = articles.map(article => {
             const articleId = Number(article.id);
             const isFav = state.wishlist.includes(articleId);
+            const price = Number(article.preu) || 0;
+            const titol = escapeHtml(article.titol);
+            const favLabel = isFav ? 'Treure de preferits' : 'Afegir a preferits';
 
             return `
-                <div class="flex flex-col items-start group" role="listitem" data-article-id="${articleId}">
-                    <div class="w-full aspect-[16/10] bg-colorPrimary rounded-md overflow-hidden mb-3 relative shadow-sm">
+                <article class="flex flex-col items-start group" role="listitem" data-article-id="${articleId}">
+                    <div class="w-full aspect-[16/10] bg-colorPrimary rounded-sm overflow-hidden mb-4 relative shadow-md">
                         <img src="${escapeHtml(article.imatge)}"
-                            alt="${escapeHtml(article.titol)}"
-                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none motion-reduce:transform-none" />
-                        <!-- Wishlist button -->
-                        <button 
-                            type="button"
-                            class="absolute top-2 right-2 p-1.5 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors z-10 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2"
+                            alt="${titol}"
+                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none motion-reduce:transform-none"
+                            loading="lazy" />
+                        <button type="button"
+                            class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white text-colorTitol flex items-center justify-center hover:text-colorPrimary transition-colors cursor-pointer shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2"
                             data-wishlist-id="${articleId}"
                             data-wishlist-btn
-                            data-tooltip="${isFav ? 'Treure de favorits' : 'Afegir a favorits'}"
-                            aria-label="${isFav ? 'Treure de favorits' : 'Afegir a favorits'}"
+                            data-tooltip="${favLabel}"
+                            aria-label="${favLabel}: ${titol}"
                             aria-pressed="${isFav}"
-                            onclick="toggleWishlist(${articleId}, this)"
-                        >
-                            <i class="fa${isFav ? '-solid' : '-regular'} fa-heart text-red-500 text-lg" aria-hidden="true"></i>
+                            onclick="toggleWishlist(${articleId}, this)">
+                            <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart" aria-hidden="true"></i>
                         </button>
                     </div>
-                    <button type="button" onclick="addToCart(${articleId}, 1, this)" 
-                        aria-label="Afegir a la cistella: ${escapeHtml(article.titol)}"
-                        class="bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText text-[11px] px-3 py-1 rounded-md mb-2 transition-colors cursor-pointer w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
+                    <button type="button"
+                        onclick="addToCart(${articleId}, 1, this)"
+                        aria-label="Afegir a la cistella: ${titol}"
+                        class="bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText text-xs md:text-sm px-3 py-1 rounded-md mb-2 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
                         Afegir a la cistella
                     </button>
-                    <h3 class="italic font-semibold text-lg md:text-xl text-colorTitol leading-snug">${escapeHtml(article.titol)}</h3>
-                    <p class="text-colorSubtitol text-xs md:text-sm font-medium mt-1">${formatPrice(article.preu)}</p>
-                </div>
+                    <h3 class="italic font-medium text-xl md:text-2xl text-colorTitol leading-snug">${titol}</h3>
+                    <p class="text-brand-dark italic text-base md:text-lg font-medium mt-1">${formatPrice(price)}</p>
+                </article>
             `;
         }).join('');
         
@@ -464,71 +943,74 @@
     }
     
     /**
-     * Renderitza paginació accessible via AJAX (sense recarregar la pàgina)
+     * Renderitza paginació accessible via AJAX (sense recarregar la pàgina) - Estil Figma
      */
     function renderPagination(pagination) {
-        const container = document.getElementById('pagination-container');
-        if (!container) return;
-        
+        const navContainer = document.getElementById('pagination-nav');
+        if (!navContainer) return;
+
         const page = Number(pagination.page) || 1;
         const pages = Number(pagination.pages) || 1;
-        const navContainer = container.querySelector('nav[aria-label="Paginació"]');
-        if (!navContainer) return;
 
         if (pages <= 1) {
             navContainer.innerHTML = '';
             return;
         }
-        
+
+        const prevClass = 'bg-transparent text-colorTitol hover:bg-colorPrimary hover:text-colorBtnText border border-colorBorder/60 px-3 py-1.5 rounded-md font-normal transition-colors flex items-center gap-1 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2';
+        const nextClass = 'bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText px-3 py-1.5 rounded-md font-normal transition-colors flex items-center gap-1 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2';
+        const numberClass = 'w-8 h-8 bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText rounded-md flex items-center justify-center font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2';
+
         let navHtml = '';
-        
+
         // Botó Anterior
         if (page > 1) {
             navHtml += `
-                <button type="button" data-page="${page - 1}"
-                    class="bg-colorPrimary/10 text-colorPrimary hover:bg-colorPrimary-hover hover:text-colorBtnText border border-colorPrimary/30 px-3 py-1.5 rounded-md font-medium transition-colors flex items-center gap-1 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2"
-                    aria-label="Pàgina anterior">
+                <a href="#" data-page="${page - 1}" class="${prevClass}" rel="prev">
+                    <i class="fa-solid fa-arrow-left text-[10px]" aria-hidden="true"></i> Anterior
+                </a>`;
+        } else {
+            navHtml += `
+                <button type="button" class="${prevClass}" disabled aria-disabled="true">
                     <i class="fa-solid fa-arrow-left text-[10px]" aria-hidden="true"></i> Anterior
                 </button>`;
         }
-        
+
         // Nombres de pàgina
         let start = Math.max(1, page - 1);
         let end = Math.min(pages, start + 2);
         start = Math.max(1, end - 2);
-        
+
         for (let i = start; i <= end; i++) {
             if (i === page) {
-                navHtml += `<span class="w-7 h-7 bg-colorPrimary text-colorBtnText rounded-md flex items-center justify-center font-bold" aria-current="page">${i}</span>`;
+                navHtml += `<button type="button" aria-current="page" aria-label="Pàgina ${i}, pàgina actual"
+                    class="w-8 h-8 bg-colorPrimary text-colorBtnText rounded-md flex items-center justify-center font-bold ring-2 ring-colorTitol ring-offset-2 ring-offset-colorFons cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">${i}</button>`;
             } else {
                 navHtml += `
-                    <button type="button" data-page="${i}"
-                        class="w-7 h-7 bg-colorPrimary/10 hover:bg-colorPrimary-hover text-colorPrimary border border-colorPrimary/30 hover:text-colorBtnText rounded-md flex items-center justify-center font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2"
-                        aria-label="Anar a la pàgina ${i}">
-                        ${i}
-                    </button>`;
+                    <a href="#" data-page="${i}" class="${numberClass}" aria-label="Anar a la pàgina ${i}">${i}</a>`;
             }
         }
-        
+
+        // Punts suspensius i última pàgina
+        if (end < pages) {
+            navHtml += `<span class="px-2 h-8 bg-colorPrimary text-colorBtnText rounded-md flex items-center justify-center font-medium" aria-hidden="true">...</span>
+                <a href="#" data-page="${pages}" class="${numberClass}" aria-label="Anar a la pàgina ${pages}">${pages}</a>`;
+        }
+
         // Botó Següent
         if (page < pages) {
             navHtml += `
-                <button type="button" data-page="${page + 1}"
-                    class="bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText px-3 py-1.5 rounded-md font-medium transition-colors flex items-center gap-1 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2"
-                    aria-label="Pàgina següent">
+                <a href="#" data-page="${page + 1}" class="${nextClass}" rel="next">
+                    Següent <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+                </a>`;
+        } else {
+            navHtml += `
+                <button type="button" class="${nextClass}" disabled aria-disabled="true">
                     Següent <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
                 </button>`;
         }
-        
-        navContainer.innerHTML = navHtml;
 
-        // Assignar esdeveniments AJAX als botons de pàgina
-        navContainer.querySelectorAll('button[data-page]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                state.currentPage = Number(btn.dataset.page);
-                loadArticles();
-            });
-        });
+        navContainer.innerHTML = navHtml;
     }
     
     /**
@@ -561,44 +1043,94 @@
         }
         
         // Configurar ordenació (checkboxes excloents)
-        document.querySelectorAll('input[name="sort"]').forEach(checkbox => {
+        const sortCheckboxes = document.querySelectorAll('input[name="sort"]');
+        sortCheckboxes.forEach(checkbox => {
             checkbox.addEventListener('change', (e) => {
                 if (e.target.checked) {
-                    document.querySelectorAll('input[name="sort"]').forEach(cb => {
+                    sortCheckboxes.forEach(cb => {
                         if (cb !== e.target) cb.checked = false;
                     });
+                    const sort = e.target.dataset.sort || 'id';
                     const order = e.target.dataset.order || 'DESC';
-                    applyFilters({ sort: e.target.value, order });
+                    applyFilters({ sort, order });
+                } else if (!document.querySelector('input[name="sort"]:checked')) {
+                    // Evita que quedi tota l'ordenació desactivada.
+                    e.target.checked = true;
                 }
             });
         });
-        
+
+        // Configurar el desplegable de categories
+        const filterToggle = document.getElementById('filter-toggle');
+        const categoryFilters = document.getElementById('category-filters');
+        if (filterToggle && categoryFilters) {
+            const closeFilters = () => {
+                categoryFilters.classList.add('hidden');
+                filterToggle.setAttribute('aria-expanded', 'false');
+            };
+
+            filterToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const opening = categoryFilters.classList.contains('hidden');
+                categoryFilters.classList.toggle('hidden');
+                filterToggle.setAttribute('aria-expanded', String(opening));
+            });
+
+            categoryFilters.addEventListener('click', (e) => e.stopPropagation());
+            document.addEventListener('click', closeFilters);
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeFilters();
+            });
+        }
+
+        // Configurar filtres de categoria (tag toggles - radio buttons)
+        document.querySelectorAll('input[name="category-filter"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                if (e.target.checked) {
+                    applyFilters({ category: e.target.value });
+                    if (categoryFilters) {
+                        categoryFilters.classList.add('hidden');
+                        filterToggle.setAttribute('aria-expanded', 'false');
+                    }
+                }
+            });
+        });
+
         // Configurar selector de quantitat per pàgina (evitant submit tradicional)
         const limitSelect = document.getElementById('qt_pagines_select');
         if (limitSelect) {
             limitSelect.removeAttribute('onchange'); // Elimina el this.form.submit() inline si hi és
+            state.currentFilters.limit = parseInt(limitSelect.value, 10) || 6;
             limitSelect.addEventListener('change', (e) => {
                 e.preventDefault();
-                applyFilters({ limit: parseInt(e.target.value, 10) });
+                applyFilters({ limit: parseInt(e.target.value, 10) || 6 });
             });
         }
 
         // Configurar enllaços de paginació inicial renderitzada per PHP per a que vagin per AJAX
-        const initialNav = document.querySelector('#pagination-container nav[aria-label="Paginació"]');
+        // El nou disseny usa #pagination-nav amb enllaços [data-page]
+        const initialNav = document.getElementById('pagination-nav');
         if (initialNav) {
             initialNav.addEventListener('click', (e) => {
-                const link = e.target.closest('a[href]');
+                const link = e.target.closest('[data-page]');
                 if (!link) return;
                 e.preventDefault();
-                const url = new URL(link.href, window.location.origin);
-                const targetPage = Number(url.searchParams.get('p')) || 1;
-                state.currentPage = targetPage;
+                state.currentPage = Number(link.dataset.page);
                 loadArticles();
             });
         }
         
         // Inicialitzar tooltips accessibles amb delegació d'esdeveniments
         initAccessibleTooltips();
+        
+        // Inicialitzar calaix del carret (crida directa dins l'IIFE)
+        initCartDrawer();
+
+        // Inicialitzar calaix dels preferits
+        initWishlistDrawer();
+
+        // Inicialitzar modal d'inici de sessió per als preferits
+        initAuthModal();
     });
     
     // ============================================================

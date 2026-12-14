@@ -12,10 +12,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap"
         rel="stylesheet">
     <!-- Login: validació simple (només required), sense forms.js estricte -->
-    <script src="./public/js/login-form.js" defer></script>
+    <script src="./public/js/login-form.js?v=<?= filemtime(__DIR__ . '/../../public/js/login-form.js') ?>" defer></script>
 
     <!-- Estils dels missatges de validació (no depenen de recompilar Tailwind) -->
     <style>
@@ -63,7 +63,7 @@
     </style>
 </head>
 
-<body class="min-h-screen flex flex-col justify-between bg-fons">
+<body class="min-h-screen flex flex-col justify-between bg-colorFons">
 
     <!-- Enllaç per saltar al contingut (primer element en tabular) -->
     <a href="#formulari"
@@ -72,13 +72,13 @@
     </a>
 
     <!-- HEADER / NAVIGATION -->
-    <header
-        class="w-full px-6 py-6 md:px-12 flex justify-end items-center gap-4 md:gap-6 text-xs md:text-sm font-medium border-b border-colorBorderDark/50">
-        <nav aria-label="Navegació principal">
-            <a href="index.php?action=home"
-                class="text-colorTitol hover:text-colorPrimary-hover font-medium text-base underline underline-offset-4 transition-colors">
-                Tornar al inici
-            </a>
+    <header class="w-full px-6 py-3 md:px-12 flex items-center justify-between gap-4 border-b border-colorLine">
+        <a href="index.php?action=home" aria-label="Ciro, joieria: inici" class="shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary rounded-sm">
+            <img src="./public/logo/logoNegre.png" alt="Ciro, joieria" class="h-12 md:h-14 w-auto object-contain" />
+        </a>
+        <nav aria-label="Navegació principal" class="flex items-center gap-4 md:gap-6 text-xs md:text-sm font-medium">
+            <a href="index.php?action=contacto" class="text-colorTitol hover:text-colorPrimary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Contacte</a>
+            <a href="index.php?action=home" class="text-colorTitol hover:text-colorPrimary underline underline-offset-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Tornar al inici</a>
         </nav>
     </header>
 
@@ -89,8 +89,8 @@
             <!-- LEFT COLUMN: FORM CARD -->
             <!-- redondeo -->
             <section
-                class="border border-colorBorder md:border-2 rounded-xl p-8 md:p-12 flex flex-col justify-center min-h-[420px]">
-                <h1 class="text-2xl md:text-3xl font-serif font-normal text-colorTitol mb-6">
+                class="border border-colorBorder rounded-xl p-8 md:p-12 flex flex-col justify-center min-h-[420px]">
+                <h1 class="text-2xl md:text-3xl font-sans italic font-semibold text-colorTitol mb-6">
                     Inici de sessió
                 </h1>
 
@@ -117,7 +117,7 @@
                         </label>
                         <input type="email" id="email" name="email" required autocomplete="email"
                             value="<?= htmlspecialchars($loginEmail ?? '') ?>" aria-describedby="email-error"
-                            class="rounded-xs w-full bg-white border border-colorBorderDark rounded-sm px-3 py-2 text-sm text-colorTitol focus:outline-none focus:ring-1 focus:ring-colorBorder shadow-inner">
+                            class="w-full bg-white border border-colorBorderDark rounded-lg px-3 py-2 text-sm text-colorTitol focus:outline-none focus:ring-1 focus:ring-colorBorder">
                         <p id="email-error" class="form-error" hidden></p>
                     </div>
 
@@ -128,7 +128,7 @@
                         </label>
                         <input type="password" id="password" name="password" required autocomplete="current-password"
                             aria-describedby="password-error"
-                            class="w-full bg-white border border-colorBorderDark rounded-sm px-3 py-2 text-sm text-colorTitol focus:outline-none focus:ring-1 focus:ring-colorBorder shadow-inner">
+                            class="w-full bg-white border border-colorBorderDark rounded-lg px-3 py-2 text-sm text-colorTitol focus:outline-none focus:ring-1 focus:ring-colorBorder">
                         <p id="password-error" class="form-error" hidden></p>
                     </div>
 
@@ -144,7 +144,7 @@
                     <!-- Botó Accedir -->
                     <div class="pt-2">
                         <button type="submit"
-                            class="bg-colorPrimary hover:bg-colorPrimary-hover text-white text-xs font-normal px-6 py-2 rounded transition-colors shadow-sm w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 cursor-pointer">
+                            class="bg-colorPrimary hover:bg-colorPrimary-hover text-white text-sm font-medium px-6 py-2 rounded-md transition-colors cursor-pointer w-full">
                             Accedir
                         </button>
                     </div>
@@ -164,18 +164,18 @@
 
             <!-- RIGHT COLUMN: IMAGE CARD -->
             <section
-                class="w-full h-full min-h-[350px] md:min-h-[420px] rounded-3xl overflow-hidden shadow-sm border-t border-colorBorderDark/50">
-                <img src="images/imageLogin.jpeg" alt="imatge de joies Ciro"
+                class="w-full h-full min-h-[350px] md:min-h-[420px] rounded-xl overflow-hidden shadow-sm border-t border-colorBorderDark/50">
+                <img src="./public/images/imageLogin.jpeg" alt="imatge de joies Ciro"
                     class="w-full h-full object-cover object-center" />
             </section>
 
         </section>
     </main>
 
-    <footer class="w-full border-t border-colorBorderDark/50 mt-12 pt-12 pb-8 px-6 md:px-12">
+    <footer class="w-full border-t border-colorBorder mt-12 pt-12 pb-8 px-6 md:px-12">
         <nav aria-label="Mapa del lloc" class="max-w-4xl mx-auto">
-            <h2 class="font-medium text-sm md:text-base text-colorTitol mb-3">Mapa del lloc</h2>
-            <ul class="flex flex-wrap gap-4 text-xs text-colorSubtitol">
+            <h2 class="font-normal text-base md:text-lg text-colorTitol mb-3">Mapa del lloc</h2>
+            <ul class="flex flex-wrap gap-4 text-sm text-colorSubtitol">
                 <li><a href="index.php?action=home"
                         class="hover:text-colorPrimary-hover underline underline-offset-2 transition-colors">Inici</a>
                 </li>

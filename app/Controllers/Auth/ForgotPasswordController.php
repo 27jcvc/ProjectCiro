@@ -14,13 +14,16 @@
  */
 
 // Procesar TODO antes de cualquier output
-require_once __DIR__ . '/../model/UserModel.php';
-require_once __DIR__ . '/../view/Utils.php';
+// FIX: las rutas resolvían a app/Controllers/model/UserModel.php y app/Controllers/view/Utils.php (inexistentes), así que la recuperación de contraseña moría con un fatal error. Ahora suben tres niveles hasta la raíz del proyecto.
+require_once __DIR__ . '/../../../model/UserModel.php';
+require_once __DIR__ . '/../../../view/Utils.php';
 
 // ============================================================
 // PASO 1: SOLICITAR RECUPERACIÓN (GET/POST)
 // ============================================================
 $action = $_GET['step'] ?? 'request';
+// FIX: $email solo se definía dentro del POST; al abrir el formulario por GET se accedía a una variable inexistente (warning "Undefined variable $email").
+$email = '';
 $forgotErrors = [];
 $forgotEmail = '';
 $forgotSuccess = false;
@@ -40,7 +43,8 @@ if ($action === 'request') {
             $token = createPasswordResetToken($email);
             
             if ($token) {
-                error_log("Password reset requested for $email. Token: $token");
+                // FIX: el token de restablecimiento se escribía en el log; cualquiera con acceso a los logs podía usarlo para tomar la cuenta. Se registra solo el email.
+                error_log("Password reset requested for $email");
                 
                 if (ini_get('display_errors')) {
                     $_SESSION['dev_reset_token'] = $token;
@@ -51,12 +55,14 @@ if ($action === 'request') {
         }
     }
     
-    $forgotEmail = htmlspecialchars($forgotEmail ?? '');
+    // FIX: $forgotEmail nunca recibía el email enviado (siempre quedaba vacío y el formulario se reseteaba). Se conserva el valor del POST para repoblarlo.
+    $forgotEmail = htmlspecialchars($email ?? '');
     $forgotSuccess = $forgotSuccess ?? false;
     $devToken = $_SESSION['dev_reset_token'] ?? null;
     unset($_SESSION['dev_reset_token']);
     
-    require_once __DIR__ . '/../view/login/ForgotPasswordView.php';
+    // FIX: misma ruta incorrecta que los require anteriores (app/Controllers/view en vez de view/).
+    require_once __DIR__ . '/../../../view/login/ForgotPasswordView.php';
     exit;
 }
 
@@ -112,7 +118,8 @@ if ($action === 'reset') {
     $resetToken = htmlspecialchars($token);
     $resetUser = $user ?? null;
     
-    require_once __DIR__ . '/../view/login/ResetPasswordView.php';
+    // FIX: misma ruta incorrecta (app/Controllers/view en vez de view/).
+    require_once __DIR__ . '/../../../view/login/ResetPasswordView.php';
     exit;
 }
 

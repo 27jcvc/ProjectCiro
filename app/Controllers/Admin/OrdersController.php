@@ -52,7 +52,8 @@ class OrdersController {
         $totalPages = max(1, (int)ceil($total / 20));
         $statuses = ['pendent', 'confirmat', 'enviat', 'entregat', 'cancel·lat'];
         
-        require_once __DIR__ . '/../../../view/admin/OrdersList.php';
+        // FIX: view/admin/OrdersList.php no existe; la vista real es AdminOrders.php (antes el require lanzaba un fatal error).
+        require_once __DIR__ . '/../../../view/admin/AdminOrders.php';
     }
     
     public function updateStatus(): void {

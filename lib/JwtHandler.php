@@ -11,9 +11,38 @@
  */
 
 class JwtHandler {
-    // Clave secreta para firmar tokens (en producción: variable de entorno segura)
-    private const SECRET_KEY = 'ciro_jwt_secret_key_2024_change_in_production_!@#$%^&*()';
-    
+    // FIX: la clave secreta estaba hardcodeada en el repositorio, así que cualquiera podía firmar tokens válidos. Ahora se lee de JWT_SECRET (entorno) o de config/.jwt_secret, que se genera aleatoriamente y no se versiona.
+    private static ?string $secretKey = null;
+
+    private static function getSecretKey(): string {
+        if (self::$secretKey !== null) {
+            return self::$secretKey;
+        }
+
+        $envSecret = getenv('JWT_SECRET');
+        if ($envSecret === false || $envSecret === '') {
+            $envSecret = $_ENV['JWT_SECRET'] ?? $_SERVER['JWT_SECRET'] ?? '';
+        }
+        if (is_string($envSecret) && $envSecret !== '') {
+            return self::$secretKey = $envSecret;
+        }
+
+        $secretFile = __DIR__ . '/../config/.jwt_secret';
+        if (is_file($secretFile)) {
+            $fileSecret = trim((string) file_get_contents($secretFile));
+            if ($fileSecret !== '') {
+                return self::$secretKey = $fileSecret;
+            }
+        }
+
+        $newSecret = bin2hex(random_bytes(32));
+        if (@file_put_contents($secretFile, $newSecret, LOCK_EX) !== false) {
+            return self::$secretKey = $newSecret;
+        }
+
+        throw new RuntimeException('JWT_SECRET no configurada i no es pot crear config/.jwt_secret');
+    }
+
     // Algoritmo de firma
     private const ALGORITHM = 'HS256';
     
@@ -160,7 +189,7 @@ class JwtHandler {
      * @return string Firma binaria
      */
     private static function sign(string $data): string {
-        return hash_hmac('sha256', $data, self::SECRET_KEY, true);
+        return hash_hmac('sha256', $data, self::getSecretKey(), true);
     }
 
     /**

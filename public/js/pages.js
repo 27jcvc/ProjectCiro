@@ -1,0 +1,69 @@
+/**
+ * pages.js - Comportaments compartits de les pàgines (admin i client)
+ *
+ * Actualitza l'etiqueta dels interruptors de visibilitat
+ * (<input data-switch data-on="Disponible" data-off="No disponible">).
+ */
+(function () {
+  'use strict';
+
+  function syncSwitchLabel(input) {
+    var label = input.closest('label');
+    var target = label ? label.querySelector('[data-switch-label]') : null;
+    if (!target) {
+      return;
+    }
+    target.textContent = input.checked
+      ? (input.dataset.on || 'Disponible')
+      : (input.dataset.off || 'No disponible');
+  }
+
+  function initSwitches(root) {
+    (root || document).querySelectorAll('[data-switch]').forEach(syncSwitchLabel);
+  }
+
+  document.addEventListener('change', function (event) {
+    var input = event.target.closest('[data-switch]');
+    if (input) {
+      syncSwitchLabel(input);
+      
+      // Enviar AJAX si está en admin y tiene data-id y data-field
+      if (input.dataset.id && input.dataset.field && window.location.pathname.includes('admin')) {
+        var articleId = input.dataset.id;
+        var field = input.dataset.field;
+        var available = input.checked;
+        
+        fetch('index.php?action=ajax&ajax_action=product_toggle_available', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: new URLSearchParams({ article_id: articleId, available: available ? '1' : '0' })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (!data.success) {
+            // Revertir el switch si falla
+            input.checked = !available;
+            syncSwitchLabel(input);
+            console.error('Error:', data.message);
+          }
+        })
+        .catch(function(err) {
+          input.checked = !available;
+          syncSwitchLabel(input);
+          console.error('Error:', err);
+        });
+      }
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      initSwitches(document);
+    });
+  } else {
+    initSwitches(document);
+  }
+})();

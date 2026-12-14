@@ -15,10 +15,20 @@
 require_once __DIR__ . '/../../../model/UserModel.php';
 require_once __DIR__ . '/../../../view/Utils.php';
 
+// Si s'arriba des del modal de preferits, tornar a la botiga després del registre.
+if (($_GET['redirect'] ?? '') === 'shop') {
+    $_SESSION['redirect_after_register'] = 'index.php?action=shop';
+}
+
 // ============================================================
 // PROCESAR FORMULARIO REGISTRO (POST)
 // ============================================================
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    // FIX: el formulario enviaba csrf_token pero no se validaba. Se comprueba antes de procesar el registro para evitar altas CSRF.
+    if (!hash_equals($_SESSION['csrf_token'] ?? '', $_POST['csrf_token'] ?? '')) {
+        $registerErrors = ['La sessió ha caducat. Torna-ho a provar.'];
+        $registerData = ['nom' => '', 'email' => ''];
+    } else {
     $nom = trim($_POST["nom"] ?? '');
     $email = trim($_POST["email"] ?? '');
     $password = $_POST["password"] ?? '';
@@ -89,10 +99,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $_SESSION['user_rol'] = 'user';
             $_SESSION['login_time'] = time();
             $_SESSION['last_activity'] = time();
-            
-            header('Location: index.php?action=home');
+
+            $redirectUrl = $_SESSION['redirect_after_register'] ?? 'index.php?action=shop';
+            unset($_SESSION['redirect_after_register']);
+
+            header('Location: ' . $redirectUrl);
             exit;
         }
+    }
     }
 }
 

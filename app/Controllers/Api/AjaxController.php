@@ -12,7 +12,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 
 $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && 
-          strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
+        strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
 $acceptsJson = strpos($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json') !== false;
 
 function ajaxSuccess(mixed $data = null, string $message = ''): never {
@@ -43,11 +43,52 @@ function saveCart(array $cart): void {
 }
 
 function getWishlist(): array {
-    return $_SESSION['wishlist'] ?? [];
+    $wishlist = array_values(array_unique(array_filter(array_map('intval', $_SESSION['wishlist'] ?? []))));
+
+    // Quan hi ha sessió, els preferits també viuen a la base de dades perquè el panell del client i la botiga comparteixin estat.
+    if (!empty($_SESSION['user_id'])) {
+        try {
+            $db = Database::getConnection();
+            if ($db && $db->query("SHOW TABLES LIKE 'favoritos'")->fetchColumn()) {
+                $stmt = $db->prepare("SELECT article_id FROM favoritos WHERE usuari_id = :uid");
+                $stmt->bindValue(':uid', (int) $_SESSION['user_id'], PDO::PARAM_INT);
+                $stmt->execute();
+                $dbIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+                $wishlist = array_values(array_unique(array_merge($wishlist, $dbIds)));
+            }
+        } catch (Throwable $e) {
+            error_log('Error carregant preferits: ' . $e->getMessage());
+        }
+    }
+
+    return $wishlist;
 }
 
 function saveWishlist(array $wishlist): void {
     $_SESSION['wishlist'] = $wishlist;
+}
+
+/**
+ * Manté la taula favoritos sincronitzada amb els preferits de la sessió.
+ */
+function persistWishlistItem(int $userId, int $articleId, bool $add): void {
+    try {
+        $db = Database::getConnection();
+        if (!$db || !$db->query("SHOW TABLES LIKE 'favoritos'")->fetchColumn()) {
+            return;
+        }
+
+        if ($add) {
+            $stmt = $db->prepare("INSERT IGNORE INTO favoritos (usuari_id, article_id) SELECT :uid, id FROM articles WHERE id = :aid");
+        } else {
+            $stmt = $db->prepare("DELETE FROM favoritos WHERE usuari_id = :uid AND article_id = :aid");
+        }
+        $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
+        $stmt->bindValue(':aid', $articleId, PDO::PARAM_INT);
+        $stmt->execute();
+    } catch (Throwable $e) {
+        error_log('Error guardant preferits: ' . $e->getMessage());
+    }
 }
 
 $action = $_GET['ajax_action'] ?? ($_POST['ajax_action'] ?? '');
@@ -83,7 +124,7 @@ try {
             saveCart($cart);
             
             ajaxSuccess([
-                'cart_count' => array_sum(array_column($cart, 'quantity')),
+                'cart_count' => calculateCartCount($cart),
                 'cart_total' => calculateCartTotal($cart),
                 'item' => $cart[$articleId]
             ], 'Artículo añadido al carrito');
@@ -112,7 +153,7 @@ try {
             saveCart($cart);
             
             ajaxSuccess([
-                'cart_count' => array_sum(array_column($cart, 'quantity')),
+                'cart_count' => calculateCartCount($cart),
                 'cart_total' => calculateCartTotal($cart),
                 'cart' => array_values($cart)
             ], 'Carrito actualizado');
@@ -130,7 +171,7 @@ try {
             saveCart($cart);
             
             ajaxSuccess([
-                'cart_count' => array_sum(array_column($cart, 'quantity')),
+                'cart_count' => calculateCartCount($cart),
                 'cart_total' => calculateCartTotal($cart),
                 'cart' => array_values($cart)
             ], 'Artículo eliminado del carrito');
@@ -140,7 +181,7 @@ try {
             $cart = getCart();
             ajaxSuccess([
                 'cart' => array_values($cart),
-                'count' => array_sum(array_column($cart, 'quantity')),
+                'count' => calculateCartCount($cart),
                 'total' => calculateCartTotal($cart)
             ]);
             break;
@@ -155,7 +196,11 @@ try {
         // WISHLIST / FAVORITOS
         case 'wishlist_toggle':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') ajaxError('Método no permitido', 405);
-            
+
+            if (empty($_SESSION['user_id'])) {
+                ajaxError('Inicia sessió per guardar els teus preferits.', 401, ['code' => 'auth_required']);
+            }
+
             $articleId = filter_var($_POST['article_id'] ?? '', FILTER_VALIDATE_INT);
             
             if (!$articleId) ajaxError('ID de artículo inválido', 400);
@@ -177,7 +222,8 @@ try {
             }
             
             saveWishlist($wishlist);
-            
+            persistWishlistItem((int) $_SESSION['user_id'], (int) $articleId, $added);
+
             ajaxSuccess([
                 'wishlist' => $wishlist,
                 'count' => count($wishlist),
@@ -186,7 +232,12 @@ try {
             break;
             
         case 'wishlist_get':
+            if (empty($_SESSION['user_id'])) {
+                ajaxError('Inicia sessió per guardar els teus preferits.', 401, ['code' => 'auth_required']);
+            }
+
             $wishlist = getWishlist();
+            saveWishlist($wishlist);
             
             $articles = [];
             if (!empty($wishlist)) {
@@ -214,10 +265,18 @@ try {
             $sort = $_GET['sort'] ?? 'id';
             $order = strtoupper($_GET['order'] ?? 'DESC');
             $priceMin = (float)($_GET['price_min'] ?? 0);
-            $priceMax = (float)($_GET['price_max'] ?? PHP_FLOAT_MAX);
+            $priceMax = (float)($_GET['price_max'] ?? 0);
+            // Treat 0 as no limit for priceMax (use == for float comparison)
+            if ($priceMax == 0) $priceMax = PHP_FLOAT_MAX;
+            $category = $_GET['category'] ?? 'all';
             
-            $articles = getArticlesFiltered($limit, ($page - 1) * $limit, $search, $sort, $order, $priceMin, $priceMax);
-            $total = getTotalArticlesFiltered($search, $priceMin, $priceMax);
+            try {
+                $articles = getArticlesFiltered($limit, ($page - 1) * $limit, $search, $sort, $order, $priceMin, $priceMax, $category);
+                $total = getTotalArticlesFiltered($search, $priceMin, $priceMax, $category);
+            } catch (Throwable $e) {
+                error_log("articles_filter error: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine());
+                ajaxError('Error al filtrar artículos: ' . $e->getMessage(), 500);
+            }
             
             ajaxSuccess([
                 'articles' => $articles,
@@ -245,6 +304,32 @@ try {
             ajaxSuccess($user);
             break;
             
+        case 'product_toggle_available':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') ajaxError('Método no permitido', 405);
+            
+            $articleId = filter_var($_POST['article_id'] ?? '', FILTER_VALIDATE_INT);
+            $available = filter_var($_POST['available'] ?? '', FILTER_VALIDATE_BOOLEAN);
+            
+            if (!$articleId) ajaxError('ID de artículo inválido', 400);
+            
+            $db = Database::getConnection();
+            if (!$db) ajaxError('Error de base de datos', 500);
+            
+            $stmt = $db->prepare('UPDATE articles SET disponible = :disponible WHERE id = :id');
+            $stmt->bindValue(':id', $articleId, PDO::PARAM_INT);
+            $stmt->bindValue(':disponible', $available ? 1 : 0, PDO::PARAM_INT);
+            $stmt->execute();
+            
+            if ($stmt->rowCount() === 0) {
+                ajaxError('Artículo no encontrado', 404);
+            }
+            
+            ajaxSuccess([
+                'article_id' => $articleId,
+                'disponible' => $available
+            ], 'Disponibilidad actualizada');
+            break;
+
         default:
             ajaxError('Acción AJAX no válida: ' . $action, 400);
     }
@@ -253,15 +338,28 @@ try {
     ajaxError('Error interno del servidor', 500);
 }
 
+// FIX: array_column() sobre un carrito antiguo con enteros generaba warnings y contaba 0. Se toleran ambos formatos, igual que en calculateCartTotal().
+function calculateCartCount(array $cart): int {
+    $count = 0;
+    foreach ($cart as $item) {
+        $count += is_array($item) ? (int)($item['quantity'] ?? 0) : (int)$item;
+    }
+    return $count;
+}
+
 function calculateCartTotal(array $cart): float {
     $total = 0;
     foreach ($cart as $item) {
-        $total += $item['preu'] * $item['quantity'];
+        // FIX: sesiones antiguas podían guardar un entero; acceder a $item['preu'] sobre un int genera warning y total 0. Se toleran ambos formatos.
+        if (!is_array($item)) {
+            continue;
+        }
+        $total += (float)($item['preu'] ?? 0) * (int)($item['quantity'] ?? 0);
     }
     return round($total, 2);
 }
 
-function getArticlesFiltered(int $limit, int $offset, string $search = '', string $sort = 'id', string $order = 'DESC', float $priceMin = 0, float $priceMax = PHP_FLOAT_MAX): array {
+function getArticlesFiltered(int $limit, int $offset, string $search = '', string $sort = 'id', string $order = 'DESC', float $priceMin = 0, float $priceMax = PHP_FLOAT_MAX, string $category = 'all'): array {
     $db = Database::getConnection();
     if (!$db) return [];
     
@@ -273,8 +371,34 @@ function getArticlesFiltered(int $limit, int $offset, string $search = '', strin
     $params = [];
     
     if ($search !== '') {
-        $conditions[] = '(titol LIKE :search OR cos LIKE :search)';
-        $params[':search'] = "%$search%";
+        // FIX: :search aparecía dos veces en el SQL; con ATTR_EMULATE_PREPARES=false MySQL rechaza el parámetro repetido y el filtro AJAX devolvía error 500. Se usan dos marcadores.
+        $conditions[] = '(titol LIKE :search_title OR cos LIKE :search_body)';
+        $params[':search_title'] = "%$search%";
+        $params[':search_body'] = "%$search%";
+    }
+    
+    // Category filtering based on title/description keywords
+    if ($category !== 'all') {
+        $categoryKeywords = [
+            'anells' => ['anell', 'anillo', 'sortija'],
+            'collarets' => ['collaret', 'collar', 'gargantilla', 'colgante', 'penjoll'],
+            'pendents' => ['pendent', 'pendiente', 'arracada', 'argolla'],
+            'polseres' => ['polsera', 'pulsera', 'bracalet', 'brazalete', 'escrava'],
+        ];
+        
+        if (isset($categoryKeywords[$category])) {
+            $keywords = $categoryKeywords[$category];
+            $keywordConditions = [];
+            foreach ($keywords as $index => $keyword) {
+                // Use unique parameter names for titol and cos to avoid PDO parameter reuse issues
+                $paramNameTitol = ":cat_kw_titol_$index";
+                $paramNameCos = ":cat_kw_cos_$index";
+                $keywordConditions[] = "(titol LIKE $paramNameTitol OR cos LIKE $paramNameCos)";
+                $params[$paramNameTitol] = "%$keyword%";
+                $params[$paramNameCos] = "%$keyword%";
+            }
+            $conditions[] = '(' . implode(' OR ', $keywordConditions) . ')';
+        }
     }
     
     if ($priceMin > 0) {
@@ -302,7 +426,7 @@ function getArticlesFiltered(int $limit, int $offset, string $search = '', strin
     return $stmt->fetchAll();
 }
 
-function getTotalArticlesFiltered(string $search = '', float $priceMin = 0, float $priceMax = PHP_FLOAT_MAX): int {
+function getTotalArticlesFiltered(string $search = '', float $priceMin = 0, float $priceMax = PHP_FLOAT_MAX, string $category = 'all'): int {
     $db = Database::getConnection();
     if (!$db) return 0;
     
@@ -310,8 +434,33 @@ function getTotalArticlesFiltered(string $search = '', float $priceMin = 0, floa
     $params = [];
     
     if ($search !== '') {
-        $conditions[] = '(titol LIKE :search OR cos LIKE :search)';
-        $params[':search'] = "%$search%";
+        // FIX: mismo placeholder duplicado que en getArticlesFiltered().
+        $conditions[] = '(titol LIKE :search_title OR cos LIKE :search_body)';
+        $params[':search_title'] = "%$search%";
+        $params[':search_body'] = "%$search%";
+    }
+    
+    if ($category !== 'all') {
+        $categoryKeywords = [
+            'anells' => ['anell', 'anillo', 'sortija'],
+            'collarets' => ['collaret', 'collar', 'gargantilla', 'colgante', 'penjoll'],
+            'pendents' => ['pendent', 'pendiente', 'arracada', 'argolla'],
+            'polseres' => ['polsera', 'pulsera', 'bracalet', 'brazalete', 'escrava'],
+        ];
+        
+        if (isset($categoryKeywords[$category])) {
+            $keywords = $categoryKeywords[$category];
+            $keywordConditions = [];
+            foreach ($keywords as $index => $keyword) {
+                // Use unique parameter names for titol and cos to avoid PDO parameter reuse issues
+                $paramNameTitol = ":cat_kw_titol_$index";
+                $paramNameCos = ":cat_kw_cos_$index";
+                $keywordConditions[] = "(titol LIKE $paramNameTitol OR cos LIKE $paramNameCos)";
+                $params[$paramNameTitol] = "%$keyword%";
+                $params[$paramNameCos] = "%$keyword%";
+            }
+            $conditions[] = '(' . implode(' OR ', $keywordConditions) . ')';
+        }
     }
     
     if ($priceMin > 0) {

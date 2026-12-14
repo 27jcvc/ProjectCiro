@@ -12,8 +12,9 @@
  * @version 1.0
  */
 
-// Cargar variables de entorno
-$env = parse_ini_file(__DIR__ . '/.env');
+// FIX: si config/.env falta o no se puede leer, parse_ini_file() devolvía false y se generaban warnings al acceder a $env['...']. Ahora se valida la existencia y se usa un array vacío como fallback.
+$envPath = __DIR__ . '/.env';
+$env = is_file($envPath) ? (parse_ini_file($envPath) ?: []) : [];
 
 // Constantes de configuración
 define('HOST', $env['HOST'] ?? 'localhost');
@@ -31,7 +32,8 @@ define('PASS', $env['PASS'] ?? '');
  * - db_schema.sql: Estructura de la BD (tablas, índices, FKs)
  * - db_seed.sql: Datos iniciales / de ejemplo
  */
-class Database {
+class Database
+{
     /**
      * Obtiene una conexión PDO configurada de forma segura
      * 
@@ -43,10 +45,11 @@ class Database {
      * @return PDO|null Conexión PDO o null si falla la conexión
      * @throws PDOException Si hay error de conexión (modo ERRMODE_EXCEPTION)
      */
-    public static function getConnection(): ?PDO {
+    public static function getConnection(): ?PDO
+    {
         try {
             $dsn = "mysql:host=" . HOST . ";dbname=" . DBNAME . ";charset=utf8mb4";
-            
+
             $connexio = new PDO($dsn, USER, PASS, [
                 // Seguridad: excepciones en lugar de errores silenciosos
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -75,11 +78,12 @@ class Database {
      * @param PDO|null $connexio Conexión a cerrar
      * @return bool True si se cerró, false si era null
      */
-    public static function close(?PDO $connexio): bool {
+    public static function close(?PDO &$connexio): bool
+    {
         if ($connexio === null) {
             return false;
         }
-        // Asignar null cierra la conexión y libera recursos
+        // FIX: antes se asignaba null a una copia local (paso por valor), por lo que la conexión seguía abierta. Al recibir el parámetro por referencia, asignar null sí libera la conexión PDO.
         $connexio = null;
         return true;
     }
@@ -93,7 +97,43 @@ class Database {
      * 
      * @return void
      */
-    public static function inicialize(): void {
+    public static function inicialize(): void
+    {
+        // FIX: inicialize() se llamaba en cada petición y re-ejecutaba db_schema.sql y db_seed.sql completos; el seed usa ON DUPLICATE KEY UPDATE, así que sobrescribía en cada carga los precios/descripciones que el admin hubiera editado (y era un cuello de botella). Ahora solo se inicializa si la tabla base 'usuaris' no existe todavía.
+        try {
+            $dsn = "mysql:host=" . HOST . ";charset=utf8mb4";
+            $cn = new PDO($dsn, USER, PASS, [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            ]);
+            // FIX: además de usuaris se comprueba password_resets, para que las instalaciones existentes reciban la tabla nueva sin volver a ejecutar el seed (que sobrescribiría datos).
+            $stmt = $cn->prepare(
+                "SELECT
+                    SUM(table_name = 'usuaris') AS has_users,
+                    SUM(table_name = 'password_resets') AS has_resets
+                 FROM information_schema.tables
+                 WHERE table_schema = :db AND table_name IN ('usuaris', 'password_resets')"
+            );
+            $stmt->bindValue(':db', DBNAME, PDO::PARAM_STR);
+            $stmt->execute();
+            $tables = $stmt->fetch() ?: ['has_users' => 0, 'has_resets' => 0];
+            self::close($cn);
+
+            $hasUsers = !empty($tables['has_users']);
+            $hasResets = !empty($tables['has_resets']);
+
+            if ($hasUsers && $hasResets) {
+                return;
+            }
+            if ($hasUsers) {
+                // La BD ya tiene datos: solo se crean las tablas que falten.
+                self::runSchema();
+                return;
+            }
+        } catch (PDOException $e) {
+            // Si no se puede comprobar (BD no creada aún), se intenta inicializar igualmente.
+            error_log("No se pudo comprobar la BD, ejecutando esquema: " . $e->getMessage());
+        }
+
         self::runSchema();
         self::runSeed();
     }
@@ -104,7 +144,8 @@ class Database {
      * 
      * @return void
      */
-    public static function runSchema(): void {
+    public static function runSchema(): void
+    {
         self::executeSqlFile('db_schema.sql');
     }
 
@@ -114,7 +155,8 @@ class Database {
      * 
      * @return void
      */
-    public static function runSeed(): void {
+    public static function runSeed(): void
+    {
         self::executeSqlFile('db_seed.sql');
     }
 
@@ -124,7 +166,8 @@ class Database {
      * @param string $filename Nombre del archivo en config/
      * @return void
      */
-    private static function executeSqlFile(string $filename): void {
+    private static function executeSqlFile(string $filename): void
+    {
         try {
             $dsn = "mysql:host=" . HOST . ";charset=utf8mb4";
             $connexio = new PDO($dsn, USER, PASS, [

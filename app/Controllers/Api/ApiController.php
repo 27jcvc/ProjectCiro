@@ -42,7 +42,21 @@ function apiError(string $message, int $code = 400, mixed $errors = null): never
 }
 
 function getJwtPayload(): ?array {
-    $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    // FIX: con la reescritura de /api, Apache entrega la cabecera como REDIRECT_HTTP_AUTHORIZATION (o solo vía apache_request_headers), así que HTTP_AUTHORIZATION llegaba vacía y todo devolvía 401. Se prueban las tres fuentes.
+    $authHeader = $_SERVER['HTTP_AUTHORIZATION']
+        ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION']
+        ?? '';
+
+    if ($authHeader === '' && function_exists('apache_request_headers')) {
+        $headers = apache_request_headers() ?: [];
+        foreach ($headers as $name => $value) {
+            if (strcasecmp((string) $name, 'Authorization') === 0) {
+                $authHeader = (string) $value;
+                break;
+            }
+        }
+    }
+
     if (!preg_match('/^Bearer\s+(.+)$/i', $authHeader, $matches)) {
         return null;
     }
@@ -67,7 +81,8 @@ function requireAdmin(): array {
 
 $method = $_SERVER['REQUEST_METHOD'];
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-$path = str_replace('/ProjectCiro/api', '', $path);
+// FIX: se recortaba literalmente "/ProjectCiro/api"; si el proyecto se sirve en otra carpeta o en la raíz, el endpoint no coincide y todo devuelve 404. Ahora se elimina cualquier prefijo anterior a /api.
+$path = preg_replace('~^.*?/api(?=/|$)~', '', $path) ?? $path;
 $path = rtrim($path, '/');
 
 try {
@@ -137,10 +152,14 @@ try {
                 
             case 'DELETE':
                 requireAdmin();
+                // FIX: deleteArticleById() lanza Exception cuando el id no existe; el catch global la convertía en un 500 genérico. Se comprueba antes para devolver el 404 correcto.
+                if (!verifyId($id)) {
+                    apiError('Article no trobat', 404);
+                }
                 if (deleteArticleById($id)) {
                     apiSuccess(null, 'Article eliminat');
                 }
-                apiError('Article no trobat', 404);
+                apiError('No s\'ha pogut eliminar l\'article', 500);
                 break;
                 
             default:
@@ -324,8 +343,10 @@ function getArticlesApi(int $limit, int $offset, string $search = '', string $so
     $params = [];
     
     if ($search !== '') {
-        $where = 'WHERE titol LIKE :search OR cos LIKE :search';
-        $params[':search'] = "%$search%";
+        // FIX: :search se repetía en la misma consulta; con preparaciones nativas MySQL lanza "Invalid parameter number". Se usan dos marcadores.
+        $where = 'WHERE titol LIKE :search_title OR cos LIKE :search_body';
+        $params[':search_title'] = "%$search%";
+        $params[':search_body'] = "%$search%";
     }
     
     $sql = "SELECT id, titol, cos, preu, imatge FROM articles $where ORDER BY $sort $order LIMIT :limit OFFSET :offset";
@@ -349,8 +370,10 @@ function getTotalArticlesApi(string $search = ''): int {
     $where = '';
     
     if ($search !== '') {
-        $where = 'WHERE titol LIKE :search OR cos LIKE :search';
-        $params[':search'] = "%$search%";
+        // FIX: mismo placeholder duplicado que en getArticlesApi().
+        $where = 'WHERE titol LIKE :search_title OR cos LIKE :search_body';
+        $params[':search_title'] = "%$search%";
+        $params[':search_body'] = "%$search%";
     }
     
     $sql = "SELECT COUNT(*) FROM articles $where";

@@ -18,34 +18,46 @@ $aPerPagina = comprovarDades();
 
 function carregarArticles(): void {
     global $aPerPagina;
-    $optArticles = [6, 12, 24];
-    
+
     // Safety: ensure aPerPagina is never 0 or negative (prevents Division by zero)
     if ($aPerPagina < 6 || $aPerPagina > 24) {
         $aPerPagina = 6;
     }
-    
+
     $total_articulos = getTotalArticles();
     $total_paginas = (int)ceil($total_articulos / $aPerPagina);
     if ($total_paginas < 1) $total_paginas = 1;
-    
+
     $paginaActual = isset($_GET['p']) ? (int)$_GET['p'] : 1;
-    
-    if ($paginaActual > $total_paginas || $paginaActual < 1) {
-        header('Location: index.php?action=shop');
-        exit();
-    }
-    
+    $paginaActual = max(1, min($paginaActual, $total_paginas));
+
     $offset = ($paginaActual - 1) * $aPerPagina;
-    
+
     try {
         $articulosPagina = getArticlesPaginados($aPerPagina, $offset);
         renderArticleSection($articulosPagina);
-        imprimirPaginacionCompleta($aPerPagina, $paginaActual, $total_paginas, $optArticles);
     } catch (Throwable $e) {
         error_log("Error cargando artículos: " . $e->getMessage());
         mostrarMensaje("Error al cargar los artículos. Inténtelo más tarde.");
     }
+}
+
+function carregarPaginacio(): void {
+    global $aPerPagina;
+    $optArticles = [6, 12, 24];
+
+    if ($aPerPagina < 6 || $aPerPagina > 24) {
+        $aPerPagina = 6;
+    }
+
+    $total_articulos = getTotalArticles();
+    $total_paginas = (int)ceil($total_articulos / $aPerPagina);
+    if ($total_paginas < 1) $total_paginas = 1;
+
+    $paginaActual = isset($_GET['p']) ? (int)$_GET['p'] : 1;
+    $paginaActual = max(1, min($paginaActual, $total_paginas));
+
+    imprimirPaginacionCompleta($aPerPagina, $paginaActual, $total_paginas, $optArticles);
 }
 
 function getSessionUserId(): string {
@@ -58,7 +70,8 @@ function desarSessio(): void {
         setcookie('sessio', $userid, [
             'expires' => time() + (30 * 24 * 60 * 60),
             'path' => '/',
-            'secure' => true,
+            // FIX: una cookie Secure se descarta en localhost (HTTP). Solo se marca Secure cuando la petición es HTTPS.
+            'secure' => (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off'),
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
@@ -81,7 +94,8 @@ function comprovarDades(): int {
             setcookie('paginacio', $articlesQt, [
                 'expires' => time() + (30 * 24 * 60 * 60),
                 'path' => '/',
-                'secure' => true,
+                // FIX: con Secure=true en HTTP el navegador no guarda la preferencia y el selector de artículos por página no persiste.
+                'secure' => (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off'),
                 'httponly' => true,
                 'samesite' => 'Lax',
             ]);

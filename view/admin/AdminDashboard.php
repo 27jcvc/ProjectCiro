@@ -64,20 +64,16 @@ try {
 <div class="bg-white border border-colorBorderDark rounded-xl p-6 shadow-sm">
     <h2 class="text-lg font-medium text-colorTitol mb-4">Accions ràpides</h2>
     <div class="flex flex-wrap gap-4">
-        <a href="index.php?action=shop"
-            class="bg-colorPrimary hover:bg-colorPrimary-hover text-white px-4 py-2 rounded-md text-sm transition-colors">
-            Veure botiga
-        </a>
         <a href="index.php?action=admin&admin_page=products"
-            class="bg-gray-100 hover:bg-gray-200 text-colorTitol px-4 py-2 rounded-md text-sm transition-colors">
+            class="bg-colorPrimary hover:bg-colorPrimary-hover text-white px-4 py-2 rounded-md text-sm transition-colors">
             Gestió de productes
         </a>
         <a href="index.php?action=admin&admin_page=clients"
-            class="bg-gray-100 hover:bg-gray-200 text-colorTitol px-4 py-2 rounded-md text-sm transition-colors">
+            class="bg-colorPrimary hover:bg-colorPrimary-hover text-white px-4 py-2 rounded-md text-sm transition-colors">
             Gestió d'usuaris
         </a>
         <a href="index.php?action=admin&admin_page=orders"
-            class="bg-gray-100 hover:bg-gray-200 text-colorTitol px-4 py-2 rounded-md text-sm transition-colors">
+            class="bg-colorPrimary hover:bg-colorPrimary-hover text-white px-4 py-2 rounded-md text-sm transition-colors">
             Comandes
         </a>
     </div>

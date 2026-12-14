@@ -39,6 +39,10 @@ Options -Indexes -MultiViews
     RewriteCond %{HTTP_REFERER} !^https?://(www\.)?subdominio\.tudominio\.com [NC]
     # Añade aquí más dominios permitidos (ej. Google Images, tu CDN, etc.)
     # RewriteCond %{HTTP_REFERER} !^https?://(www\.)?cdn\.tudominio\.com [NC]
+    # FIX: en local las páginas envían Referer http://localhost/... y esta regla
+    # bloqueaba todas las imágenes con 403 (login, tienda, avatares). Se permite
+    # el desarrollo local; en producción se siguen bloqueando referers externos.
+    RewriteCond %{HTTP_REFERER} !^https?://(localhost|127\.0\.0\.1)(:\d+)?(/|$) [NC]
     RewriteRule \.(jpg|jpeg|png|gif|webp|svg|ico)$ - [F,NC,L]
 
     # --------------------------------------------------------------
@@ -70,6 +74,13 @@ Options -Indexes -MultiViews
     # (evita que se rompan rutas relativas como ./public/src/output.css)
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^(.+)/$ $1 [R=301,L]
+
+    # --------------------------------------------------------------
+    # API REST (ApiController)
+    # --------------------------------------------------------------
+    # FIX: no había ninguna regla para /api/...; las peticiones a la API nunca llegaban a index.php?action=api y devolvían 404 de Apache. ApiController sigue leyendo REQUEST_URI para resolver el endpoint.
+    # FIX: al reescribir internamente, Apache descartaba la cabecera Authorization y todos los endpoints JWT devolvían 401. E=HTTP_AUTHORIZATION la conserva.
+    RewriteRule ^api(/.*)?$ index.php?action=api [L,QSA,E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
     # --------------------------------------------------------------
     # URLs AMIGABLES PARA EL FRONT CONTROLLER (index.php -> MainController.php)

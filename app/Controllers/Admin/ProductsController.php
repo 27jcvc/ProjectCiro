@@ -12,10 +12,11 @@ class ProductsController {
     
     public function index(): void {
         $action = $_GET['action'] ?? 'list';
+        $view = $_GET['view'] ?? 'grid';
         
         switch ($action) {
             case 'list':
-                $this->list();
+                $this->list($view);
                 break;
             case 'create':
                 $this->create();
@@ -36,11 +37,11 @@ class ProductsController {
                 $this->view();
                 break;
             default:
-                $this->list();
+                $this->list($view);
         }
     }
     
-    private function list(): void {
+    private function list(string $view = 'grid'): void {
         $page = max(1, (int)($_GET['page'] ?? 1));
         $perPage = 20;
         $search = trim($_GET['search'] ?? '');
@@ -48,8 +49,10 @@ class ProductsController {
         $where = '';
         $params = [];
         if ($search !== '') {
-            $where = "WHERE titol LIKE :search OR cos LIKE :search";
-            $params[':search'] = "%{$search}%";
+            // FIX: el mismo placeholder :search se usaba dos veces; con ATTR_EMULATE_PREPARES=false MySQL nativo rechaza parámetros repetidos ("Invalid parameter number"). Se usan dos marcadores.
+            $where = "WHERE titol LIKE :search_title OR cos LIKE :search_body";
+            $params[':search_title'] = "%{$search}%";
+            $params[':search_body'] = "%{$search}%";
         }
         
         $pdo = Database::getConnection();
@@ -73,11 +76,19 @@ class ProductsController {
         
         $totalPages = max(1, (int)ceil($total / 20));
         
-        require_once __DIR__ . '/../../../view/admin/ProductsList.php';
+        // Load appropriate view based on view mode
+        $viewFile = match($view) {
+            'compact' => '/../../../view/admin/AdminProductsCompact.php',
+            'table' => '/../../../view/admin/AdminProductsTable.php',
+            default => '/../../../view/admin/AdminProductsGrid.php',
+        };
+        
+        require_once __DIR__ . $viewFile;
     }
     
     private function create(): void {
-        require_once __DIR__ . '/../../../view/admin/ProductForm.php';
+        // FIX: view/admin/ProductForm.php no existe; la vista real es AdminProductsNew.php (antes el require lanzaba un fatal error).
+        require_once __DIR__ . '/../../../view/admin/AdminProductsNew.php';
     }
     
     private function store(): void {
@@ -138,7 +149,8 @@ class ProductsController {
             exit;
         }
         
-        require_once __DIR__ . '/../../../view/admin/ProductForm.php';
+        // FIX: ProductForm.php no existe; se reutiliza AdminProductsNew.php para no romper la ruta de edición.
+        require_once __DIR__ . '/../../../view/admin/AdminProductsNew.php';
     }
     
     private function update(): void {
@@ -194,11 +206,13 @@ class ProductsController {
             exit;
         }
         
-        if (deleteArticleById($id)) {
-            header('Location: index.php?action=admin&admin_page=products');
-        } else {
-            header('Location: index.php?action=admin&admin_page=products');
+        // FIX: deleteArticleById() lanza Exception si el artículo no existe; al no capturarla se mostraba la página de error del servidor. Se registra y se vuelve al listado.
+        try {
+            deleteArticleById($id);
+        } catch (Throwable $e) {
+            error_log("Error eliminant article $id: " . $e->getMessage());
         }
+        header('Location: index.php?action=admin&admin_page=products');
         exit;
     }
     
@@ -225,6 +239,7 @@ class ProductsController {
             exit;
         }
         
-        require_once __DIR__ . '/../../../view/admin/ProductView.php';
+        // FIX: view/admin/ProductView.php no existe; la vista de detalle real es AdminProductsDetail.php.
+        require_once __DIR__ . '/../../../view/admin/AdminProductsDetail.php';
     }
 }

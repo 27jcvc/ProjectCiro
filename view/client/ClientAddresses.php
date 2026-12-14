@@ -76,6 +76,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action !== 'list') {
 }
 
 if ($action === 'delete' && $addressId) {
+    // FIX: el borrado se ejecutaba con un simple GET (enlace), sin token CSRF. Ahora solo se acepta por POST y el formulario envía el token.
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        header('Location: index.php?action=client&client_page=addresses');
+        exit;
+    }
     $pdo->prepare("DELETE FROM adreces WHERE id = :id AND usuari_id = :uid")->execute([':id' => $addressId, ':uid' => $userId]);
     header('Location: index.php?action=client&client_page=addresses');
     exit;
@@ -85,7 +90,8 @@ if ($action === 'delete' && $addressId) {
 $editAddress = null;
 if (($action === 'edit' || $action === 'view') && $addressId) {
     foreach ($addresses as $a) {
-        if ($a['id'] === $addressId) {
+        // FIX: comparación estricta entre el id devuelto por PDO (string) y el int de la URL; nunca coincidía y el formulario de edición salía vacío.
+        if ((int) $a['id'] === $addressId) {
             $editAddress = $a;
             break;
         }
@@ -229,9 +235,12 @@ if (($action === 'edit' || $action === 'view') && $addressId) {
                         <div class="mt-4 flex gap-2 pt-4 border-t border-line">
                             <a href="?action=client&client_page=addresses&addr_action=edit&id=<?= (int) $address['id'] ?>"
                                 class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-field-line bg-white px-3 py-2 text-[11px] text-ink transition-colors hover:bg-panel">Editar</a>
-                            <a href="?action=client&client_page=addresses&addr_action=delete&id=<?= (int) $address['id'] ?>"
-                                class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-field-line bg-white px-3 py-2 text-[11px] text-colorPrimary transition-colors hover:bg-panel"
-                                onclick="return confirm('Eliminar aquesta adreça?');">Eliminar</a>
+                            <form method="post" action="?action=client&client_page=addresses&addr_action=delete&id=<?= (int) $address['id'] ?>" class="flex-1"
+                                onsubmit="return confirm('Eliminar aquesta adreça?');">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '') ?>">
+                                <button type="submit"
+                                    class="w-full inline-flex items-center justify-center gap-1 rounded-lg border border-field-line bg-white px-3 py-2 text-[11px] text-colorPrimary transition-colors hover:bg-panel">Eliminar</button>
+                            </form>
                             <?php if (!$address['es_principal']): ?>
                                 <a href="?action=client&client_page=addresses&addr_action=set_primary&id=<?= (int) $address['id'] ?>"
                                     class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-field-line bg-white px-3 py-2 text-[11px] text-colorPrimary transition-colors hover:bg-panel">Principal</a>

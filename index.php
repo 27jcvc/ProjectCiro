@@ -14,7 +14,8 @@ if (session_status() === PHP_SESSION_NONE) {
     // Opciones de seguridad para la cookie de sesión
     $sessionOptions = [
         'cookie_lifetime' => 0,           // Sesión expira al cerrar navegador
-        'cookie_secure' => true,          // Solo HTTPS (cambiar a false en localhost sin SSL)
+        // FIX: cookie_secure=true rompía la sesión en localhost (HTTP): el navegador no envía cookies Secure sin HTTPS, así que cada petición creaba una sesión nueva y el login no persistía. Ahora solo se marca Secure cuando la petición real es HTTPS.
+        'cookie_secure' => (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off'),
         'cookie_httponly' => true,        // Inaccesible desde JavaScript (anti-XSS)
         'cookie_samesite' => 'Lax',       // Protección CSRF (Lax permite enlaces externos)
         'use_strict_mode' => true,        // Rechaza IDs de sesión no inicializados por el servidor
@@ -39,6 +40,7 @@ if (!isset($_SESSION['__regenerated'])) {
 ini_set('display_errors', '1');
 error_reporting(E_ALL);
 
+// FIX: este bloque estaba duplicado más abajo (mismas dos líneas y el mismo set_exception_handler). Se eliminó la segunda copia para que el handler no se registre dos veces.
 // Configurar handler de excepciones no capturadas
 set_exception_handler(function (Throwable $e) {
     error_log("Excepción no capturada: " . $e->getMessage() . " en " . $e->getFile() . ":" . $e->getLine());
@@ -72,22 +74,6 @@ spl_autoload_register(function ($class) {
 
 // Cargar helpers globales
 require_once __DIR__ . '/app/Helpers/FunctionsHelper.php';
-
-// ============================================================
-// 2. CONFIGURACIÓN DE ERRORES
-// ============================================================
-ini_set('display_errors', '1');
-error_reporting(E_ALL);
-
-// Configurar handler de excepciones no capturadas
-set_exception_handler(function (Throwable $e) {
-    error_log("Excepción no capturada: " . $e->getMessage() . " en " . $e->getFile() . ":" . $e->getLine());
-    if (ini_get('display_errors')) {
-        echo "<h1>Error del servidor</h1><p>" . htmlspecialchars($e->getMessage()) . "</p>";
-    } else {
-        echo "<h1>Error interno del servidor</h1><p>Por favor, inténtelo más tarde.</p>";
-    }
-});
 
 // ============================================================
 // 3. CARGAR CONFIGURACIÓN Y BASE DE DATOS

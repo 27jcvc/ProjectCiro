@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS `articles` (
     `cos` TEXT NOT NULL,
     `preu` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     `imatge` VARCHAR(500) NULL DEFAULT NULL,
+    `disponible` TINYINT(1) NOT NULL DEFAULT 1,
+    `stock` INT NOT NULL DEFAULT 0,
     UNIQUE KEY `uq_articles_titol` (`titol`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -54,6 +56,21 @@ CREATE TABLE IF NOT EXISTS `remember_tokens` (
     KEY `idx_remember_user` (`user_id`),
     KEY `idx_remember_expires` (`expires`),
     CONSTRAINT `fk_remember_user` FOREIGN KEY (`user_id`) REFERENCES `usuaris` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
+-- TABLA: password_resets (tokens de recuperación de contraseña)
+-- ============================================================================
+-- FIX: UserModel escribía en usuaris.reset_token/reset_token_expiry, columnas que no existían en el esquema, así que "olvidé mi contraseña" lanzaba PDOException. Se usa una tabla dedicada.
+CREATE TABLE IF NOT EXISTS `password_resets` (
+    `token_hash` CHAR(64) NOT NULL,            -- SHA-256 del token enviado al usuario
+    `user_id` INT NOT NULL,                    -- FK a usuaris.id
+    `expires` INT UNSIGNED NOT NULL,           -- Timestamp expiración (Unix time)
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`token_hash`),
+    KEY `idx_password_resets_user` (`user_id`),
+    KEY `idx_password_resets_expires` (`expires`),
+    CONSTRAINT `fk_password_resets_user` FOREIGN KEY (`user_id`) REFERENCES `usuaris` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================

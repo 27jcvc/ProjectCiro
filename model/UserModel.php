@@ -172,8 +172,9 @@ function getUserById(int $userId): array|false
         return false;
     }
 
+    // FIX: la consulta no traía created_at y la vista de ajustes del cliente lo usa para "Membre des de", generando "Undefined array key" y fecha 1970. Se añade la columna (no sensible).
     $stmt = $connexio->prepare(
-        'SELECT id, nom, email, rol FROM usuaris WHERE id = :id'
+        'SELECT id, nom, email, rol, created_at FROM usuaris WHERE id = :id'
     );
 
     $stmt->bindValue(':id', $userId, PDO::PARAM_INT);
@@ -342,15 +343,17 @@ function createPasswordResetToken(string $email): string|false
     $tokenHash = hash('sha256', $token);
     $expires = time() + 3600; // 1 hora
 
-    // Guardar en BD (usamos la misma tabla remember_tokens con prefijo o tabla dedicada)
-    // Para simplicidad, añadimos columna reset_token a usuaris o usamos tabla aparte
-    // Aquí usamos update en usuaris (requiere columnas reset_token, reset_token_expiry)
+    // FIX: usuaris no tiene las columnas reset_token/reset_token_expiry, por lo que el UPDATE lanzaba PDOException ("Unknown column"). El token se guarda en la tabla password_resets.
+    $stmt = $connexio->prepare('DELETE FROM password_resets WHERE user_id = :id');
+    $stmt->bindParam(':id', $user['id'], PDO::PARAM_INT);
+    $stmt->execute();
+
     $stmt = $connexio->prepare(
-        'UPDATE usuaris SET reset_token = :token, reset_token_expiry = :expires WHERE id = :id'
+        'INSERT INTO password_resets (token_hash, user_id, expires) VALUES (:token, :id, :expires)'
     );
     $stmt->bindParam(':token', $tokenHash, PDO::PARAM_STR);
-    $stmt->bindParam(':expires', $expires, PDO::PARAM_INT);
     $stmt->bindParam(':id', $user['id'], PDO::PARAM_INT);
+    $stmt->bindParam(':expires', $expires, PDO::PARAM_INT);
     $stmt->execute();
 
     Database::close($connexio);
@@ -375,9 +378,13 @@ function verifyPasswordResetToken(string $token): array|false
     $tokenHash = hash('sha256', $token);
     $now = time();
 
+    // FIX: se consultaban columnas inexistentes en usuaris; ahora el token se valida contra password_resets.
+    // FIX: tampoco se devolvía "rol", así que al restablecer la contraseña un admin quedaba como usuario normal en la sesión.
     $stmt = $connexio->prepare(
-        'SELECT id, nom, email FROM usuaris 
-         WHERE reset_token = :token AND reset_token_expiry > :now'
+        'SELECT u.id, u.nom, u.email, u.rol
+         FROM usuaris u
+         INNER JOIN password_resets pr ON pr.user_id = u.id
+         WHERE pr.token_hash = :token AND pr.expires > :now'
     );
     $stmt->bindParam(':token', $tokenHash, PDO::PARAM_STR);
     $stmt->bindParam(':now', $now, PDO::PARAM_INT);
@@ -407,12 +414,15 @@ function resetUserPassword(int $userId, string $newPassword): bool
 
     $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
 
-    $stmt = $connexio->prepare(
-        'UPDATE usuaris SET password = :password, reset_token = NULL, reset_token_expiry = NULL WHERE id = :id'
-    );
+    // FIX: el UPDATE tocaba columnas inexistentes; ahora solo se actualiza la contraseña y se borra el token de password_resets.
+    $stmt = $connexio->prepare('UPDATE usuaris SET password = :password WHERE id = :id');
     $stmt->bindParam(':password', $passwordHash, PDO::PARAM_STR);
     $stmt->bindParam(':id', $userId, PDO::PARAM_INT);
     $result = $stmt->execute();
+
+    $stmt = $connexio->prepare('DELETE FROM password_resets WHERE user_id = :id');
+    $stmt->bindParam(':id', $userId, PDO::PARAM_INT);
+    $stmt->execute();
 
     Database::close($connexio);
 

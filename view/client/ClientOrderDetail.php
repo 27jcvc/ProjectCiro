@@ -80,7 +80,8 @@ $statusInfo = $statusLabels[$order['estat'] ?? 'pendent'] ?? ['label' => 'Descon
         </div>
         <div class="bg-gray-50 rounded-lg p-4">
             <p class="text-muted mb-1">Adreça d'enviament</p>
-            <p class="font-medium"><?= htmlspecialchars($order['adreça_enviament'] ?? '—') ?></p>
+            <!-- FIX: la columna real de pedidos es "adreca_enviament" (sin acento); con "adreça_enviament" siempre se mostraba "—". -->
+            <p class="font-medium"><?= htmlspecialchars($order['adreca_enviament'] ?? '—') ?></p>
         </div>
         <div class="bg-gray-50 rounded-lg p-4">
             <p class="text-muted mb-1">Mètode d'enviament</p>

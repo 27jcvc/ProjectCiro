@@ -45,7 +45,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $newPassword = $_POST['new_password'] ?? '';
         $confirmPassword = $_POST['confirm_password'] ?? '';
 
-        if ($user && password_verify($currentPassword, $user['password'])) {
+        // FIX: getUserById() no devuelve el hash de la contraseña, así que $user['password'] no existía y cambiar la contraseña siempre fallaba. Se consulta el hash aparte.
+        $stmtPwd = $pdo->prepare('SELECT password FROM usuaris WHERE id = :id');
+        $stmtPwd->bindValue(':id', $userId, PDO::PARAM_INT);
+        $stmtPwd->execute();
+        $currentHash = $stmtPwd->fetchColumn();
+
+        if ($currentHash && password_verify($currentPassword, $currentHash)) {
             if (strlen($newPassword) >= 8) {
                 if ($newPassword === $confirmPassword) {
                     $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
@@ -58,23 +64,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $errors[] = 'Les noves contrasenyes no coincideixen';
                 }
             } else {
-                $errors[] = 'La contrasenya actual és incorrecta';
+                // FIX: el missatge deia "La contrasenya actual és incorrecta" quan el problema era que la nova tenia menys de 8 caràcters; no indicava el requisit real.
+                $errors[] = 'La nova contrasenya ha de tenir almenys 8 caràcters';
             }
-        } elseif ($action === 'delete_account') {
-            $confirm = $_POST['confirm_delete'] ?? '';
-            if ($confirm === 'ELIMINAR') {
-                // Eliminar usuari (cascade eliminarà tokens, adreces, etc.)
-                $stmt = $pdo->prepare("DELETE FROM usuaris WHERE id = :id");
-                $stmt->bindValue(':id', $userId, PDO::PARAM_INT);
-                $stmt->execute();
+        } else {
+            // FIX: si la contrasenya actual era incorrecta no s'afegia cap error (el següent elseif comprovava delete_account), així que el formulari no donava cap feedback. Ara s'informa.
+            $errors[] = 'La contrasenya actual és incorrecta';
+        }
+    } elseif ($action === 'delete_account') {
+        // FIX: aquesta branca estava niuada dins del canvi de contrasenya, per la qual cosa no s'executava mai i el compte no es podia eliminar. Ara és germana de profile/password.
+        $confirm = $_POST['confirm_delete'] ?? '';
+        if ($confirm === 'ELIMINAR') {
+            // Eliminar usuari (cascade eliminarà tokens, adreces, etc.)
+            $stmt = $pdo->prepare("DELETE FROM usuaris WHERE id = :id");
+            $stmt->bindValue(':id', $userId, PDO::PARAM_INT);
+            $stmt->execute();
 
-                // Tancar sessió
-                session_destroy();
-                header('Location: index.php?action=home');
-                exit;
-            } else {
-                $errors[] = 'Has d\'escriure "ELIMINAR" per confirmar';
-            }
+            // Tancar sessió
+            session_destroy();
+            header('Location: index.php?action=home');
+            exit;
+        } else {
+            $errors[] = 'Has d\'escriure "ELIMINAR" per confirmar';
         }
     }
 }
