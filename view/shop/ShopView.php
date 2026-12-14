@@ -1,31 +1,8 @@
 <?php
-$isLoggedIn = !empty($_SESSION['user_id']);
-$shopUserName = (string) ($_SESSION['user_nom'] ?? 'Usuari');
 $shopUserParts = preg_split('/\s+/u', trim($shopUserName)) ?: [];
 $shopUserInitials = count($shopUserParts) > 1
     ? mb_strtoupper(mb_substr($shopUserParts[0], 0, 1) . mb_substr($shopUserParts[count($shopUserParts) - 1], 0, 1))
     : mb_strtoupper(mb_substr($shopUserName !== '' ? $shopUserName : 'Usuari', 0, 2));
-
-$shopInProgress = 0;
-$shopLatestOrder = null;
-if ($isLoggedIn) {
-    try {
-        $shopPdo = Database::getConnection();
-        if ($shopPdo && $shopPdo->query("SHOW TABLES LIKE 'pedidos'")->fetchColumn()) {
-            $stmt = $shopPdo->prepare("SELECT COUNT(*) FROM pedidos WHERE usuari_id = :uid AND estat IN ('pendent','confirmat','enviat')");
-            $stmt->bindValue(':uid', (int) $_SESSION['user_id'], PDO::PARAM_INT);
-            $stmt->execute();
-            $shopInProgress = (int) $stmt->fetchColumn();
-
-            $stmt = $shopPdo->prepare("SELECT id, estat FROM pedidos WHERE usuari_id = :uid AND estat IN ('pendent','confirmat','enviat') ORDER BY created_at DESC LIMIT 1");
-            $stmt->bindValue(':uid', (int) $_SESSION['user_id'], PDO::PARAM_INT);
-            $stmt->execute();
-            $shopLatestOrder = $stmt->fetch() ?: null;
-        }
-    } catch (Throwable $e) {
-        error_log('Error shop welcome: ' . $e->getMessage());
-    }
-}
 
 $shopOrderStatusLabels = [
     'pendent' => 'pendent',
@@ -53,6 +30,8 @@ if ($shopInProgress > 0) {
 
     <script src="./public/js/shop.js?v=<?= filemtime(__DIR__ . '/../../public/js/shop.js') ?>" defer></script>
     <link href="./public/src/output.css?v=<?= filemtime(__DIR__ . '/../../public/src/output.css') ?>" rel="stylesheet">
+    <link rel="stylesheet" href="./public/css/site.css?v=<?= filemtime(__DIR__ . '/../../public/css/site.css') ?>">
+    <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -513,6 +492,7 @@ if ($shopInProgress > 0) {
             margin-top: 16px;
         }
     </style>
+    <link rel="stylesheet" href="./public/css/commerce.css?v=<?= filemtime(__DIR__ . '/../../public/css/commerce.css') ?>">
 </head>
 
 <body class="bg-colorFons min-h-screen flex flex-col justify-between overflow-x-hidden"
@@ -523,53 +503,7 @@ if ($shopInProgress > 0) {
     </a>
 
     <!-- HEADER / NAVIGATION -->
-    <header class="w-full px-6 py-3 md:px-12 flex items-center justify-between gap-4 border-b border-colorLine">
-        <a href="index.php?action=home" aria-label="Ciro, joieria: inici" class="shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary rounded-sm">
-            <img src="./public/logo/logoNegre.png" alt="Ciro, joieria" class="h-12 md:h-14 w-auto object-contain" />
-        </a>
-
-        <div class="flex items-center gap-3 md:gap-6 text-xs md:text-sm font-medium">
-            <nav aria-label="Navegació principal" class="flex items-center gap-3 md:gap-6">
-                <a href="index.php?action=shop"
-                    aria-current="page"
-                    class="text-colorTitol underline underline-offset-8 decoration-colorPrimary decoration-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Botiga</a>
-                <a href="index.php?action=home#qui-som" id="nav-qui-som"
-                    class="text-colorTitol hover:text-colorPrimary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Qui som?</a>
-                <a href="index.php?action=contacto"
-                    class="text-colorTitol hover:text-colorPrimary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Contacte</a>
-                <?php if ($isLoggedIn): ?>
-                    <a href="index.php?action=client&client_page=orders"
-                        class="inline-flex items-center gap-2 rounded-md bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText px-2.5 py-2 rounded-md transition-colors text-xs md:text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
-                        <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-colorFons text-[9px] font-bold text-colorPrimary"><?= htmlspecialchars($shopUserInitials) ?></span>
-                        <span class="hidden max-w-[110px] truncate sm:inline"><?= htmlspecialchars($shopUserName) ?></span>
-                        <i class="fa-solid fa-chevron-down text-[8px]" aria-hidden="true"></i>
-                    </a>
-                <?php else: ?>
-                    <a href="index.php?action=login"
-                        class="bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText px-4 py-2 rounded-md transition-colors text-xs md:text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Iniciar sessió</a>
-                    <a href="index.php?action=register"
-                        class="bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText px-4 py-2 rounded-md transition-colors text-xs md:text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Crear compte</a>
-                <?php endif; ?>
-            </nav>
-
-            <!-- Wishlist icon with badge -->
-            <button type="button" id="wishlist-button" aria-label="Obri els preferits" aria-haspopup="dialog" aria-controls="wishlist-drawer" aria-expanded="false"
-                class="relative p-1 group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">
-                <i class="fa-regular fa-heart group-hover:text-colorPrimary transition-colors text-lg md:text-xl" aria-hidden="true"></i>
-                <span class="sr-only">Articles a preferits:</span>
-                <span id="wishlist-badge" class="absolute -top-1 -right-2 bg-colorPrimary text-colorBtnText text-[10px] font-medium w-4 h-4 rounded-full flex items-center justify-center">0</span>
-            </button>
-
-            <!-- Cart Icon with badge -->
-            <button type="button" id="cart-button" aria-label="Obrir la cistella" aria-haspopup="dialog" aria-controls="cart-drawer" aria-expanded="false"
-                class="relative p-1 group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">
-                <i class="fa-solid fa-cart-shopping group-hover:text-colorPrimary transition-colors text-lg md:text-xl" aria-hidden="true"></i>
-                <span class="sr-only">Articles al carret:</span>
-                <span id="cart-badge" class="absolute -top-1 -right-2 bg-colorPrimary text-colorBtnText text-[10px] font-medium w-4 h-4 rounded-full flex items-center justify-center">0</span>
-            </button>
-            <p id="cart-status" class="sr-only" role="status" aria-live="polite"></p>
-        </div>
-    </header>
+    <?php $sitePage = 'shop'; require __DIR__ . '/../shared/Header.php'; ?>
 
     <!-- CONTINGUT PRINCIPAL (CONTROLS I BOTIGA) -->
     <main id="contingut-principal" tabindex="-1"
@@ -694,11 +628,11 @@ if ($shopInProgress > 0) {
 
             <!-- Grid de articles -->
             <div id="articles-grid" role="list" aria-label="Catàleg de joies" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
-                <?= carregarArticles(); ?>
+                <?php renderArticleSection($articles); ?>
             </div>
         </div>
 
-        <?php carregarPaginacio(); ?>
+        <?php imprimirPaginacionCompleta($aPerPagina, $currentPage, $totalPages, [6, 12, 24], $paginationParams); ?>
     </main>
 
     <!-- FOOTER -->
@@ -783,73 +717,6 @@ if ($shopInProgress > 0) {
         </div>
     </footer>
 
-    <!-- MODAL: CAL INICIAR SESSIÓ PER ALS PREFERITS -->
-    <div id="auth-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4"
-        role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-        <div id="auth-modal-overlay" class="absolute inset-0 bg-black/50"></div>
-        <div class="relative w-full max-w-sm max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl px-6 py-8 md:px-8 text-center">
-            <button type="button" id="auth-modal-close" aria-label="Tancar el missatge"
-                class="absolute top-3 right-3 w-9 h-9 flex items-center justify-center rounded-full text-colorSubtitol hover:text-colorPrimary hover:bg-colorFons transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
-                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-            </button>
-
-            <div class="mx-auto w-14 h-14 rounded-full bg-colorFons flex items-center justify-center mb-4">
-                <i class="fa-solid fa-heart text-colorPrimary text-xl" aria-hidden="true"></i>
-            </div>
-
-            <h2 id="auth-modal-title" class="text-xl md:text-2xl font-medium text-colorTitol leading-snug">
-                Guarda els teus preferits
-            </h2>
-            <p class="text-sm text-colorSubtitol mt-2 mb-6 leading-relaxed">
-                Inicia sessió o crea un compte per desar els teus articles preferits i no perdre'ls de vista.
-            </p>
-
-            <a href="index.php?action=login&redirect=shop"
-                class="block w-full bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText uppercase tracking-wide text-xs font-semibold px-4 py-3 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
-                Inicia sessió
-            </a>
-            <a href="index.php?action=register&redirect=shop"
-                class="block w-full mt-3 border border-colorPrimary text-colorPrimary hover:bg-colorFons uppercase tracking-wide text-xs font-semibold px-4 py-3 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
-                Crear compte
-            </a>
-
-            <button type="button" data-auth-close
-                class="mt-5 text-xs text-colorSubtitol underline underline-offset-2 hover:text-colorPrimary transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">
-                Continuar sense iniciar sessió
-            </button>
-        </div>
-    </div>
-
-    <!-- CALAIX DEL CARRET -->
-    <div id="cart-overlay" class="hidden fixed inset-0 bg-black/50 z-40"></div>
-    <aside id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title"
-        class="fixed top-0 right-0 h-full w-full max-w-md bg-white z-50 flex flex-col shadow-xl translate-x-full invisible transition-[transform,visibility] duration-300 motion-reduce:transition-none">
-        <div class="flex items-start justify-between px-6 pt-6 pb-4 border-b border-colorLine">
-            <div>
-                <h2 id="cart-drawer-title" class="text-2xl italic font-medium text-colorTitol"><i class="fa-solid fa-cart-shopping text-colorPrimary text-lg mr-2" aria-hidden="true"></i>La meva cistella</h2>
-                <p id="cart-drawer-count" class="text-sm text-colorSubtitol mt-1 ml-7">0 articles</p>
-            </div>
-            <button type="button" id="cart-close" aria-label="Tancar la cistella" class="w-9 h-9 text-xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-        </div>
-        <div id="cart-drawer-body" class="flex-1 overflow-y-auto px-6"></div>
-        <div id="cart-drawer-foot" class="px-6 py-6 border-t border-colorLine"></div>
-    </aside>
-
-    <!-- CALAIX DELS PREFERITS -->
-    <div id="wishlist-overlay" class="hidden fixed inset-0 bg-black/50 z-40"></div>
-    <aside id="wishlist-drawer" role="dialog" aria-modal="true" aria-labelledby="wishlist-drawer-title"
-        class="fixed top-0 right-0 h-full w-full max-w-md bg-white z-50 flex flex-col shadow-xl translate-x-full invisible transition-[transform,visibility] duration-300 motion-reduce:transition-none">
-        <div class="flex items-start justify-between px-6 pt-6 pb-4 border-b border-colorLine">
-            <div>
-                <h2 id="wishlist-drawer-title" class="text-2xl italic font-medium text-colorTitol"><i class="fa-regular fa-heart text-colorPrimary text-lg mr-2" aria-hidden="true"></i>Els meus preferits</h2>
-                <p id="wishlist-drawer-count" class="text-sm text-colorSubtitol mt-1 ml-7">0 articles</p>
-            </div>
-            <button type="button" id="wishlist-close" aria-label="Tancar els preferits" class="w-9 h-9 text-xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-        </div>
-        <div id="wishlist-drawer-body" class="flex-1 overflow-y-auto px-6"></div>
-        <div id="wishlist-drawer-foot" class="px-6 py-6 border-t border-colorLine"></div>
-    </aside>
-
+    <?php require __DIR__ . '/../shared/Drawers.php'; ?>
 </body>
-
 </html>

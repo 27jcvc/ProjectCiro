@@ -16,13 +16,13 @@
 
 (function() {
     'use strict';
-    
+
     // ============================================================
     // CONFIGURACIÓ
     // ============================================================
     const AJAX_URL = 'index.php?action=ajax'; // Endpoint AJAX
-    
-    // Estat global
+
+    // Estado de la página en el navegador. La sesión de PHP conserva el carrito entre visitas.
     let state = {
         cart: [],
         wishlist: [],
@@ -38,7 +38,7 @@
             category: 'all'
         }
     };
-    
+
     // ============================================================
     // UTILITATS GENERALS I D'ACCESSIBILITAT
     // ============================================================
@@ -67,7 +67,7 @@
             minimumFractionDigits: 2
         }).format(Number(price) || 0);
     }
-    
+
     /**
      * Anuncia missatge a lectors de pantalla via regió viva
      * @param {string} message - Missatge a anunciar
@@ -82,7 +82,7 @@
             status.textContent = message;
         }, 100);
     }
-    
+
     /**
      * Crea regió viva si no existeix
      * @returns {HTMLElement}
@@ -97,7 +97,7 @@
         document.body.appendChild(region);
         return region;
     }
-    
+
     /**
      * Mostra notificació toast accessible (amb protecció XSS)
      * @param {string} message 
@@ -113,7 +113,7 @@
             container.setAttribute('aria-label', 'Notificacions');
             document.body.appendChild(container);
         }
-        
+
         const toast = document.createElement('div');
         const colors = {
             success: 'bg-green-600',
@@ -131,12 +131,12 @@
                     onclick="this.parentElement.remove()"
                     aria-label="Tancar notificació">&times;</button>
         `;
-        
+
         container.appendChild(toast);
-        
+
         // Anunciar a lectors de pantalla
         announce(message, 'assertive');
-        
+
         // Auto-eliminar després de 4 segons
         setTimeout(() => {
             toast.style.opacity = '0';
@@ -145,7 +145,7 @@
             setTimeout(() => toast.remove(), 300);
         }, 4000);
     }
-    
+
     /**
      * Actualitza badge del carret al header
      */
@@ -154,12 +154,12 @@
         if (badge) {
             const total = Number(count) || 0;
             badge.textContent = total;
-            badge.style.display = total > 0 ? 'flex' : 'none';
+
             badge.classList.add('animate-bounce');
             setTimeout(() => badge.classList.remove('animate-bounce'), 500);
         }
     }
-    
+
     /**
      * Actualitza badge de la wishlist al header
      */
@@ -168,7 +168,7 @@
         if (!badge) return;
         const total = Number(count) || 0;
         badge.textContent = total;
-        badge.style.display = total > 0 ? 'flex' : 'none';
+
         badge.classList.add('animate-bounce');
         setTimeout(() => badge.classList.remove('animate-bounce'), 500);
     }
@@ -183,6 +183,7 @@
         if (!modal) return;
         authModalTrigger = trigger || document.activeElement;
         modal.classList.remove('hidden');
+        if (authModalTrigger?.id === 'wishlist-button') authModalTrigger.setAttribute('aria-expanded', 'true');
         document.body.classList.add('overflow-hidden');
         const loginLink = modal.querySelector('a[href*="action=login"]');
         if (loginLink) loginLink.focus();
@@ -194,6 +195,7 @@
         modal.classList.add('hidden');
         document.body.classList.remove('overflow-hidden');
         if (authModalTrigger && document.contains(authModalTrigger)) {
+            if (authModalTrigger.id === 'wishlist-button') authModalTrigger.setAttribute('aria-expanded', 'false');
             authModalTrigger.focus();
         }
         authModalTrigger = null;
@@ -235,23 +237,20 @@
             btn.setAttribute('aria-pressed', String(isInWishlist));
             btn.setAttribute('aria-label', isInWishlist ? 'Treure de favorits' : 'Afegir a favorits');
 
-            const icon = btn.querySelector('i');
-            if (icon) {
-                icon.classList.toggle('fa-solid', isInWishlist);
-                icon.classList.toggle('fa-regular', !isInWishlist);
-            }
+
         });
     }
-    
+
     // ============================================================
     // PETICIONS AJAX
     // ============================================================
-    
+
     /**
-     * Realitza petició AJAX
-     * @param {string} action - Acció AJAX
-     * @param {Object} data - Dades a enviar
-     * @param {string} method - Mètode HTTP
+     * AjaxController lee ajax_action para decidir qué operación ejecutar.
+     * GET envía los datos en la URL y POST los incluye en un FormData.
+     * @param {string} action - Operación del servidor, por ejemplo articles_filter.
+     * @param {Object} data - Parámetros de la operación.
+     * @param {string} method - Método HTTP.
      * @returns {Promise<Object>}
      */
     async function ajax(action, data = {}, method = 'POST') {
@@ -266,11 +265,11 @@
 
         const formData = new FormData();
         formData.append('ajax_action', action);
-        
+
         Object.entries(data).forEach(([key, value]) => {
             formData.append(key, value);
         });
-        
+
         const response = await fetch(AJAX_URL, {
             method: method,
             headers: {
@@ -280,11 +279,11 @@
         });
         return response.json();
     }
-    
+
     // ============================================================
     // CARRET
     // ============================================================
-    
+
     window.addToCart = async function(articleId, quantity = 1, button = null) {
         let originalHtml = '';
         if (button) {
@@ -293,16 +292,16 @@
             button.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>';
             button.setAttribute('aria-busy', 'true');
         }
-        
+
         try {
             const result = await ajax('cart_add', { article_id: articleId, quantity });
-            
+
             if (result.success) {
                 state.cart = result.data.cart || [];
                 updateCartBadge(result.data.cart_count);
                 showToast(`Afegit al carret: ${result.data.item?.titol || 'Article'}`, 'success');
                 announce(`Article afegit al carret. Total: ${result.data.cart_count} articles.`);
-                
+
                 window.dispatchEvent(new CustomEvent('cart:updated', { detail: result.data }));
             } else {
                 showToast(result.message || 'Error en afegir al carret', 'error');
@@ -318,14 +317,14 @@
             }
         }
     };
-    
+
     /**
      * Actualitza quantitat al carret
      */
     window.updateCartQuantity = async function(articleId, quantity) {
         try {
             const result = await ajax('cart_update', { article_id: articleId, quantity });
-            
+
             if (result.success) {
                 state.cart = result.data.cart || [];
                 updateCartBadge(result.data.cart_count);
@@ -339,14 +338,14 @@
             showToast('Error de connexió', 'error');
         }
     };
-    
+
     /**
      * Elimina del carret
      */
     window.removeFromCart = async function(articleId) {
         try {
             const result = await ajax('cart_remove', { article_id: articleId });
-            
+
             if (result.success) {
                 state.cart = result.data.cart || [];
                 updateCartBadge(result.data.cart_count);
@@ -360,7 +359,7 @@
             showToast('Error de connexió', 'error');
         }
     };
-    
+
     /**
      * Carrega carret a l'inici
      */
@@ -375,11 +374,11 @@
             console.error('Error loadCart:', error);
         }
     }
-    
+
     // ============================================================
     // WISHLIST / FAVORITS
     // ============================================================
-    
+
     window.toggleWishlist = async function(articleId, button = null) {
         if (!state.loggedIn) {
             openAuthModal(button);
@@ -390,10 +389,10 @@
             button.disabled = true;
             button.setAttribute('aria-busy', 'true');
         }
-        
+
         try {
             const result = await ajax('wishlist_toggle', { article_id: articleId });
-            
+
             if (result.success) {
                 state.wishlist = (result.data.wishlist || []).map(Number);
                 updateWishlistButtons(state.wishlist);
@@ -424,7 +423,7 @@
             }
         }
     };
-    
+
     async function loadWishlist() {
         if (!state.loggedIn) {
             state.wishlist = [];
@@ -447,11 +446,11 @@
             console.error('Error loadWishlist:', error);
         }
     }
-    
+
     // ============================================================
     // CALAIX DEL CARRET (DRAWER) - Estil Figma
     // ============================================================
-    
+
     /**
      * Obri el calaix del carret
      */
@@ -468,7 +467,7 @@
         const closeBtn = document.getElementById('cart-close');
         if (closeBtn) closeBtn.focus();
     }
-    
+
     /**
      * Tanca el calaix del carret
      */
@@ -483,7 +482,7 @@
         document.body.classList.remove('overflow-hidden');
         if (btn) btn.focus();
     }
-    
+
     /**
      * Renderitza el contingut del calaix del carret des de la sessió (AJAX)
      */
@@ -492,7 +491,7 @@
         const foot = document.getElementById('cart-drawer-foot');
         const countEl = document.getElementById('cart-drawer-count');
         if (!body || !foot) return;
-        
+
         try {
             const result = await ajax('cart_get', {}, 'GET');
             if (!result.success) {
@@ -500,19 +499,19 @@
                 foot.innerHTML = '';
                 return;
             }
-            
+
             const cart = result.data.cart || [];
             const count = result.data.count || 0;
             const total = result.data.total || 0;
-            
+
             if (countEl) countEl.textContent = count === 1 ? '1 article' : count + ' articles';
-            
+
             if (!cart.length) {
                 body.innerHTML = '<p class="text-colorSubtitol text-sm py-10 text-center">La teva cistella està buida.</p>';
                 foot.innerHTML = '<a href="index.php?action=shop" class="block text-center w-full border border-colorBorderDark/60 rounded-xl py-3 text-sm text-colorTitol hover:bg-colorFons transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">Continuar comprant</a>';
                 return;
             }
-            
+
             const itemsHtml = cart.map(item => {
                 const id = Number(item.id);
                 const titol = escapeHtml(item.titol || '');
@@ -541,9 +540,9 @@
                     </li>
                 `;
             }).join('');
-            
+
             body.innerHTML = '<ul class="divide-y divide-colorLine">' + itemsHtml + '</ul>';
-            
+
             const formattedTotal = formatPrice(total);
             foot.innerHTML =
                 '<dl class="text-sm space-y-2 mb-4">' +
@@ -551,7 +550,7 @@
                 '<div class="flex justify-between"><dt class="text-colorSubtitol">Enviament</dt><dd class="text-colorPrimary">Gratuït</dd></div>' +
                 '<div class="flex justify-between border-t border-colorLine pt-3 text-lg font-semibold"><dt>Total</dt><dd>' + formattedTotal + '</dd></div>' +
                 '</dl>' +
-                '<button type="button" data-action="checkout" class="w-full bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText rounded-xl py-3 text-sm font-medium cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2"><i class="fa-solid fa-cart-shopping mr-2" aria-hidden="true"></i>Finalitzar compra</button>' +
+                '<button type="button" data-action="checkout" class="w-full bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText rounded-xl py-3 text-sm font-medium cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2"><span class="commerce-icon commerce-cart mr-2" aria-hidden="true"></span>Finalitzar compra</button>' +
                 '<button type="button" data-action="close" class="w-full mt-3 border border-colorBorderDark/60 rounded-xl py-3 text-sm text-colorTitol hover:bg-colorFons cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">Continuar comprant</button>' +
                 '<p id="cart-note" class="text-xs text-colorSubtitol mt-4">Pagament segur · Devolució en 30 dies</p>';
         } catch (error) {
@@ -560,14 +559,14 @@
             foot.innerHTML = '';
         }
     }
-    
+
     /**
      * Gestiona clics dins del calaix (inc/dec/remove/checkout/close)
      */
     function initCartDrawerActions() {
         const drawer = document.getElementById('cart-drawer');
         if (!drawer) return;
-        
+
         // Obrir/tancar
         const btn = document.getElementById('cart-button');
         const overlay = document.getElementById('cart-overlay');
@@ -575,21 +574,21 @@
         if (btn) btn.addEventListener('click', openCart);
         if (closeBtn) closeBtn.addEventListener('click', closeCart);
         if (overlay) overlay.addEventListener('click', closeCart);
-        
+
         // Accions d'articles (delegat)
         drawer.addEventListener('click', async function (e) {
             const t = e.target.closest('[data-action]');
             if (!t) return;
             const action = t.dataset.action;
             const id = t.dataset.id ? Number(t.dataset.id) : null;
-            
+
             if (action === 'close') { closeCart(); return; }
             if (action === 'checkout') {
                 const note = document.getElementById('cart-note');
                 if (note) note.textContent = 'El pagament encara no està disponible en aquesta versió.';
                 return;
             }
-            
+
             async function refresh() {
                 const res = await ajax('cart_get', {}, 'GET');
                 if (res.success) {
@@ -598,7 +597,7 @@
                     updateCartBadge(res.data.count);
                 }
             }
-            
+
             if (action === 'inc' && id) {
                 const qtySpan = t.closest('li')?.querySelector('[aria-label="Quantitat"]');
                 const currentQty = qtySpan ? Number(qtySpan.textContent) : 1;
@@ -623,7 +622,7 @@
                 return;
             }
         });
-        
+
         // Teclat: ESC tanca, Tab atrapa focus
         document.addEventListener('keydown', function (e) {
             if (drawer.classList.contains('invisible')) return;
@@ -637,7 +636,7 @@
             }
         });
     }
-    
+
     // Inicialització del calaix del carret
     function initCartDrawer() {
         if (document.getElementById('cart-drawer')) {
@@ -651,7 +650,7 @@
             });
         }
     }
-    
+
     // ============================================================
     // CALAIX DELS PREFERITS (DRAWER)
     // ============================================================
@@ -838,20 +837,20 @@
     // ============================================================
     // FILTRAT, CERCA I PAGINACIÓ D'ARTICLES
     // ============================================================
-    
+
     /**
-     * Carrega articles amb filtres actuals
+     * Actualiza las tarjetas y la paginación con la misma respuesta del servidor.
      */
     async function loadArticles(append = false) {
         const container = document.getElementById('articles-grid');
         const loader = document.getElementById('articles-loader');
         const pagination = document.getElementById('pagination-container');
-        
+
         if (!container) return;
-        
+
         if (loader) loader.style.display = 'block';
         if (!append) container.innerHTML = '';
-        
+
         try {
             const params = {
                 page: state.currentPage,
@@ -863,16 +862,16 @@
                 price_max: state.currentFilters.priceMax,
                 category: state.currentFilters.category
             };
-            
+
             const result = await ajax('articles_filter', params, 'GET');
-            
+
             if (result.success) {
                 renderArticles(result.data.articles || [], append);
-                
+
                 if (pagination && result.data.pagination) {
                     renderPagination(result.data.pagination);
                 }
-                
+
                 updateWishlistButtons(state.wishlist);
                 announce(`${(result.data.articles || []).length} articles carregats.`);
             } else {
@@ -885,7 +884,7 @@
             if (loader) loader.style.display = 'none';
         }
     }
-    
+
     /**
      * Renderitza articles al grid - Estil Figma
      */
@@ -897,7 +896,7 @@
             container.innerHTML = '<p class="col-span-full text-center text-colorSubtitol py-8">No s\'han trobat articles amb aquests filtres.</p>';
             return;
         }
-        
+
         const html = articles.map(article => {
             const articleId = Number(article.id);
             const isFav = state.wishlist.includes(articleId);
@@ -920,7 +919,7 @@
                             aria-label="${favLabel}: ${titol}"
                             aria-pressed="${isFav}"
                             onclick="toggleWishlist(${articleId}, this)">
-                            <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart" aria-hidden="true"></i>
+                            <span class="commerce-icon commerce-heart" aria-hidden="true"></span>
                         </button>
                     </div>
                     <button type="button"
@@ -934,14 +933,14 @@
                 </article>
             `;
         }).join('');
-        
+
         if (append) {
             container.insertAdjacentHTML('beforeend', html);
         } else {
             container.innerHTML = html;
         }
     }
-    
+
     /**
      * Renderitza paginació accessible via AJAX (sense recarregar la pàgina) - Estil Figma
      */
@@ -1012,24 +1011,24 @@
 
         navContainer.innerHTML = navHtml;
     }
-    
+
     /**
-     * Aplica filtres i recarrega
+     * Al cambiar un filtro volvemos a la primera página porque la anterior puede haber dejado de existir.
      */
     window.applyFilters = function(filters) {
         state.currentFilters = { ...state.currentFilters, ...filters };
         state.currentPage = 1;
         loadArticles();
     };
-    
+
     // ============================================================
     // INICIALITZACIÓ
     // ============================================================
-    
+
     document.addEventListener('DOMContentLoaded', async () => {
         // Carregar carret i wishlist (els articles inicials ja els pinta PHP)
         await Promise.all([loadCart(), loadWishlist()]);
-        
+
         // Configurar cerca amb debounce
         const searchInput = document.getElementById('search-input');
         if (searchInput) {
@@ -1041,7 +1040,7 @@
                 }, 300);
             });
         }
-        
+
         // Configurar ordenació (checkboxes excloents)
         const sortCheckboxes = document.querySelectorAll('input[name="sort"]');
         sortCheckboxes.forEach(checkbox => {
@@ -1107,8 +1106,8 @@
             });
         }
 
-        // Configurar enllaços de paginació inicial renderitzada per PHP per a que vagin per AJAX
-        // El nou disseny usa #pagination-nav amb enllaços [data-page]
+        // PHP genera los primeros enlaces. Escuchamos los clics en el contenedor para que también funcionen los enlaces nuevos.
+        // Cada enlace indica la página de destino en data-page.
         const initialNav = document.getElementById('pagination-nav');
         if (initialNav) {
             initialNav.addEventListener('click', (e) => {
@@ -1119,10 +1118,10 @@
                 loadArticles();
             });
         }
-        
+
         // Inicialitzar tooltips accessibles amb delegació d'esdeveniments
         initAccessibleTooltips();
-        
+
         // Inicialitzar calaix del carret (crida directa dins l'IIFE)
         initCartDrawer();
 
@@ -1132,11 +1131,11 @@
         // Inicialitzar modal d'inici de sessió per als preferits
         initAuthModal();
     });
-    
+
     // ============================================================
     // TOOLTIPS ACCESSIBLES (DELEGACIÓ SEGURA)
     // ============================================================
-    
+
     function initAccessibleTooltips() {
         let activeTooltip = null;
 
@@ -1191,7 +1190,7 @@
             if (e.target.closest('[data-tooltip]')) removeTooltip();
         });
     }
-    
+
     // Exposa funcions globalment per ús en HTML inline
     window.ShopJS = {
         addToCart: window.addToCart,
@@ -1203,7 +1202,7 @@
         showToast,
         announce
     };
-    
+
 })();
 
 // Estils CSS per animacions (injectats via JS)

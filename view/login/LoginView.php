@@ -5,6 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inici de sessió - Ciro</title>
+    <?php if ($captchaSiteKey !== ''): ?>
+        <script src="https://www.google.com/recaptcha/api.js?hl=ca" async defer></script>
+    <?php endif; ?>
 
     <link href="./public/src/output.css" rel="stylesheet">
 
@@ -61,6 +64,7 @@
             display: none;
         }
     </style>
+    <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
 </head>
 
 <body class="min-h-screen flex flex-col justify-between bg-colorFons">
@@ -79,6 +83,7 @@
         <nav aria-label="Navegació principal" class="flex items-center gap-4 md:gap-6 text-xs md:text-sm font-medium">
             <a href="index.php?action=contacto" class="text-colorTitol hover:text-colorPrimary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Contacte</a>
             <a href="index.php?action=home" class="text-colorTitol hover:text-colorPrimary underline underline-offset-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Tornar al inici</a>
+        <?php if (!empty($_SESSION['user_id'])) require __DIR__ . '/../shared/AccountMenu.php'; ?>
         </nav>
     </header>
 
@@ -134,16 +139,38 @@
 
                     <!-- Remember me checkbox -->
                     <div class="flex items-center gap-2">
-                        <input type="checkbox" id="remember_me" name="remember_me"
+                        <input type="checkbox" id="remember_me" name="remember_me" <?= $rememberMe ? 'checked' : '' ?>
                             class="w-4 h-4 text-colorPrimary border-colorBorderDark rounded focus:ring-colorPrimary focus:ring-offset-2">
                         <label for="remember_me" class="text-xs text-colorTitol cursor-pointer">
                             Recordar-me
                         </label>
                     </div>
 
+                    <?php if ($loginTries > 0): ?>
+                        <p class="form-help" role="status">Intents fallits: <?= $loginTries ?></p>
+                    <?php endif; ?>
+                    <?php if ($requiresCaptcha): ?>
+                        <div>
+                            <?php if ($captchaSiteKey !== ''): ?>
+                                <p class="text-sm mb-2">Per continuar, confirma que no ets un robot.</p>
+                                <div class="g-recaptcha" data-size="compact"
+                                    data-sitekey="<?= htmlspecialchars($captchaSiteKey, ENT_QUOTES, 'UTF-8') ?>"></div>
+                                <?php if ($captchaTest): ?>
+                                    <p class="form-help">reCAPTCHA en mode de proves local.</p>
+                                <?php endif; ?>
+                                <noscript>Activa JavaScript per completar la verificació.</noscript>
+                                <?php if ($captchaError !== ''): ?>
+                                    <p class="form-message" data-state="error" role="alert"><?= htmlspecialchars($captchaError) ?></p>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <p class="form-message" data-state="error" role="alert">La verificació no està disponible. Contacta amb l’administrador.</p>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+
                     <!-- Botó Accedir -->
                     <div class="pt-2">
-                        <button type="submit"
+                        <button type="submit" <?= $requiresCaptcha && $captchaSiteKey === '' ? 'disabled' : '' ?>
                             class="bg-colorPrimary hover:bg-colorPrimary-hover text-white text-sm font-medium px-6 py-2 rounded-md transition-colors cursor-pointer w-full">
                             Accedir
                         </button>

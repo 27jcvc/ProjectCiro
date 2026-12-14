@@ -1,13 +1,5 @@
 <?php
 /**
- * ClientOrders.php - Les meves comandes
- *
- * @package ProjectCiro\View\Client
- */
-
-require_once __DIR__ . '/../../model/UserModel.php';
-
-/**
  * Format de preu del panell.
  */
 if (!function_exists('clientPanelPrice')) {
@@ -64,143 +56,6 @@ if (!function_exists('clientPanelStatus')) {
         };
     }
 }
-
-$userId = (int) $_SESSION['user_id'];
-
-$page = max(1, (int) ($_GET['page'] ?? 1));
-$perPage = 6;
-$search = trim((string) ($_GET['q'] ?? ''));
-$statusFilter = (string) ($_GET['estat'] ?? 'all');
-$allowedStatuses = ['enviat', 'entregat', 'cancel·lat'];
-if (!in_array($statusFilter, $allowedStatuses, true)) {
-    $statusFilter = 'all';
-}
-
-$pdo = Database::getConnection();
-$total = 0;
-$orders = [];
-$ordersCount = 0;
-$inProgress = 0;
-$totalSpent = 0.0;
-$ordersThisMonth = 0;
-$spentThisMonth = 0.0;
-$spentPrevMonth = 0.0;
-$primaryAddress = null;
-$primaryPayment = null;
-
-if ($pdo) {
-    try {
-        $hasOrders = $pdo->query("SHOW TABLES LIKE 'pedidos'")->fetchColumn();
-
-        if ($hasOrders) {
-            $stmt = $pdo->prepare("SELECT COUNT(*) FROM pedidos WHERE usuari_id = :uid");
-            $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-            $stmt->execute();
-            $ordersCount = (int) $stmt->fetchColumn();
-
-            $stmt = $pdo->prepare("SELECT COUNT(*) FROM pedidos WHERE usuari_id = :uid AND estat IN ('pendent','confirmat','enviat')");
-            $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-            $stmt->execute();
-            $inProgress = (int) $stmt->fetchColumn();
-
-            $stmt = $pdo->prepare("SELECT COALESCE(SUM(total), 0) FROM pedidos WHERE usuari_id = :uid AND estat <> 'cancel·lat'");
-            $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-            $stmt->execute();
-            $totalSpent = (float) $stmt->fetchColumn();
-
-            $stmt = $pdo->prepare("SELECT COUNT(*) FROM pedidos WHERE usuari_id = :uid AND YEAR(created_at) = YEAR(CURDATE()) AND MONTH(created_at) = MONTH(CURDATE())");
-            $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-            $stmt->execute();
-            $ordersThisMonth = (int) $stmt->fetchColumn();
-
-            $stmt = $pdo->prepare("SELECT COALESCE(SUM(total), 0) FROM pedidos WHERE usuari_id = :uid AND estat <> 'cancel·lat' AND YEAR(created_at) = YEAR(CURDATE()) AND MONTH(created_at) = MONTH(CURDATE())");
-            $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-            $stmt->execute();
-            $spentThisMonth = (float) $stmt->fetchColumn();
-
-            $stmt = $pdo->prepare("SELECT COALESCE(SUM(total), 0) FROM pedidos WHERE usuari_id = :uid AND estat <> 'cancel·lat' AND created_at >= DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01') AND created_at < DATE_FORMAT(CURDATE(), '%Y-%m-01')");
-            $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-            $stmt->execute();
-            $spentPrevMonth = (float) $stmt->fetchColumn();
-
-            // Filtres reals sobre les comandes (id o títol d'algun article)
-            $where = 'p.usuari_id = :uid';
-            $titleLike = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search) . '%';
-            $idSearch = preg_replace('/\D+/', '', $search) ?? '';
-            $idSearch = ltrim($idSearch, '0');
-            if ($idSearch === '') {
-                $idSearch = '0';
-            }
-            $idLike = '%' . $idSearch . '%';
-
-            if ($search !== '') {
-                $where .= " AND (CAST(p.id AS CHAR) LIKE :qid OR EXISTS (SELECT 1 FROM pedido_items pi WHERE pi.pedido_id = p.id AND pi.titol LIKE :qtitol))";
-            }
-            if ($statusFilter !== 'all') {
-                $where .= ' AND p.estat = :estat';
-            }
-
-            $stmt = $pdo->prepare("SELECT COUNT(*) FROM pedidos p WHERE $where");
-            $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-            if ($search !== '') {
-                $stmt->bindValue(':qid', $idLike, PDO::PARAM_STR);
-                $stmt->bindValue(':qtitol', $titleLike, PDO::PARAM_STR);
-            }
-            if ($statusFilter !== 'all') {
-                $stmt->bindValue(':estat', $statusFilter, PDO::PARAM_STR);
-            }
-            $stmt->execute();
-            $total = (int) $stmt->fetchColumn();
-
-            $totalPages = max(1, (int) ceil($total / $perPage));
-            $page = min($page, $totalPages);
-            $offset = ($page - 1) * $perPage;
-
-            // FIX: la tabla pedidos no tiene columna articles_count; se calcula con los items del pedido.
-            $stmt = $pdo->prepare("SELECT p.*,
-                    (SELECT COALESCE(SUM(pi.quantitat), 0) FROM pedido_items pi WHERE pi.pedido_id = p.id) AS articles_count,
-                    (SELECT pi.titol FROM pedido_items pi WHERE pi.pedido_id = p.id ORDER BY pi.id ASC LIMIT 1) AS first_item,
-                    (SELECT a.imatge FROM pedido_items pi LEFT JOIN articles a ON a.id = pi.article_id WHERE pi.pedido_id = p.id ORDER BY pi.id ASC LIMIT 1) AS first_image
-                FROM pedidos p
-                WHERE $where
-                ORDER BY p.created_at DESC
-                LIMIT :limit OFFSET :offset");
-            $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-            if ($search !== '') {
-                $stmt->bindValue(':qid', $idLike, PDO::PARAM_STR);
-                $stmt->bindValue(':qtitol', $titleLike, PDO::PARAM_STR);
-            }
-            if ($statusFilter !== 'all') {
-                $stmt->bindValue(':estat', $statusFilter, PDO::PARAM_STR);
-            }
-            $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
-            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
-            $stmt->execute();
-            $orders = $stmt->fetchAll();
-        }
-
-        if ($pdo->query("SHOW TABLES LIKE 'adreces'")->fetchColumn()) {
-            $stmt = $pdo->prepare("SELECT * FROM adreces WHERE usuari_id = :uid ORDER BY es_principal DESC, created_at DESC LIMIT 1");
-            $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-            $stmt->execute();
-            $primaryAddress = $stmt->fetch() ?: null;
-        }
-
-        if ($pdo->query("SHOW TABLES LIKE 'metodes_pagament'")->fetchColumn()) {
-            $stmt = $pdo->prepare("SELECT * FROM metodes_pagament WHERE usuari_id = :uid ORDER BY es_principal DESC, created_at DESC LIMIT 1");
-            $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-            $stmt->execute();
-            $primaryPayment = $stmt->fetch() ?: null;
-        }
-    } catch (Throwable $e) {
-        error_log('Error client orders: ' . $e->getMessage());
-    }
-}
-
-$totalPages = max(1, (int) ceil($total / $perPage));
-$page = min($page, $totalPages);
-$shownFrom = $total > 0 ? (($page - 1) * $perPage) + 1 : 0;
-$shownTo = min($page * $perPage, $total);
 
 $spentDeltaLabel = '0%';
 if ($spentPrevMonth > 0) {
@@ -379,7 +234,7 @@ if ($primaryPayment) {
                                 <p class="mt-1 text-sm text-muted">Quan facis una compra, la veuràs aquí.</p>
                                 <a href="index.php?action=shop"
                                     class="mt-4 inline-flex items-center gap-2 rounded-lg bg-colorPrimary px-5 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-colorPrimary-hover">
-                                    <i class="fa-solid fa-cart-shopping text-xs" aria-hidden="true"></i> Anar a la botiga
+                                    <span class="commerce-icon commerce-cart text-xs" aria-hidden="true"></span> Anar a la botiga
                                 </a>
                             <?php else: ?>
                                 <p class="text-base font-medium text-ink">No hi ha comandes que coincideixin</p>

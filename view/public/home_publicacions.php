@@ -59,6 +59,7 @@
             outline-offset: 2px;
         }
     </style>
+    <link rel="stylesheet" href="./public/css/commerce.css">
 </head>
 
 <body class="bg-colorFons min-h-screen flex flex-col justify-between overflow-x-hidden">
@@ -85,7 +86,7 @@
             </a>
 
             <div class="relative cursor-pointer ml-1 p-1 group" title="Carrito de compras">
-                <i class="fa-solid fa-cart-shopping group-hover:text-colorPrimary transition-colors text-lg md:text-xl"></i>
+                <span class="commerce-icon commerce-cart group-hover:text-colorPrimary transition-colors text-lg md:text-xl" aria-hidden="true"></span>
                 <span id="cart-badge"
                     class="absolute -top-1 -right-2 bg-colorPrimary text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-colorBorder">
                     0

@@ -1,37 +1,4 @@
 <?php
-/**
- * ClientOrderDetail.php - Detall de comanda del client
- * 
- * @package ProjectCiro\View\Client
- */
-
-require_once __DIR__ . '/../../model/UserModel.php';
-
-$userId = (int) $_SESSION['user_id'];
-$orderId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
-
-$order = null;
-$items = [];
-
-if ($orderId > 0) {
-    $pdo = Database::getConnection();
-    if ($pdo) {
-        $stmt = $pdo->prepare("SELECT * FROM pedidos WHERE id = :id AND usuari_id = :uid");
-        $stmt->bindValue(':id', $orderId, PDO::PARAM_INT);
-        $stmt->bindValue(':uid', (int) $_SESSION['user_id'], PDO::PARAM_INT);
-        $stmt->execute();
-        $order = $stmt->fetch();
-
-        if ($order) {
-            // Obtenir items de la comanda
-            $stmt = $pdo->prepare("SELECT pi.*, a.titol, a.imatge FROM pedido_items pi LEFT JOIN articles a ON pi.article_id = a.id WHERE pi.pedido_id = :pid");
-            $stmt->bindValue(':pid', $orderId, PDO::PARAM_INT);
-            $stmt->execute();
-            $items = $stmt->fetchAll();
-        }
-    }
-}
-
 if (!$order) {
     echo '<div class="text-center py-12 text-muted">Comanda no trobada</div>';
     return;

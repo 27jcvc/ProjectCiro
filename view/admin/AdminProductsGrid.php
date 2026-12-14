@@ -2,7 +2,7 @@
 /**
  * Admin Products Grid - Vista de cuadrícula
  */
-require_once __DIR__ . '/AdminLayout.php';
+
 
 $currentPage = 'products';
 $viewMode = 'grid';
@@ -13,7 +13,7 @@ $adminPageSubtitle = 'Cada joya del catálogo';
 $adminHeaderActions = '<div class="inline-flex overflow-hidden rounded-lg border border-field-line text-[13px] font-medium" role="group" aria-label="Vista">
     <a href="index.php?action=admin&admin_page=products&view=grid" class="px-4 py-2.5 bg-colorPrimary text-white">Cuadrícula</a>
     <a href="index.php?action=admin&admin_page=products&view=table" class="px-4 py-2.5 bg-white text-ink hover:bg-panel">Tabla</a>
-  </div><a href="index.php?action=admin&admin_page=products&action=create" class="inline-flex items-center justify-center gap-2 rounded-[10px] bg-colorPrimary px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-colorPrimary-hover px-6">+ Nueva joya</a>';
+  </div><a href="index.php?action=admin&admin_page=products&admin_action=create" class="inline-flex items-center justify-center gap-2 rounded-[10px] bg-colorPrimary px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-colorPrimary-hover px-6">+ Nueva joya</a>';
 
 ob_start();
 ?>
@@ -58,13 +58,14 @@ ob_start();
           <p class="mt-1 text-xs text-muted"><?= $category ?> · Stock: <?= $stock ?></p>
           <p class="mt-1.5 text-[13px] font-semibold text-colorPrimary"><?= $price ?></p>
           <div class="mt-3 grid grid-cols-2 gap-2.5">
-            <a href="index.php?action=admin&admin_page=products&action=view&id=<?= $id ?>" class="inline-flex items-center justify-center gap-2 rounded-lg border border-field-line bg-white px-4 py-2 text-[13px] text-ink transition-colors hover:bg-panel py-2.5">Ver detalle</a>
-            <a href="index.php?action=admin&admin_page=products&action=delete&id=<?= $id ?>" class="inline-flex items-center justify-center gap-2 rounded-lg border border-field-line bg-white px-4 py-2 text-[13px] text-colorPrimary transition-colors hover:bg-panel py-2.5">Eliminar</a>
+            <a href="index.php?action=admin&admin_page=products&admin_action=view&id=<?= $id ?>" class="inline-flex items-center justify-center gap-2 rounded-lg border border-field-line bg-white px-4 py-2 text-[13px] text-ink transition-colors hover:bg-panel py-2.5">Ver detalle</a>
+            <a href="index.php?action=admin&admin_page=products&admin_action=delete&id=<?= $id ?>" class="inline-flex items-center justify-center gap-2 rounded-lg border border-field-line bg-white px-4 py-2 text-[13px] text-colorPrimary transition-colors hover:bg-panel py-2.5">Eliminar</a>
           </div>
         </div>
       </article>
     <?php endforeach; ?>
   <?php endif; ?>
 </section>
+<?php require __DIR__ . '/AdminPagination.php'; ?>
 <?php $adminContent = ob_get_clean(); ?>
 <?php require __DIR__ . '/AdminLayout.php'; ?>

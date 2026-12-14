@@ -1,7 +1,7 @@
 <?php
 /**
  * ClientController.php - Controlador del panel de cliente
- * 
+ *
  * @package ProjectCiro\Controllers\Client
  */
 
@@ -15,11 +15,10 @@ if (empty($_SESSION['user_id'])) {
     exit;
 }
 
-// FIX: los formularios del panel (perfil, contraseña, direcciones, pagos) enviaban csrf_token pero ninguna vista lo validaba, dejando el panel expuesto a CSRF. Se valida una sola vez para todos los POST.
+// Todos los formularios del panel pasan por esta comprobación antes de cargar su controlador.
 if ($_SERVER['REQUEST_METHOD'] === 'POST'
     && !hash_equals($_SESSION['csrf_token'] ?? '', $_POST['csrf_token'] ?? '')) {
-    http_response_code(403);
-    exit('La sessió ha caducat. Torna-ho a provar.');
+    renderSiteError(403);
 }
 
 $clientPage = $_GET['client_page'] ?? 'orders';
@@ -36,40 +35,50 @@ if ($clientPage === 'shop') {
     exit;
 }
 
-// FIX: el mapa apuntaba a Dashboard.php, OrderDetail.php y Settings.php (inexistentes), además de OrdersCart*.php que tampoco existen, y el fallback también usaba Dashboard.php. Cualquier página del panel de cliente terminaba en fatal error. Se enlazan los archivos reales.
-$clientViews = [
-    'cart' => 'ClientCart.php',
-    'cart_sidebar' => 'CartSidebar.php',
-    'cart_empty' => 'CartEmpty.php',
-    'orders' => 'ClientOrders.php',
-    'order_detail' => 'ClientOrderDetail.php',
-    'favorites' => 'ClientFavorites.php',
-    'addresses' => 'ClientAddresses.php',
-    'payments' => 'ClientPayments.php',
-    'settings' => 'ClientSettings.php',
+// Las rutas resuelven nombres de archivo solo desde este mapa.
+$pages = [
+    'orders' => 'Orders',
+    'order_detail' => 'OrderDetail',
+    'cart' => 'Cart',
+    'favorites' => 'Favorites',
+    'addresses' => 'Addresses',
+    'payments' => 'Payments',
+    'settings' => 'Settings',
 ];
-
-$viewFile = $clientViews[$clientPage] ?? 'ClientOrders.php';
-$viewPath = __DIR__ . '/../../../view/client/' . $viewFile;
-
-// FIX: el fallback anterior también apuntaba a Dashboard.php (inexistente). Ahora cae en una vista que sí existe.
-if (!file_exists($viewPath)) {
-    $viewFile = 'ClientOrders.php';
-    $viewPath = __DIR__ . '/../../../view/client/' . $viewFile;
-}
-
-// Las vistas Client*.php son fragmentos que esperan el layout; las mayúsculas (Cart.php, Shop.php...) ya incluyen ClientLayout por su cuenta.
-// FIX: se pasaba el nombre ya escapado y las vistas volvían a aplicar htmlspecialchars(), mostrando "&amp;" en nombres con "&". Se pasa el valor original.
+$currentPage = $clientPage;
+$settingsAction = $_GET['settings_action'] ?? 'profile';
 $userName = $_SESSION['user_nom'] ?? 'Usuari';
-$userInitials = strtoupper(substr($_SESSION['user_nom'] ?? 'U', 0, 2));
+$userEmail = $_SESSION['user_email'] ?? '';
+$csrfToken = $_SESSION['csrf_token'] ?? '';
 
-// FIX: las vistas dinámicas se incluían sin layout y usaban $userName sin definirlo. Se captura su salida y se inyecta en ClientLayout para que la página sea completa.
-$partialViews = ['ClientCart.php', 'ClientOrders.php', 'ClientOrderDetail.php', 'ClientFavorites.php', 'ClientAddresses.php', 'ClientPayments.php', 'ClientSettings.php'];
-if (in_array($viewFile, $partialViews, true)) {
-    ob_start();
-    include $viewPath;
-    $clientContent = ob_get_clean();
-    include __DIR__ . '/../../../view/client/ClientLayout.php';
-} else {
-    include $viewPath;
+// Estas dos vistas incluyen su propia plantilla. Las demás comparten ClientLayout.
+$standalone = ['cart_sidebar' => 'CartSidebar.php', 'cart_empty' => 'CartEmpty.php'];
+if (!is_string($clientPage)) renderSiteError(404);
+if (!isset($standalone[$clientPage])) {
+    if (!isset($pages[$clientPage])) renderSiteError(404);
+    $section = $pages[$clientPage];
+    require __DIR__ . '/' . $section . 'Controller.php';
 }
+
+// Calculamos los contadores después de procesar la sección para reflejar los cambios del carrito y de favoritos.
+$cartCount = 0;
+foreach (($_SESSION['cart'] ?? []) as $cartItem) {
+    $cartCount += is_array($cartItem) ? (int) ($cartItem['quantity'] ?? 0) : (int) $cartItem;
+}
+$wishlistCount = count($_SESSION['wishlist'] ?? []);
+
+// El aviso se muestra una sola vez, incluso si se recarga la página.
+$clientFlash = $_SESSION['client_flash'] ?? null;
+unset($_SESSION['client_flash']);
+
+$viewRoot = __DIR__ . '/../../../view/client/';
+if (isset($standalone[$clientPage])) {
+    require $viewRoot . $standalone[$clientPage];
+    return;
+}
+
+// Renderizamos primero la sección para que la plantilla pueda colocarla junto al menú del cliente.
+ob_start();
+require $viewRoot . 'Client' . $section . '.php';
+$clientContent = ob_get_clean();
+require $viewRoot . 'ClientLayout.php';

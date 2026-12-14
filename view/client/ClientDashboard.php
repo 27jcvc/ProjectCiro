@@ -1,49 +1,3 @@
-<?php
-/**
- * ClientDashboard.php - Tauler de client
- * 
- * @package ProjectCiro\View\Client
- */
-
-require_once __DIR__ . '/../../model/UserModel.php';
-require_once __DIR__ . '/../../model/ArticleClass.php';
-
-$userId = (int) $_SESSION['user_id'];
-$user = getUserById($userId);
-
-// Estadístiques del client
-$ordersCount = 0;
-$favoritesCount = 0;
-$totalSpent = 0.0;
-
-try {
-    $pdo = Database::getConnection();
-    if ($pdo) {
-        // Verificar taules
-        $hasOrders = $pdo->query("SHOW TABLES LIKE 'pedidos'")->fetchColumn();
-        $hasFavorites = $pdo->query("SHOW TABLES LIKE 'favoritos'")->fetchColumn();
-
-        if ($hasOrders) {
-            // FIX: se interpolaba $userId en el SQL y además se ejecutaba la consulta dos veces (una con prepare()->execute() mal usado). Se usan sentencias preparadas una sola vez.
-            $stmt = $pdo->prepare("SELECT COUNT(*) FROM pedidos WHERE usuari_id = :uid");
-            $stmt->execute([':uid' => $userId]);
-            $ordersCount = (int) $stmt->fetchColumn();
-
-            $stmt = $pdo->prepare("SELECT COALESCE(SUM(total), 0) FROM pedidos WHERE usuari_id = :uid AND estat != 'cancel·lat'");
-            $stmt->execute([':uid' => $userId]);
-            $totalSpent = (float) ($stmt->fetchColumn() ?? 0.0);
-        }
-        if ($hasFavorites) {
-            // FIX: misma interpolación directa de $userId en el SQL.
-            $stmt = $pdo->prepare("SELECT COUNT(*) FROM favoritos WHERE usuari_id = :uid");
-            $stmt->execute([':uid' => $userId]);
-            $favoritesCount = (int) ($stmt->fetchColumn() ?? 0);
-        }
-    }
-} catch (Throwable $e) {
-    error_log("Error client dashboard: " . $e->getMessage());
-}
-?>
 
 <!-- WELCOME SECTION -->
 <section
@@ -93,11 +47,11 @@ try {
         </a>
         <a href="index.php?action=client&client_page=favorites"
             class="bg-gray-100 hover:bg-gray-200 text-colorTitol px-4 py-2 rounded-md text-sm transition-colors">
-            <i class="fa-regular fa-heart mr-1"></i> Els meus preferits
+            <span class="commerce-icon commerce-heart mr-1" aria-hidden="true"></span> Els meus preferits
         </a>
         <a href="index.php?action=client&client_page=addresses"
             class="bg-gray-100 hover:bg-gray-200 text-colorTitol px-4 py-2 rounded-md text-sm transition-colors">
-            <i class="fa-regular fa-location-dot mr-1"></i> Les meves adreces
+            <i class="fa-solid fa-location-dot mr-1" aria-hidden="true"></i> Les meves adreces
         </a>
         <a href="index.php?action=client&client_page=settings"
             class="bg-gray-100 hover:bg-gray-200 text-colorTitol px-4 py-2 rounded-md text-sm transition-colors">

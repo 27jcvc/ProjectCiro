@@ -4,7 +4,7 @@
  *
  * Reproduce el disseny de Figma "Admin - Joyas / Tabla" (node 34:230).
  */
-require_once __DIR__ . '/AdminLayout.php';
+
 
 $currentPage = 'products';
 $viewMode = 'table';
@@ -15,7 +15,7 @@ $adminPageSubtitle = 'Gestiona el catálogo de joyas';
 $adminHeaderActions = '<div class="inline-flex overflow-hidden rounded-lg border border-field-line text-[13px] font-medium" role="group" aria-label="Vista">
     <a href="index.php?action=admin&admin_page=products&view=grid" class="px-4 py-2.5 bg-white text-ink hover:bg-panel">Cuadrícula</a>
     <a href="index.php?action=admin&admin_page=products&view=table" class="px-4 py-2.5 bg-colorPrimary text-white">Tabla</a>
-  </div><a href="index.php?action=admin&admin_page=products&action=create" class="inline-flex items-center justify-center gap-2 rounded-[10px] bg-colorPrimary px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-colorPrimary-hover px-6">+ Nueva joya</a>';
+  </div><a href="index.php?action=admin&admin_page=products&admin_action=create" class="inline-flex items-center justify-center gap-2 rounded-[10px] bg-colorPrimary px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-colorPrimary-hover px-6">+ Nueva joya</a>';
 
 ob_start();
 ?>
@@ -91,9 +91,9 @@ ob_start();
             </td>
             <td>
               <div class="flex items-center gap-3">
-                <a href="index.php?action=admin&admin_page=products&action=view&id=<?= $id ?>"
+                <a href="index.php?action=admin&admin_page=products&admin_action=view&id=<?= $id ?>"
                   class="inline-flex h-9 w-[70px] items-center justify-center rounded-[10px] border border-[#ded4ca] bg-white text-[13px] font-medium leading-[16px] text-[#292929] transition-colors hover:bg-panel">Ver</a>
-                <a href="index.php?action=admin&admin_page=products&action=delete&id=<?= $id ?>"
+                <a href="index.php?action=admin&admin_page=products&admin_action=delete&id=<?= $id ?>"
                   class="inline-flex h-9 w-[90px] items-center justify-center rounded-[10px] border border-[#ded4ca] bg-white text-[13px] font-medium leading-[16px] text-colorPrimary transition-colors hover:bg-panel">Eliminar</a>
               </div>
             </td>
@@ -104,5 +104,6 @@ ob_start();
     </table>
   </div>
 </section>
+<?php require __DIR__ . '/AdminPagination.php'; ?>
 <?php $adminContent = ob_get_clean(); ?>
 <?php require __DIR__ . '/AdminLayout.php'; ?>

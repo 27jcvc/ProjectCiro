@@ -2,19 +2,16 @@
 /**
  * ForgotPasswordController.php - Controlador de recuperación de contraseña
  * 
- * Flujo:
- * 1. GET /forgot-password -> Muestra formulario para solicitar reset
- * 2. POST /forgot-password -> Genera token, (envía email), muestra confirmación
- * 3. GET /reset-password?token=xxx -> Muestra formulario nueva contraseña
- * 4. POST /reset-password -> Valida token, actualiza contraseña, login automático
- * 
+ * La ruta forgot-password distingue dos pasos mediante el parámetro step.
+ * request muestra el formulario y genera un enlace de prueba. El envío de correo está simulado.
+ * reset comprueba el enlace antes de aceptar la nueva contraseña.
+ *
  * @package ProjectCiro\Controller
  * @author Ciro Team
  * @version 1.0
  */
 
 // Procesar TODO antes de cualquier output
-// FIX: las rutas resolvían a app/Controllers/model/UserModel.php y app/Controllers/view/Utils.php (inexistentes), así que la recuperación de contraseña moría con un fatal error. Ahora suben tres niveles hasta la raíz del proyecto.
 require_once __DIR__ . '/../../../model/UserModel.php';
 require_once __DIR__ . '/../../../view/Utils.php';
 
@@ -22,7 +19,7 @@ require_once __DIR__ . '/../../../view/Utils.php';
 // PASO 1: SOLICITAR RECUPERACIÓN (GET/POST)
 // ============================================================
 $action = $_GET['step'] ?? 'request';
-// FIX: $email solo se definía dentro del POST; al abrir el formulario por GET se accedía a una variable inexistente (warning "Undefined variable $email").
+// En la primera visita aún no se ha enviado el correo.
 $email = '';
 $forgotErrors = [];
 $forgotEmail = '';
@@ -43,7 +40,7 @@ if ($action === 'request') {
             $token = createPasswordResetToken($email);
             
             if ($token) {
-                // FIX: el token de restablecimiento se escribía en el log; cualquiera con acceso a los logs podía usarlo para tomar la cuenta. Se registra solo el email.
+                // El registro de diagnóstico omite el enlace de recuperación.
                 error_log("Password reset requested for $email");
                 
                 if (ini_get('display_errors')) {
@@ -55,13 +52,12 @@ if ($action === 'request') {
         }
     }
     
-    // FIX: $forgotEmail nunca recibía el email enviado (siempre quedaba vacío y el formulario se reseteaba). Se conserva el valor del POST para repoblarlo.
+    // Conservamos el correo para que el usuario pueda corregirlo sin volver a escribirlo.
     $forgotEmail = htmlspecialchars($email ?? '');
     $forgotSuccess = $forgotSuccess ?? false;
     $devToken = $_SESSION['dev_reset_token'] ?? null;
     unset($_SESSION['dev_reset_token']);
     
-    // FIX: misma ruta incorrecta que los require anteriores (app/Controllers/view en vez de view/).
     require_once __DIR__ . '/../../../view/login/ForgotPasswordView.php';
     exit;
 }
@@ -96,7 +92,9 @@ if ($action === 'reset') {
             $user = verifyPasswordResetToken($token);
             if ($user) {
                 if (resetUserPassword((int)$user['id'], $password)) {
+                    \App\Services\RememberMe::clearCookie();
                     session_regenerate_id(true);
+                    unset($_SESSION['loginTries']);
                     $_SESSION['user_id'] = $user['id'];
                     $_SESSION['user_nom'] = $user['nom'];
                     $_SESSION['user_email'] = $user['email'];
@@ -118,7 +116,6 @@ if ($action === 'reset') {
     $resetToken = htmlspecialchars($token);
     $resetUser = $user ?? null;
     
-    // FIX: misma ruta incorrecta (app/Controllers/view en vez de view/).
     require_once __DIR__ . '/../../../view/login/ResetPasswordView.php';
     exit;
 }

@@ -24,7 +24,7 @@ if (($_GET['redirect'] ?? '') === 'shop') {
 // PROCESAR FORMULARIO REGISTRO (POST)
 // ============================================================
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    // FIX: el formulario enviaba csrf_token pero no se validaba. Se comprueba antes de procesar el registro para evitar altas CSRF.
+    // Validamos el formulario antes de crear la cuenta.
     if (!hash_equals($_SESSION['csrf_token'] ?? '', $_POST['csrf_token'] ?? '')) {
         $registerErrors = ['La sessió ha caducat. Torna-ho a provar.'];
         $registerData = ['nom' => '', 'email' => ''];
@@ -93,12 +93,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             // REGISTRO EXITOSO - Auto-login
             session_regenerate_id(true);
             
+            unset($_SESSION['loginTries']);
             $_SESSION['user_id'] = $userId;
             $_SESSION['user_nom'] = $nom;
             $_SESSION['user_email'] = $email;
             $_SESSION['user_rol'] = 'user';
             $_SESSION['login_time'] = time();
             $_SESSION['last_activity'] = time();
+            \App\Services\RememberMe::issue($userId);
 
             $redirectUrl = $_SESSION['redirect_after_register'] ?? 'index.php?action=shop';
             unset($_SESSION['redirect_after_register']);

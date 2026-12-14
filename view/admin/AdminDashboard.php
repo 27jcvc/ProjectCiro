@@ -1,62 +1,21 @@
-<?php
-/**
- * AdminDashboard.php - Contingut del panel d'administració general
- * 
- * @package ProjectCiro\View\Admin
- */
-
-require_once __DIR__ . '/../../model/UserModel.php';
-require_once __DIR__ . '/../../model/ArticleClass.php';
-
-// Estadístiques
-$totalUsers = 0;
-$totalProducts = 0;
-$totalOrders = 0;
-$totalRevenue = 0.0;
-
-try {
-    $pdo = Database::getConnection();
-    if ($pdo) {
-        $totalUsers = (int) $pdo->query("SELECT COUNT(*) FROM usuaris")->fetchColumn();
-        $totalProducts = (int) $pdo->query("SELECT COUNT(*) FROM articles")->fetchColumn();
-        // Orders i revenue - si existeixen les taules
-        $totalOrders = (int) $pdo->query("SELECT COUNT(*) FROM pedidos")->fetchColumn() ?? 0;
-        $totalRevenue = (float) $pdo->query("SELECT COALESCE(SUM(total), 0) FROM pedidos")->fetchColumn() ?? 0.0;
-    }
-} catch (Throwable $e) {
-    error_log("Error stats admin: " . $e->getMessage());
-}
-
-// Últims usuaris
-$recentUsers = [];
-try {
-    $pdo = Database::getConnection();
-    if ($pdo) {
-        $stmt = $pdo->query("SELECT id, nom, email, rol, created_at FROM usuaris ORDER BY created_at DESC LIMIT 5");
-        $recentUsers = $stmt->fetchAll();
-    }
-} catch (Throwable $e) {
-    error_log("Error recent users: " . $e->getMessage());
-}
-?>
 
 <!-- STATS CARDS -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
     <div class="bg-white border border-colorBorderDark rounded-xl p-6 shadow-sm">
         <h3 class="text-sm text-colorSubtitol mb-1">Total usuaris</h3>
-        <p class="text-3xl font-bold text-colorTitol"><?= number_format($totalUsers) ?></p>
+        <p class="text-3xl font-bold text-colorTitol"><?= number_format($stats['users']) ?></p>
     </div>
     <div class="bg-white border border-colorBorderDark rounded-xl p-6 shadow-sm">
         <h3 class="text-sm text-colorSubtitol mb-1">Total productes</h3>
-        <p class="text-3xl font-bold text-colorTitol"><?= number_format($totalProducts) ?></p>
+        <p class="text-3xl font-bold text-colorTitol"><?= number_format($stats['products']) ?></p>
     </div>
     <div class="bg-white border border-colorBorderDark rounded-xl p-6 shadow-sm">
         <h3 class="text-sm text-colorSubtitol mb-1">Comandes (total)</h3>
-        <p class="text-3xl font-bold text-colorTitol"><?= number_format($totalOrders) ?></p>
+        <p class="text-3xl font-bold text-colorTitol"><?= number_format($stats['orders']) ?></p>
     </div>
     <div class="bg-white border border-colorBorderDark rounded-xl p-6 shadow-sm">
         <h3 class="text-sm text-colorSubtitol mb-1">Ingressos totals</h3>
-        <p class="text-3xl font-bold text-colorTitol"><?= number_format($totalRevenue, 2, ',', '.') ?> €</p>
+        <p class="text-3xl font-bold text-colorTitol"><?= number_format($stats['revenue'], 2, ',', '.') ?> €</p>
     </div>
 </div>
 

@@ -25,6 +25,7 @@
         .skip-link:focus { top: 0.5rem; }
         .sort-option input:focus + span { outline: 2px solid #5C1D24; outline-offset: 2px; }
     </style>
+    <link rel="stylesheet" href="./public/css/commerce.css">
 </head>
 
 <body class="bg-colorFons min-h-screen flex flex-col justify-between overflow-x-hidden">
@@ -36,7 +37,7 @@
             <a href="index.php?action=login" class="bg-colorPrimary hover:bg-colorPrimary-hover text-white px-4 py-2 rounded-md transition-all shadow-sm text-xs md:text-sm font-normal focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">Iniciar sessió</a>
             <a href="index.php?action=register" class="bg-colorPrimary hover:bg-colorPrimary-hover text-white px-4 py-2 rounded-md transition-all shadow-sm text-xs md:text-sm font-normal focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">Crear compte</a>
             <div class="relative cursor-pointer ml-1 p-1 group" title="Carrito">
-                <i class="fa-solid fa-cart-shopping group-hover:text-colorPrimary transition-colors text-lg md:text-xl"></i>
+                <span class="commerce-icon commerce-cart group-hover:text-colorPrimary transition-colors text-lg md:text-xl" aria-hidden="true"></span>
                 <span id="cart-badge" class="absolute -top-1 -right-2 bg-colorPrimary text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-colorBorder">0</span>
             </div>
         </nav>
@@ -64,7 +65,7 @@
                 <article class="flex flex-col items-start group">
                     <div class="w-full aspect-[16/10] bg-colorPrimary rounded-md overflow-hidden mb-3 relative shadow-sm">
                         <div class="w-full h-full flex items-center justify-center text-white">Imatge producte</div>
-                        <button type="button" class="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-white text-colorPrimary transition-transform hover:scale-105" aria-label="Afegir a preferits"><i class="fa-regular fa-heart"></i></button>
+                        <button type="button" class="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-white text-colorPrimary transition-transform hover:scale-105" aria-label="Afegir a preferits"><span class="commerce-icon commerce-heart" aria-hidden="true"></span></button>
                     </div>
                     <button type="button" class="bg-colorPrimary hover:bg-colorPrimary-hover text-white text-[11px] px-3 py-1 rounded-md mb-2 transition-colors cursor-pointer">Afegir a la cesta</button>
                     <h3 class="italic font-semibold text-lg md:text-xl text-colorTitol leading-snug">Anillo Solitario Diamond Sparkle</h3>
@@ -74,7 +75,7 @@
                 <article class="flex flex-col items-start group">
                     <div class="w-full aspect-[16/10] bg-colorPrimary rounded-md overflow-hidden mb-3 relative shadow-sm">
                         <div class="w-full h-full flex items-center justify-center text-white">Imatge producte</div>
-                        <button type="button" class="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-white text-colorPrimary transition-transform hover:scale-105" aria-label="Afegir a preferits"><i class="fa-regular fa-heart"></i></button>
+                        <button type="button" class="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-white text-colorPrimary transition-transform hover:scale-105" aria-label="Afegir a preferits"><span class="commerce-icon commerce-heart" aria-hidden="true"></span></button>
                     </div>
                     <button type="button" class="bg-colorPrimary hover:bg-colorPrimary-hover text-white text-[11px] px-3 py-1 rounded-md mb-2 transition-colors cursor-pointer">Afegir a la cesta</button>
                     <h3 class="italic font-semibold text-lg md:text-xl text-colorTitol leading-snug">Pulsera Rígida Titanio Black</h3>
@@ -84,7 +85,7 @@
                 <article class="flex flex-col items-start group">
                     <div class="w-full aspect-[16/10] bg-colorPrimary rounded-md overflow-hidden mb-3 relative shadow-sm">
                         <div class="w-full h-full flex items-center justify-center text-white">Imatge producte</div>
-                        <button type="button" class="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-white text-colorPrimary transition-transform hover:scale-105" aria-label="Afegir a preferits"><i class="fa-regular fa-heart"></i></button>
+                        <button type="button" class="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-white text-colorPrimary transition-transform hover:scale-105" aria-label="Afegir a preferits"><span class="commerce-icon commerce-heart" aria-hidden="true"></span></button>
                     </div>
                     <button type="button" class="bg-colorPrimary hover:bg-colorPrimary-hover text-white text-[11px] px-3 py-1 rounded-md mb-2 transition-colors cursor-pointer">Afegir a la cesta</button>
                     <h3 class="italic font-semibold text-lg md:text-xl text-colorTitol leading-snug">Anillo Compromiso Gold Royale</h3>
@@ -94,7 +95,7 @@
                 <article class="flex flex-col items-start group">
                     <div class="w-full aspect-[16/10] bg-colorPrimary rounded-md overflow-hidden mb-3 relative shadow-sm">
                         <div class="w-full h-full flex items-center justify-center text-white">Imatge producte</div>
-                        <button type="button" class="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-white text-colorPrimary transition-transform hover:scale-105" aria-label="Afegir a preferits"><i class="fa-regular fa-heart"></i></button>
+                        <button type="button" class="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-white text-colorPrimary transition-transform hover:scale-105" aria-label="Afegir a preferits"><span class="commerce-icon commerce-heart" aria-hidden="true"></span></button>
                     </div>
                     <button type="button" class="bg-colorPrimary hover:bg-colorPrimary-hover text-white text-[11px] px-3 py-1 rounded-md mb-2 transition-colors cursor-pointer">Afegir a la cesta</button>
                     <h3 class="italic font-semibold text-lg md:text-xl text-colorTitol leading-snug">Pendientes Hoop Silver Classic</h3>
@@ -104,7 +105,7 @@
                 <article class="flex flex-col items-start group">
                     <div class="w-full aspect-[16/10] bg-colorPrimary rounded-md overflow-hidden mb-3 relative shadow-sm">
                         <div class="w-full h-full flex items-center justify-center text-white">Imatge producte</div>
-                        <button type="button" class="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-white text-colorPrimary transition-transform hover:scale-105" aria-label="Afegir a preferits"><i class="fa-regular fa-heart"></i></button>
+                        <button type="button" class="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-white text-colorPrimary transition-transform hover:scale-105" aria-label="Afegir a preferits"><span class="commerce-icon commerce-heart" aria-hidden="true"></span></button>
                     </div>
                     <button type="button" class="bg-colorPrimary hover:bg-colorPrimary-hover text-white text-[11px] px-3 py-1 rounded-md mb-2 transition-colors cursor-pointer">Afegir a la cesta</button>
                     <h3 class="italic font-semibold text-lg md:text-xl text-colorTitol leading-snug">Colgante Medalla Rose Gold</h3>
@@ -114,7 +115,7 @@
                 <article class="flex flex-col items-start group">
                     <div class="w-full aspect-[16/10] bg-colorPrimary rounded-md overflow-hidden mb-3 relative shadow-sm">
                         <div class="w-full h-full flex items-center justify-center text-white">Imatge producte</div>
-                        <button type="button" class="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-white text-colorPrimary transition-transform hover:scale-105" aria-label="Afegir a preferits"><i class="fa-regular fa-heart"></i></button>
+                        <button type="button" class="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-white text-colorPrimary transition-transform hover:scale-105" aria-label="Afegir a preferits"><span class="commerce-icon commerce-heart" aria-hidden="true"></span></button>
                     </div>
                     <button type="button" class="bg-colorPrimary hover:bg-colorPrimary-hover text-white text-[11px] px-3 py-1 rounded-md mb-2 transition-colors cursor-pointer">Afegir a la cesta</button>
                     <h3 class="italic font-semibold text-lg md:text-xl text-colorTitol leading-snug">Gargantilla Perlas Cultivadas</h3>

@@ -1,103 +1,3 @@
-<?php
-/**
- * ClientPayments.php - Mètodes de pagament
- * 
- * @package ProjectCiro\View\Client
- */
-
-require_once __DIR__ . '/../../model/UserModel.php';
-
-$userId = (int) $_SESSION['user_id'];
-$action = $_GET['pay_action'] ?? 'list';
-
-$pdo = Database::getConnection();
-$paymentMethods = [];
-
-if ($pdo) {
-    $hasPayments = $pdo->query("SHOW TABLES LIKE 'metodes_pagament'")->fetchColumn();
-
-    if ($hasPayments) {
-        $stmt = $pdo->prepare("SELECT * FROM metodes_pagament WHERE usuari_id = :uid ORDER BY es_principal DESC, created_at DESC");
-        $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-        $stmt->execute();
-        $paymentMethods = $stmt->fetchAll();
-    }
-}
-
-// Processar eliminació
-if ($action === 'delete' && isset($_GET['id'])) {
-    // FIX: el borrado se ejecutaba con un simple GET (enlace), sin token CSRF. Ahora solo se acepta por POST y el formulario envía el token.
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        header('Location: index.php?action=client&client_page=payments');
-        exit;
-    }
-    $id = (int) $_GET['id'];
-    if ($pdo) {
-        $pdo->prepare("DELETE FROM metodes_pagament WHERE id = :id AND usuari_id = :uid")->execute([':id' => $id, ':uid' => $userId]);
-    }
-    header('Location: index.php?action=client&client_page=payments');
-    exit;
-}
-
-// Processar afegir/actualitzar
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($action === 'create' || $action === 'edit')) {
-    $tipus = $_POST['tipus'] ?? 'targeta';
-    $titular = trim($_POST['titular'] ?? '');
-    $numero = trim($_POST['numero'] ?? '');
-    $expiracio = $_POST['expiracio'] ?? '';
-    $es_principal = isset($_POST['es_principal']) ? 1 : 0;
-
-    if ($titular && $numero && $expiracio) {
-        // FIX: con un número de menos de 4 caracteres, strlen($numero) - 4 era negativo y str_repeat() lanzaba ValueError (error 500). Se limita a 0.
-        $numeroMasked = str_repeat('•', max(0, strlen($numero) - 4)) . substr($numero, -4);
-
-        if ($action === 'create') {
-            if ($pdo) {
-                if ($es_principal) {
-                    $pdo->prepare("UPDATE metodes_pagament SET es_principal = 0 WHERE usuari_id = :uid")->execute([':uid' => $userId]);
-                }
-                $stmt = $pdo->prepare("INSERT INTO metodes_pagament (usuari_id, tipus, titular, numero_masked, expiracio, es_principal) VALUES (:uid, :tipus, :titular, :numero, :exp, :principal)");
-                $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-                $stmt->bindValue(':tipus', $tipus, PDO::PARAM_STR);
-                $stmt->bindValue(':titular', $titular, PDO::PARAM_STR);
-                $stmt->bindValue(':numero', $numeroMasked, PDO::PARAM_STR);
-                $stmt->bindValue(':exp', $expiracio, PDO::PARAM_STR);
-                $stmt->bindValue(':principal', $es_principal, PDO::PARAM_INT);
-                $stmt->execute();
-            }
-        } elseif ($action === 'edit' && isset($_GET['id'])) {
-            $id = (int) $_GET['id'];
-            if ($pdo) {
-                if ($es_principal) {
-                    $pdo->prepare("UPDATE metodes_pagament SET es_principal = 0 WHERE usuari_id = :uid AND id != :id")->execute([':uid' => $userId, ':id' => $_GET['id']]);
-                }
-                $stmt = $pdo->prepare("UPDATE metodes_pagament SET tipus = :tipus, titular = :titular, numero_masked = :numero, expiracio = :exp, es_principal = :principal WHERE id = :id AND usuari_id = :uid");
-                $stmt->bindValue(':tipus', $tipus, PDO::PARAM_STR);
-                $stmt->bindValue(':titular', $titular, PDO::PARAM_STR);
-                $stmt->bindValue(':numero', $numeroMasked, PDO::PARAM_STR);
-                $stmt->bindValue(':exp', $expiracio, PDO::PARAM_STR);
-                $stmt->bindValue(':principal', $es_principal, PDO::PARAM_INT);
-                $stmt->bindValue(':id', $_GET['id'], PDO::PARAM_INT);
-                $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-                $stmt->execute();
-            }
-        }
-        header('Location: index.php?action=client&client_page=payments');
-        exit;
-    }
-}
-
-// Obtenir mètode per editar
-$editMethod = null;
-if (($action === 'edit' || $action === 'view') && isset($_GET['id'])) {
-    foreach ($paymentMethods as $pm) {
-        if ($pm['id'] == $_GET['id']) {
-            $editMethod = $pm;
-            break;
-        }
-    }
-}
-?>
 
 <!-- HEADER -->
 <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -119,7 +19,7 @@ if (($action === 'edit' || $action === 'view') && isset($_GET['id'])) {
 
         <form method="post" class="space-y-6">
             <input type="hidden" name="csrf_token"
-                value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? bin2hex(random_bytes(32))) ?>">
+                value="<?= htmlspecialchars($csrfToken) ?>">
 
             <div class="rounded-xl border border-card-line bg-white shadow-card p-6">
                 <div class="space-y-4">
@@ -232,7 +132,7 @@ if (($action === 'edit' || $action === 'view') && isset($_GET['id'])) {
                                 class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-field-line bg-white px-3 py-2 text-[11px] text-ink transition-colors hover:bg-panel">Editar</a>
                             <form method="post" action="?action=client&client_page=payments&pay_action=delete&id=<?= (int) $method['id'] ?>" class="flex-1"
                                 onsubmit="return confirm('Eliminar aquesta targeta?');">
-                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '') ?>">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
                                 <button type="submit"
                                     class="w-full inline-flex items-center justify-center gap-1 rounded-lg border border-field-line bg-white px-3 py-2 text-[11px] text-colorPrimary transition-colors hover:bg-panel">Eliminar</button>
                             </form>

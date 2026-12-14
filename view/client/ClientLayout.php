@@ -10,15 +10,6 @@ if (!isset($clientContent)) {
     return;
 }
 
-// Verificar que l'usuari ha iniciat sessió
-if (empty($_SESSION['user_id'])) {
-    $_SESSION['redirect_after_login'] = $_SERVER['REQUEST_URI'] ?? 'index.php?action=client&client_page=orders';
-    header('Location: index.php?action=login');
-    exit;
-}
-
-$currentPage = $_GET['client_page'] ?? 'orders';
-$settingsAction = $_GET['settings_action'] ?? 'profile';
 $pageTitles = [
     'orders' => 'Les meves comandes',
     'order_detail' => 'Detall de la comanda',
@@ -31,9 +22,6 @@ $pageTitles = [
     'cart_empty' => 'La meva cistella',
 ];
 $pageTitle = $pageTitles[$currentPage] ?? 'El meu compte';
-$userName = $_SESSION['user_nom'] ?? 'Usuari';
-$userEmail = $_SESSION['user_email'] ?? '';
-
 /**
  * Retorna les inicials visibles de l'usuari (p. ex. "Lucía Martín" -> "LM").
  */
@@ -45,17 +33,6 @@ $clientInitials = static function (string $name): string {
     return mb_strtoupper(mb_substr($name !== '' ? $name : 'Usuari', 0, 2));
 };
 $userInitials = $clientInitials($userName);
-
-// Comptadors reals de la sessió
-$cartCount = 0;
-foreach (($_SESSION['cart'] ?? []) as $cartItem) {
-    $cartCount += is_array($cartItem) ? (int) ($cartItem['quantity'] ?? 0) : (int) $cartItem;
-}
-$wishlistCount = count($_SESSION['wishlist'] ?? []);
-
-// Missatge flash opcional deixat per les accions del panell
-$clientFlash = $_SESSION['client_flash'] ?? null;
-unset($_SESSION['client_flash']);
 
 $isOrdersActive = in_array($currentPage, ['orders', 'order_detail'], true);
 $isFavoritesActive = $currentPage === 'favorites';
@@ -82,6 +59,8 @@ $navIdle = $navBase . ' text-muted hover:bg-thead hover:text-colorPrimary';
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap"
         rel="stylesheet">
+    <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
+    <link rel="stylesheet" href="./public/css/commerce.css?v=<?= filemtime(__DIR__ . '/../../public/css/commerce.css') ?>">
 </head>
 
 <body class="min-h-screen bg-colorFons font-inter text-ink antialiased">
@@ -105,29 +84,9 @@ $navIdle = $navBase . ' text-muted hover:bg-thead hover:text-colorPrimary';
                             class="text-ink transition-colors hover:text-colorPrimary">Contacte</a>
                     </span>
 
-                    <a href="index.php?action=client&client_page=orders"
-                        class="inline-flex items-center gap-2 rounded-md bg-colorPrimary px-2.5 py-2 text-[12px] font-medium text-white transition-colors hover:bg-colorPrimary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
-                        <span
-                            class="flex size-6 shrink-0 items-center justify-center rounded-full bg-colorFons text-[9px] font-bold text-colorPrimary"><?= htmlspecialchars($userInitials) ?></span>
-                        <span class="hidden max-w-[120px] truncate sm:inline"><?= htmlspecialchars($userName) ?></span>
-                        <i class="fa-solid fa-chevron-down text-[8px]" aria-hidden="true"></i>
-                    </a>
+                    <?php require __DIR__ . '/../shared/AccountMenu.php'; ?>
 
-                    <a href="index.php?action=client&client_page=favorites"
-                        class="relative rounded-sm p-1 text-ink transition-colors hover:text-colorPrimary focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary"
-                        aria-label="Els meus preferits">
-                        <i class="fa-regular fa-heart text-lg" aria-hidden="true"></i>
-                        <span
-                            class="absolute -right-1 -top-0.5 flex size-3.5 items-center justify-center rounded-full bg-colorPrimary text-[8px] font-semibold text-white"><?= $wishlistCount ?></span>
-                    </a>
-
-                    <a href="index.php?action=client&client_page=cart"
-                        class="relative rounded-sm p-1 text-ink transition-colors hover:text-colorPrimary focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary"
-                        aria-label="La meva cistella">
-                        <i class="fa-regular fa-cart-shopping text-lg" aria-hidden="true"></i>
-                        <span
-                            class="absolute -right-1 -top-0.5 flex size-3.5 items-center justify-center rounded-full bg-colorPrimary text-[8px] font-semibold text-white"><?= $cartCount ?></span>
-                    </a>
+                    <?php $useDrawers = false; require __DIR__ . '/../shared/CommerceActions.php'; ?>
                 </nav>
             </div>
         </header>
@@ -160,7 +119,7 @@ $navIdle = $navBase . ' text-muted hover:bg-thead hover:text-colorPrimary';
                             <a href="index.php?action=client&client_page=favorites"
                                 class="<?= $isFavoritesActive ? $navActive : $navIdle ?>"
                                 <?= $isFavoritesActive ? 'aria-current="page"' : '' ?>>
-                                <i class="fa-regular fa-heart w-4 text-center" aria-hidden="true"></i>
+                                <span class="commerce-icon commerce-heart w-4 text-center" aria-hidden="true"></span>
                                 Llista de preferits
                             </a>
                         </li>

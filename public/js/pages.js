@@ -28,7 +28,7 @@
       syncSwitchLabel(input);
       
       // Enviar AJAX si está en admin y tiene data-id y data-field
-      if (input.dataset.id && input.dataset.field && window.location.pathname.includes('admin')) {
+      if (input.dataset.id && input.dataset.field && new URLSearchParams(window.location.search).get('action') === 'admin') {
         var articleId = input.dataset.id;
         var field = input.dataset.field;
         var available = input.checked;
@@ -39,7 +39,7 @@
             'Content-Type': 'application/x-www-form-urlencoded',
             'X-Requested-With': 'XMLHttpRequest'
           },
-          body: new URLSearchParams({ article_id: articleId, available: available ? '1' : '0' })
+          body: new URLSearchParams({ csrf_token: document.querySelector('meta[name="csrf-token"]').content, article_id: articleId, available: available ? '1' : '0' })
         })
         .then(function(r) { return r.json(); })
         .then(function(data) {

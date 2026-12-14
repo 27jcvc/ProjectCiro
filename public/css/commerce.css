@@ -1,0 +1,46 @@
+.commerce-action {
+    display: inline-flex;
+    position: relative;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.commerce-action:focus-visible { outline: 2px solid #5c1d24; outline-offset: 4px; }
+.commerce-count {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: -4px;
+    right: -8px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    border-radius: 16px;
+    font: 500 10px/1 Inter, sans-serif;
+    background: #5c1d24;
+    color: white;
+}
+.commerce-icon {
+    display: inline-block;
+    vertical-align: middle;
+    flex: none;
+    width: max(16px, 1.15em);
+    height: max(16px, 1.15em);
+    background-color: currentColor;
+    mask: var(--commerce-image) center / contain no-repeat;
+}
+.commerce-heart { --commerce-image: url('../images/site/heart.svg'); }
+.commerce-cart { --commerce-image: url('../images/site/cart.svg'); }
+:is([data-wishlist-btn], [data-fav])[aria-pressed="true"] {
+    background-color: #5c1d24;
+    color: white;
+}
+@media (max-width: 480px) {
+    .commerce-action + .commerce-action { margin-left: 4px; }
+}

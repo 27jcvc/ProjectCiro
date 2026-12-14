@@ -32,7 +32,7 @@ function renderArticleCard(Article $article): string
                         aria-label="Afegir a preferits: {$titolAttr}"
                         aria-pressed="false"
                         onclick="toggleWishlist({$id}, this)">
-                        <i class="fa-regular fa-heart" aria-hidden="true"></i>
+                        <span class="commerce-icon commerce-heart" aria-hidden="true"></span>
                     </button>
                 </div>
                 <button type="button"
@@ -75,7 +75,7 @@ function renderArticleSection(array $articles): void
  * diseño de Figma. Los enlaces llevan data-page para que shop.js los
  * intercepte y cargue los artículos por AJAX.
  */
-function imprimirPaginacionCompleta(int $articles_per_pagina, int $currentPage, int $nPages, array $opt_per_pagina): void
+function imprimirPaginacionCompleta(int $articles_per_pagina, int $currentPage, int $nPages, array $opt_per_pagina, array $params): void
 {
     if ($articles_per_pagina < 1) {
         $articles_per_pagina = 6;
@@ -101,7 +101,7 @@ function imprimirPaginacionCompleta(int $articles_per_pagina, int $currentPage, 
     echo '<div class="relative">';
     echo '<form method="get" action="" class="m-0">';
 
-    foreach ($_GET as $clau => $valor) {
+    foreach ($params as $clau => $valor) {
         if (in_array($clau, ['p', 'qt_pagines']) || is_array($valor)) {
             continue;
         }
@@ -128,7 +128,7 @@ function imprimirPaginacionCompleta(int $articles_per_pagina, int $currentPage, 
 
     // Botón anterior.
     if ($currentPage > 1) {
-        $prevUrl = htmlspecialchars(urlPaginacio(['p' => $currentPage - 1]), ENT_QUOTES, 'UTF-8');
+        $prevUrl = htmlspecialchars(urlPaginacio($params, ['p' => $currentPage - 1]), ENT_QUOTES, 'UTF-8');
         echo '<a href="' . $prevUrl . '" data-page="' . ($currentPage - 1) . '" class="' . $linkPrevClass . '" rel="prev">';
         echo '<i class="fa-solid fa-arrow-left text-[10px]" aria-hidden="true"></i> Anterior';
         echo '</a>';
@@ -147,20 +147,20 @@ function imprimirPaginacionCompleta(int $articles_per_pagina, int $currentPage, 
         if ($i === $currentPage) {
             echo '<button type="button" aria-current="page" aria-label="Pàgina ' . $i . ', pàgina actual" class="w-8 h-8 bg-colorPrimary text-colorBtnText rounded-md flex items-center justify-center font-bold ring-2 ring-colorTitol ring-offset-2 ring-offset-colorFons cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">' . $i . '</button>';
         } else {
-            $pageUrl = htmlspecialchars(urlPaginacio(['p' => $i]), ENT_QUOTES, 'UTF-8');
+            $pageUrl = htmlspecialchars(urlPaginacio($params, ['p' => $i]), ENT_QUOTES, 'UTF-8');
             echo '<a href="' . $pageUrl . '" data-page="' . $i . '" class="' . $linkNumberClass . '" aria-label="Anar a la pàgina ' . $i . '">' . $i . '</a>';
         }
     }
 
     if ($final < $nPages) {
         echo '<span class="px-2 h-8 bg-colorPrimary text-colorBtnText rounded-md flex items-center justify-center font-medium" aria-hidden="true">...</span>';
-        $lastUrl = htmlspecialchars(urlPaginacio(['p' => $nPages]), ENT_QUOTES, 'UTF-8');
+        $lastUrl = htmlspecialchars(urlPaginacio($params, ['p' => $nPages]), ENT_QUOTES, 'UTF-8');
         echo '<a href="' . $lastUrl . '" data-page="' . $nPages . '" class="' . $linkNumberClass . '" aria-label="Anar a la pàgina ' . $nPages . '">' . $nPages . '</a>';
     }
 
     // Botón siguiente.
     if ($currentPage < $nPages) {
-        $nextUrl = htmlspecialchars(urlPaginacio(['p' => $currentPage + 1]), ENT_QUOTES, 'UTF-8');
+        $nextUrl = htmlspecialchars(urlPaginacio($params, ['p' => $currentPage + 1]), ENT_QUOTES, 'UTF-8');
         echo '<a href="' . $nextUrl . '" data-page="' . ($currentPage + 1) . '" class="' . $linkNextClass . '" rel="next">';
         echo 'Següent <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>';
         echo '</a>';
@@ -177,9 +177,9 @@ function imprimirPaginacionCompleta(int $articles_per_pagina, int $currentPage, 
 /**
  * Conserva los parámetros actuales de la URL y aplica los cambios indicados.
  */
-function urlPaginacio(array $canvis): string
+function urlPaginacio(array $params, array $canvis): string
 {
-    $params = $_GET;
+
 
     foreach ($params as $clau => $valor) {
         if ($valor === '' || is_array($valor)) {

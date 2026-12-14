@@ -7,6 +7,25 @@
 
 declare(strict_types=1);
 
+ini_set('display_errors', '0');
+error_reporting(E_ALL);
+require_once __DIR__ . '/app/Controllers/ErrorController.php';
+
+// Evitar que una excepción deje media plantilla delante de la página de error.
+$initialBufferLevel = ob_get_level();
+ob_start();
+set_exception_handler(static function (Throwable $e) use ($initialBufferLevel): void {
+    error_log((string) $e);
+    while (ob_get_level() > $initialBufferLevel && ob_end_clean()) {}
+    if (in_array($_GET['action'] ?? '', ['ajax', 'api'], true)) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => false, 'message' => 'Error intern del servidor']);
+        return;
+    }
+    renderSiteError(500);
+});
+
 // ============================================================
 // 1. CONFIGURACIÓN SEGURA DE SESIÓN (ANTES DE CUALQUIER OUTPUT)
 // ============================================================
@@ -14,7 +33,7 @@ if (session_status() === PHP_SESSION_NONE) {
     // Opciones de seguridad para la cookie de sesión
     $sessionOptions = [
         'cookie_lifetime' => 0,           // Sesión expira al cerrar navegador
-        // FIX: cookie_secure=true rompía la sesión en localhost (HTTP): el navegador no envía cookies Secure sin HTTPS, así que cada petición creaba una sesión nueva y el login no persistía. Ahora solo se marca Secure cuando la petición real es HTTPS.
+        // La cookie se marca como segura bajo HTTPS. En el entorno local también se admite HTTP.
         'cookie_secure' => (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off'),
         'cookie_httponly' => true,        // Inaccesible desde JavaScript (anti-XSS)
         'cookie_samesite' => 'Lax',       // Protección CSRF (Lax permite enlaces externos)
@@ -33,27 +52,7 @@ if (!isset($_SESSION['__regenerated'])) {
 }
 
 // ============================================================
-// 2. CONFIGURACIÓN DE ERRORES
-// ============================================================
-// En desarrollo: mostrar errores
-// En producción: ini_set('display_errors', '0'); ini_set('log_errors', '1');
-ini_set('display_errors', '1');
-error_reporting(E_ALL);
-
-// FIX: este bloque estaba duplicado más abajo (mismas dos líneas y el mismo set_exception_handler). Se eliminó la segunda copia para que el handler no se registre dos veces.
-// Configurar handler de excepciones no capturadas
-set_exception_handler(function (Throwable $e) {
-    error_log("Excepción no capturada: " . $e->getMessage() . " en " . $e->getFile() . ":" . $e->getLine());
-    // En producción mostrar página genérica, no detalles
-    if (ini_get('display_errors')) {
-        echo "<h1>Error del servidor</h1><p>" . htmlspecialchars($e->getMessage()) . "</p>";
-    } else {
-        echo "<h1>Error interno del servidor</h1><p>Por favor, inténtelo más tarde.</p>";
-    }
-});
-
-// ============================================================
-// 3. AUTOLOADER PSR-4
+// 2. CARGA AUTOMÁTICA DE CLASES
 // ============================================================
 spl_autoload_register(function ($class) {
     $prefix = 'App\\';
@@ -99,6 +98,7 @@ if (empty($_SESSION['user_id']) && isset($_COOKIE['remember_me'])) {
             if ($user) {
                 session_regenerate_id(true);
                 
+                unset($_SESSION['loginTries']);
                 $_SESSION['user_id'] = $user['id'];
                 $_SESSION['user_nom'] = $user['nom'];
                 $_SESSION['user_email'] = $user['email'];

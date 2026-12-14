@@ -1,59 +1,3 @@
-<?php
-/**
- * ClientCart.php - Cistella del client (versió completada)
- * 
- * @package ProjectCiro\View\Client
- */
-
-require_once __DIR__ . '/../../model/ArticleClass.php';
-
-$cart = $_SESSION['cart'] ?? [];
-$cartItems = [];
-$subtotal = 0.0;
-// FIX: esta vista usaba $userName sin recibirlo (el controlador no lo definía), generando "Undefined variable" y mostrando "Hola, ".
-$userName = $userName ?? ($_SESSION['user_nom'] ?? 'Usuari');
-
-if (!empty($cart)) {
-    $ids = array_keys($cart);
-    $placeholders = implode(',', array_fill(0, count($ids), '?'));
-    $pdo = Database::getConnection();
-    if ($pdo) {
-        $stmt = $pdo->prepare("SELECT id, titol, preu, imatge FROM articles WHERE id IN ($placeholders)");
-        $stmt->execute($ids);
-        // FIX: PDO::FETCH_KEY_PAIR requiere exactamente 2 columnas; con 4 lanzaba PDOException. Se indexa por id a mano.
-        $articles = [];
-        foreach ($stmt->fetchAll() as $row) {
-            $articles[$row['id']] = $row;
-        }
-
-        foreach ($cart as $id => $item) {
-            if (!isset($articles[$id])) {
-                continue;
-            }
-            // FIX: el carrito puede guardar un entero (versiones antiguas) o ['quantity'=>n] (AjaxController); multiplicar el array por el precio daba TypeError.
-            $qty = is_array($item) ? (int) ($item['quantity'] ?? 0) : (int) $item;
-            if ($qty <= 0) {
-                continue;
-            }
-            $article = $articles[$id];
-            $price = (float) $article['preu'];
-            $lineTotal = $price * $qty;
-            $subtotal += $lineTotal;
-            $cartItems[] = [
-                'id' => $id,
-                'titol' => $article['titol'],
-                'preu' => $price,
-                'imatge' => $article['imatge'] ?? '',
-                'quantitat' => $qty,
-                'subtotal' => $lineTotal
-            ];
-        }
-    }
-}
-
-$shipping = $subtotal > 0 ? 0.0 : 0.0; // Gratuït
-$total = $subtotal + $shipping;
-?>
 
 <!-- WELCOME SECTION -->
 <section
@@ -84,12 +28,12 @@ $total = $subtotal + $shipping;
         aria-label="Articles del carret">
         <?php if (empty($cartItems)): ?>
             <div class="text-center py-12">
-                <i class="fa-regular fa-cart-shopping text-4xl text-muted mb-4"></i>
+                <span class="commerce-icon commerce-cart text-4xl text-muted mb-4" aria-hidden="true"></span>
                 <h3 class="text-lg font-medium text-colorTitol mb-2">El teu carret està buit</h3>
                 <p class="text-muted mb-6">Afegeix productes per continuar</p>
                 <a href="index.php?action=shop"
                     class="inline-flex items-center gap-2 rounded-[10px] bg-colorPrimary px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-colorPrimary-hover">
-                    <i class="fa-solid fa-cart-shopping text-sm"></i> Anar a la botiga
+                    <span class="commerce-icon commerce-cart text-sm" aria-hidden="true"></span> Anar a la botiga
                 </a>
             </div>
         <?php else: ?>
@@ -169,7 +113,7 @@ $total = $subtotal + $shipping;
         <button type="button"
             class="inline-flex items-center justify-center gap-2 rounded-[10px] bg-colorPrimary px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-colorPrimary-hover mt-4 w-full"
             data-action="checkout">
-            <i class="fa-solid fa-cart-shopping text-sm"></i> Finalitzar compra
+            <span class="commerce-icon commerce-cart text-sm" aria-hidden="true"></span> Finalitzar compra
         </button>
         <a href="index.php?action=shop"
             class="mt-3 flex h-[52px] w-full items-center justify-center rounded-xl border border-field-line bg-white text-sm font-medium hover:bg-panel">Continuar

@@ -12,13 +12,7 @@ if (!isset($adminContent)) {
   return;
 }
 
-// Verificar que l'usuari és admin
-if (empty($_SESSION['user_id']) || ($_SESSION['user_rol'] ?? '') !== 'admin') {
-  header('Location: index.php?action=login');
-  exit;
-}
-
-$currentPage = $_GET['admin_page'] ?? 'dashboard';
+$currentPage = $currentPage ?? 'dashboard';
 $userName = htmlspecialchars($_SESSION['user_nom'] ?? 'Admin');
 
 // Capçalera de la pàgina. Cada vista pot definir el títol, el subtítol i les accions
@@ -41,6 +35,7 @@ $navItem = static function (string $page, string $label) use ($currentPage): str
 
 <head>
   <meta charset="UTF-8">
+  <meta name="csrf-token" content="<?= htmlspecialchars($csrfToken ?? '') ?>">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin - <?= ucfirst($currentPage) ?> | Ciro</title>
   <!-- FIX: al servirse todo a través de index.php, "../../public" apuntaba fuera del proyecto (404). La ruta correcta es relativa a la raíz. -->
@@ -50,6 +45,7 @@ $navItem = static function (string $page, string $label) use ($currentPage): str
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap"
     rel="stylesheet">
+    <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
 </head>
 
 <body class="min-h-screen bg-colorFons font-inter text-ink antialiased">
@@ -93,8 +89,7 @@ $navItem = static function (string $page, string $label) use ($currentPage): str
         </label>
         <div class="flex shrink-0 items-center gap-5">
           <div class="flex items-center gap-3">
-            <span class="size-9 shrink-0 rounded-full bg-colorPrimary" aria-hidden="true"></span>
-            <span class="hidden text-sm font-medium text-ink sm:inline"><?= $userName ?></span>
+            <?php require __DIR__ . '/../shared/AccountMenu.php'; ?>
           </div>
         </div>
       </header>
@@ -117,7 +112,7 @@ $navItem = static function (string $page, string $label) use ($currentPage): str
   </div>
 
   <!-- FIX: misma ruta incorrecta que el CSS (../../public/js). -->
-  <script src="./public/js/pages.js"></script>
+  <script src="./public/js/pages.js?v=<?= filemtime(__DIR__ . '/../../public/js/pages.js') ?>"></script>
 </body>
 
 </html>

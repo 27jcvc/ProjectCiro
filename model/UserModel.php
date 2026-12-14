@@ -172,7 +172,7 @@ function getUserById(int $userId): array|false
         return false;
     }
 
-    // FIX: la consulta no traía created_at y la vista de ajustes del cliente lo usa para "Membre des de", generando "Undefined array key" y fecha 1970. Se añade la columna (no sensible).
+    // El perfil usa created_at para mostrar la fecha de alta y no necesita el hash de la contraseña.
     $stmt = $connexio->prepare(
         'SELECT id, nom, email, rol, created_at FROM usuaris WHERE id = :id'
     );
@@ -343,7 +343,7 @@ function createPasswordResetToken(string $email): string|false
     $tokenHash = hash('sha256', $token);
     $expires = time() + 3600; // 1 hora
 
-    // FIX: usuaris no tiene las columnas reset_token/reset_token_expiry, por lo que el UPDATE lanzaba PDOException ("Unknown column"). El token se guarda en la tabla password_resets.
+    // Al solicitar otro enlace se invalidan los anteriores de esta cuenta.
     $stmt = $connexio->prepare('DELETE FROM password_resets WHERE user_id = :id');
     $stmt->bindParam(':id', $user['id'], PDO::PARAM_INT);
     $stmt->execute();
@@ -378,8 +378,7 @@ function verifyPasswordResetToken(string $token): array|false
     $tokenHash = hash('sha256', $token);
     $now = time();
 
-    // FIX: se consultaban columnas inexistentes en usuaris; ahora el token se valida contra password_resets.
-    // FIX: tampoco se devolvía "rol", así que al restablecer la contraseña un admin quedaba como usuario normal en la sesión.
+    // El enlace debe seguir vigente. El rol se recupera junto con el usuario para iniciar la sesión correcta.
     $stmt = $connexio->prepare(
         'SELECT u.id, u.nom, u.email, u.rol
          FROM usuaris u
@@ -406,25 +405,6 @@ function verifyPasswordResetToken(string $token): array|false
  */
 function resetUserPassword(int $userId, string $newPassword): bool
 {
-    $connexio = Database::getConnection();
-
-    if ($connexio === null) {
-        return false;
-    }
-
-    $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
-
-    // FIX: el UPDATE tocaba columnas inexistentes; ahora solo se actualiza la contraseña y se borra el token de password_resets.
-    $stmt = $connexio->prepare('UPDATE usuaris SET password = :password WHERE id = :id');
-    $stmt->bindParam(':password', $passwordHash, PDO::PARAM_STR);
-    $stmt->bindParam(':id', $userId, PDO::PARAM_INT);
-    $result = $stmt->execute();
-
-    $stmt = $connexio->prepare('DELETE FROM password_resets WHERE user_id = :id');
-    $stmt->bindParam(':id', $userId, PDO::PARAM_INT);
-    $stmt->execute();
-
-    Database::close($connexio);
-
-    return $result;
+    require_once __DIR__ . '/AccountModel.php';
+    return updateClientPassword(password_hash($newPassword, PASSWORD_DEFAULT), $userId);
 }

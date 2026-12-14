@@ -1,44 +1,41 @@
 <?php
 /**
  * MainController.php - Front Controller (Controlador frontal)
- * 
+ *
  * Enruta las peticiones a los controladores específicos según la acción.
- * 
+ *
  * @package ProjectCiro\Controllers
  */
+
+require_once __DIR__ . '/ErrorController.php';
 
 // Cargar modelos base
 require_once __DIR__ . '/../../config/Database.php';
 require_once __DIR__ . '/../../model/UserModel.php';
 require_once __DIR__ . '/../../model/ArticleClass.php';
-require_once __DIR__ . '/../../view/shop/ArticlesPage.php';
 
 // Obtener acción de la URL
 $action = $_GET['action'] ?? 'home';
 
-// FIX: los enlaces de admin usan "?action=admin&admin_page=products&action=create"; al repetirse el parámetro, PHP conserva el último valor y el router recibía "create" (página en blanco/home). Se detecta ese caso y se conserva la sub-acción en 'admin_action' para que el controlador de admin la procese.
+// Los enlaces antiguos de administración repetían «action». Recuperamos la operación en admin_action para conservar esos enlaces.
 $adminSubActions = ['create', 'store', 'edit', 'update', 'delete', 'view'];
 if (in_array($action, $adminSubActions, true) && isset($_GET['admin_page'])) {
     $_GET['admin_action'] = $action;
     $action = 'admin';
 }
 
-// Rutas públicas (no requieren login)
-$publicActions = ['home', 'shop', 'register', 'login', 'logout', 'ajax', 'api', 'forgot-password', 'client', 'home_publicacions', 'home_productes', 'tienda_favoritos_login', 'contacto'];
+// Acciones reconocidas fuera del panel de administración. Cliente, API y AJAX comprueban los permisos en sus propios controladores.
+$publicActions = ['home', 'inicio', 'inici', 'shop', 'register', 'login', 'logout', 'ajax', 'api', 'forgot-password', 'client', 'home_publicacions', 'home_productes', 'tienda_favoritos_login', 'contact', 'contacte', 'contacto'];
 
-// Proteger rutas privadas
-if (!in_array($action, $publicActions, true)) {
-    if (empty($_SESSION['user_id'])) {
-        $_SESSION['redirect_after_login'] = $_SERVER['REQUEST_URI'] ?? '/';
-        header('Location: index.php?action=login');
-        exit;
-    }
+if (!in_array($action, $publicActions, true) && $action !== 'admin') {
+    renderSiteError(404);
 }
 
 // Rutas que requieren rol admin
 $adminActions = ['admin'];
 if (in_array($action, $adminActions, true)) {
-    if (empty($_SESSION['user_id']) || ($_SESSION['user_rol'] ?? '') !== 'admin') {
+    if (!empty($_SESSION['user_id']) && ($_SESSION['user_rol'] ?? '') !== 'admin') renderSiteError(403);
+    if (empty($_SESSION['user_id'])) {
         header('Location: index.php?action=login');
         exit;
     }
@@ -70,17 +67,17 @@ switch ($action) {
         break;
 
     case 'ajax':
-        // FIX: la ruta apuntaba a app/Api/AjaxController.php; el archivo real está en app/Controllers/Api/, así que cualquier petición AJAX moría con "Failed opening required".
+        // Las peticiones de la interfaz usan ajax_action y esperan JSON.
         require_once __DIR__ . '/Api/AjaxController.php';
         break;
 
     case 'api':
-        // FIX: misma ruta incorrecta que 'ajax' (app/Api en vez de app/Controllers/Api).
+        // La API REST determina la operación a partir de la URL y el método HTTP.
         require_once __DIR__ . '/Api/ApiController.php';
         break;
 
     case 'admin':
-        // FIX: solo se cargaba DashboardController; al abrir products/clients/orders PHP lanzaba "Class not found" porque ProductsController, ClientsController y OrdersController nunca se incluían.
+        // admin_page selecciona el módulo del panel. Cada módulo decide qué hacer con la petición.
         require_once __DIR__ . '/Admin/DashboardController.php';
         require_once __DIR__ . '/Admin/ProductsController.php';
         require_once __DIR__ . '/Admin/ClientsController.php';
@@ -104,32 +101,30 @@ switch ($action) {
                 $ctrl->index();
                 break;
             default:
-                $ctrl = new DashboardController();
-                $ctrl->index();
+                renderSiteError(404);
         }
         break;
 
-    case 'home_publicacions':
-        require_once __DIR__ . '/../../view/public/home_publicacions.php';
-        break;
-
     case 'home_productes':
-        require_once __DIR__ . '/../../view/public/home_productes.php';
-        break;
-
     case 'tienda_favoritos_login':
-        require_once __DIR__ . '/../../view/public/tienda_favoritos_login.php';
+        require_once __DIR__ . '/Shop/ShopController.php';
         break;
 
+    case 'contact':
+    case 'contacte':
     case 'contacto':
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            // No hay servicio de entrega de solicitudes configurado.
+            renderSiteError(503);
+        }
         require_once __DIR__ . '/../../view/public/contacto.php';
         break;
 
-    // Client pages (require login) - handled by ClientController via 'client' action
-    // Admin pages (require admin) - handled by Admin controllers via 'admin' action
-
+    // Los enlaces antiguos y los nombres en ambos idiomas llevan a la misma portada.
+    case 'inicio':
+    case 'inici':
+    case 'home_publicacions':
     case 'home':
-    default:
         require_once __DIR__ . '/../../view/main/index.php';
         break;
 }

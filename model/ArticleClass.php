@@ -71,6 +71,7 @@ class Article
 }
 
 // Inserta un artículo nuevo mediante una consulta preparada con bindParam.
+// El alta devuelve el ID generado para poder recuperar la ficha. Si se omiten stock y disponibilidad, la joya se publica con cero unidades.
 function addArticle(string $titol, string $cos, float $preu = 0.0, string $imatge = '', int $stock = 0, bool $disponible = true): int|false
 {
     $connexio = Database::getConnection();

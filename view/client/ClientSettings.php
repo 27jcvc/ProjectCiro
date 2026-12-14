@@ -1,95 +1,4 @@
 <?php
-/**
- * ClientSettings.php - Configuració del compte
- * 
- * @package ProjectCiro\View\Client
- */
-
-require_once __DIR__ . '/../../model/UserModel.php';
-
-$userId = (int) $_SESSION['user_id'];
-$action = $_GET['settings_action'] ?? 'profile';
-
-$pdo = Database::getConnection();
-$user = getUserById($userId);
-
-// Processar formularis
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if ($action === 'profile') {
-        $nom = trim($_POST['nom'] ?? '');
-        $email = trim($_POST['email'] ?? '');
-
-        if ($nom && $email && filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            // Verificar si l'email ja existeix (excloent l'usuari actual)
-            $stmt = $pdo->prepare("SELECT id FROM usuaris WHERE email = :email AND id != :id");
-            $stmt->bindValue(':email', $email, PDO::PARAM_STR);
-            $stmt->bindValue(':id', $userId, PDO::PARAM_INT);
-            $stmt->execute();
-
-            if (!$stmt->fetch()) {
-                $stmt = $pdo->prepare("UPDATE usuaris SET nom = :nom, email = :email WHERE id = :id");
-                $stmt->bindValue(':nom', $nom, PDO::PARAM_STR);
-                $stmt->bindValue(':email', $email, PDO::PARAM_STR);
-                $stmt->bindValue(':id', $userId, PDO::PARAM_INT);
-                $stmt->execute();
-
-                $_SESSION['user_nom'] = $nom;
-                $_SESSION['user_email'] = $email;
-                $success = 'Perfil actualitzat correctament';
-            } else {
-                $errors[] = 'Aquest email ja està registrat';
-            }
-        }
-    } elseif ($action === 'password') {
-        $currentPassword = $_POST['current_password'] ?? '';
-        $newPassword = $_POST['new_password'] ?? '';
-        $confirmPassword = $_POST['confirm_password'] ?? '';
-
-        // FIX: getUserById() no devuelve el hash de la contraseña, así que $user['password'] no existía y cambiar la contraseña siempre fallaba. Se consulta el hash aparte.
-        $stmtPwd = $pdo->prepare('SELECT password FROM usuaris WHERE id = :id');
-        $stmtPwd->bindValue(':id', $userId, PDO::PARAM_INT);
-        $stmtPwd->execute();
-        $currentHash = $stmtPwd->fetchColumn();
-
-        if ($currentHash && password_verify($currentPassword, $currentHash)) {
-            if (strlen($newPassword) >= 8) {
-                if ($newPassword === $confirmPassword) {
-                    $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
-                    $stmt = $pdo->prepare("UPDATE usuaris SET password = :pass WHERE id = :id");
-                    $stmt->bindValue(':pass', $newHash, PDO::PARAM_STR);
-                    $stmt->bindValue(':id', $userId, PDO::PARAM_INT);
-                    $stmt->execute();
-                    $success = 'Contrasenya actualitzada correctament';
-                } else {
-                    $errors[] = 'Les noves contrasenyes no coincideixen';
-                }
-            } else {
-                // FIX: el missatge deia "La contrasenya actual és incorrecta" quan el problema era que la nova tenia menys de 8 caràcters; no indicava el requisit real.
-                $errors[] = 'La nova contrasenya ha de tenir almenys 8 caràcters';
-            }
-        } else {
-            // FIX: si la contrasenya actual era incorrecta no s'afegia cap error (el següent elseif comprovava delete_account), així que el formulari no donava cap feedback. Ara s'informa.
-            $errors[] = 'La contrasenya actual és incorrecta';
-        }
-    } elseif ($action === 'delete_account') {
-        // FIX: aquesta branca estava niuada dins del canvi de contrasenya, per la qual cosa no s'executava mai i el compte no es podia eliminar. Ara és germana de profile/password.
-        $confirm = $_POST['confirm_delete'] ?? '';
-        if ($confirm === 'ELIMINAR') {
-            // Eliminar usuari (cascade eliminarà tokens, adreces, etc.)
-            $stmt = $pdo->prepare("DELETE FROM usuaris WHERE id = :id");
-            $stmt->bindValue(':id', $userId, PDO::PARAM_INT);
-            $stmt->execute();
-
-            // Tancar sessió
-            session_destroy();
-            header('Location: index.php?action=home');
-            exit;
-        } else {
-            $errors[] = 'Has d\'escriure "ELIMINAR" per confirmar';
-        }
-    }
-}
-
 $tabs = [
     'profile' => 'Perfil',
     'password' => 'Contrasenya',
@@ -141,7 +50,7 @@ $currentTab = $tabs[$action] ?? 'profile';
 
         <form method="post" class="space-y-6">
             <input type="hidden" name="csrf_token"
-                value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? bin2hex(random_bytes(32))) ?>">
+                value="<?= htmlspecialchars($csrfToken) ?>">
 
             <div class="rounded-xl border border-card-line bg-white shadow-card p-6">
                 <div class="space-y-4">
@@ -167,7 +76,7 @@ $currentTab = $tabs[$action] ?? 'profile';
 
                     <div>
                         <label class="block text-sm font-medium mb-1">Membre des de</label>
-                        <input type="text" value="<?= date('d M Y', strtotime($user['created_at'])) ?>" disabled
+                        <input type="text" value="<?= !empty($user['created_at']) ? date('d M Y', strtotime($user['created_at'])) : '—' ?>" disabled
                             class="w-full rounded-lg border border-field-line bg-gray-100 px-4 py-2.5 text-sm text-muted">
                     </div>
                 </div>
@@ -188,7 +97,7 @@ $currentTab = $tabs[$action] ?? 'profile';
 
         <form method="post" class="space-y-6">
             <input type="hidden" name="csrf_token"
-                value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? bin2hex(random_bytes(32))) ?>">
+                value="<?= htmlspecialchars($csrfToken) ?>">
 
             <div class="rounded-xl border border-card-line bg-white shadow-card p-6">
                 <div class="space-y-4">
@@ -249,7 +158,7 @@ $currentTab = $tabs[$action] ?? 'profile';
 
             <form method="post" class="space-y-4">
                 <input type="hidden" name="csrf_token"
-                    value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? bin2hex(random_bytes(32))) ?>">
+                    value="<?= htmlspecialchars($csrfToken) ?>">
 
                 <div>
                     <label for="confirm_delete" class="block text-sm font-medium mb-1">Escriu "ELIMINAR" per confirmar

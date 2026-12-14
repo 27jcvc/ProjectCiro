@@ -60,6 +60,7 @@
             display: none;
         }
     </style>
+    <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
 </head>
 
 <body class="min-h-screen flex flex-col justify-between bg-colorFons text-colorTitol">
@@ -78,6 +79,7 @@
         <nav aria-label="Navegació principal" class="flex items-center gap-4 md:gap-6 text-xs md:text-sm font-medium">
             <a href="index.php?action=contacto" class="text-colorTitol hover:text-colorPrimary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Contacte</a>
             <a href="index.php?action=home" class="text-colorTitol hover:text-colorPrimary underline underline-offset-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Tornar al inici</a>
+        <?php if (!empty($_SESSION['user_id'])) require __DIR__ . '/../shared/AccountMenu.php'; ?>
         </nav>
     </header>
 

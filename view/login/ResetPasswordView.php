@@ -15,6 +15,7 @@
         href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
         rel="stylesheet">
 
+    <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
 </head>
 
 <body class="min-h-screen flex flex-col justify-between bg-fons">
@@ -27,6 +28,7 @@
             class="text-colorTitol hover:text-colorPrimary-hover font-medium text-base underline underline-offset-4 transition-colors">
             Tornar al inici
         </a>
+        <?php if (!empty($_SESSION['user_id'])) require __DIR__ . '/../shared/AccountMenu.php'; ?>
     </header>
 
     <!-- MAIN CONTENT / RESET PASSWORD SECTION -->
