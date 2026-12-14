@@ -4,14 +4,7 @@
 -- Base de datos: pt04_julio_vazquez
 -- ============================================================================
 
--- Crea la base de datos solo si todavía no existe.
-CREATE DATABASE IF NOT EXISTS `pt04_julio_vazquez`
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
-
--- Selecciona la base de datos.
-USE `pt04_julio_vazquez`;
-
+-- La base de datos la proporciona el servidor (MYSQLDATABASE); la conexión PDO ya la selecciona.
 -- Asegura la codificación correcta de acentos, símbolos y del signo del euro.
 SET NAMES utf8mb4;
 
