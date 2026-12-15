@@ -1,7 +1,10 @@
 <?php
+// Tabla de clientes del administrador. Esta plantilla presenta los datos preparados por ClientsController y el layout aporta la navegación.
 $currentPage = 'clients';
 $adminPageTitle = 'Clientes';
 $adminPageSubtitle = 'Total · ' . $total;
+// Guardamos temporalmente el HTML de esta sección. AdminLayout decidirá en qué parte de la
+// página mostrarlo.
 ob_start();
 ?>
 <section class="rounded-xl border border-card-line bg-white shadow-card p-6">
@@ -34,6 +37,11 @@ ob_start();
     </div>
 </section>
 <?php
+// Dibuja los enlaces de página con los filtros y el total calculados para este listado.
 require __DIR__ . '/AdminPagination.php';
+// Recuperamos el HTML y cerramos el búfer. AdminLayout inserta esa cadena en su zona de
+// contenido.
 $adminContent = ob_get_clean();
+// Coloca el contenido de esta sección en el marco común con el menú y la cabecera de
+// administración.
 require __DIR__ . '/AdminLayout.php';

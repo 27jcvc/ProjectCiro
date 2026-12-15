@@ -1,7 +1,13 @@
 <?php
+// Consultas del resumen administrativo. getStats devuelve cifras generales y getRecentUsers aporta las cuentas recientes que se muestran en el panel.
 
 final class AdminDashboardModel
 {
+    /**
+     * Reúne los indicadores del panel de administración.
+     *
+     * @return array Estadísticas del panel.
+     */
     public function getStats(): array {
         $pdo = Database::getConnection();
         if (!$pdo) return [
@@ -34,6 +40,12 @@ final class AdminDashboardModel
         }
     }
 
+    /**
+     * Consulta las últimas altas.
+     *
+     * @param int $limit Máximo de registros, por ejemplo 6.
+     * @return array Usuarios recientes hasta el límite solicitado.
+     */
     public function getRecentUsers(int $limit = 5): array {
         $pdo = Database::getConnection();
         if (!$pdo) return [];

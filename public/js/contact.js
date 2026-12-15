@@ -1,3 +1,4 @@
+// setMode cambia la opción activa del formulario y selectFromLink la selecciona desde un enlace de contacto.
 // Alterna entre una consulta general y una joya personalizada. El envío pertenece al controlador público.
 (function () {
     var tabs = { dubte: document.getElementById('tab-dubte'), custom: document.getElementById('tab-custom') };

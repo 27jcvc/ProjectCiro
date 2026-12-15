@@ -1,6 +1,9 @@
+<?php /* Menú de cuenta compartido. account.js coloca el panel con respecto al botón que lo abre. */ ?>
 <?php
 $accountName = trim((string) ($viewer['name'] ?? '')) ?: 'Usuari';
 $accountEmail = (string) ($viewer['email'] ?? '');
+// App\Helpers\Format identifica la clase que prepara el avatar. ::initials llama a su método
+// estático sin crear un objeto. Por ejemplo, Ana Ruiz da AR.
 $initials = \App\Helpers\Format::initials($accountName);
 ?>
 <button type="button" class="account-trigger" popovertarget="account-panel"

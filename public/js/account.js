@@ -1,3 +1,4 @@
+// Posiciona el menú de la cuenta. El botón sirve de referencia para colocar las opciones al abrirlo.
 (() => {
     const panel = document.getElementById('account-panel');
     const trigger = document.querySelector('[popovertarget="account-panel"]');

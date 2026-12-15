@@ -1,4 +1,6 @@
 <?php
+// Mapa de navegación. Los alias conservan enlaces antiguos y las acciones indican qué controlador atiende cada página.
+// Por ejemplo, home_productes lleva al catálogo actual mediante la acción shop.
 // Los alias conservan enlaces antiguos. Las rutas se resuelven desde app/Controllers.
 return [
     'aliases' => [

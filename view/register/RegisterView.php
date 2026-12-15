@@ -1,7 +1,10 @@
+<?php /* Formulario de alta. Las comprobaciones del navegador ayudan a corregir errores y el servidor valida la solicitud. */ ?>
 <!DOCTYPE html>
 <html lang="ca" class="h-full">
 
 <head>
+<?php /* Incluye el enlace al icono de la pestaña. Cambiarlo en Favicon.php actualiza todas las páginas. */ ?>
+    <?php require __DIR__ . '/../shared/Favicon.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registrar-me - Ciro</title>
@@ -14,10 +17,13 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap"
         rel="stylesheet">
+<?php /* filemtime lee la última modificación del archivo en el servidor. Al cambiar el valor de ?v=,
+   el navegador solicita la versión nueva. */ ?>
     <script src="./public/js/forms.js?v=<?= filemtime(__DIR__ . '/../../public/js/forms.js') ?>" defer></script>
 
     <!-- Estils dels missatges de validació (no depenen de recompilar Tailwind) -->
     <link rel="stylesheet" href="./public/css/auth.css?v=<?= filemtime(__DIR__ . '/../../public/css/auth.css') ?>">
+<?php /* Carga los estilos y el script del menú de cuenta que se mostrará en la cabecera. */ ?>
     <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
 </head>
 
@@ -37,6 +43,7 @@
         <nav aria-label="Navegació principal" class="flex items-center gap-4 md:gap-6 text-xs md:text-sm font-medium">
             <a href="index.php?action=contacto" class="text-colorTitol hover:text-colorPrimary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Contacte</a>
             <a href="index.php?action=home" class="text-colorTitol hover:text-colorPrimary underline underline-offset-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Tornar al inici</a>
+<?php /* Inserta el menú de la cuenta en la cabecera que está usando el visitante. */ ?>
         <?php if (!empty($viewer['id'])) require __DIR__ . '/../shared/AccountMenu.php'; ?>
         </nav>
     </header>

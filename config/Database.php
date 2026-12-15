@@ -57,14 +57,13 @@ class Database
 {
     /**
      * Obtiene una conexión PDO configurada de forma segura
-     * 
      * Configura atributos críticos de seguridad:
      * - ATTR_ERRMODE => EXCEPTION: lanza excepciones en errores
      * - ATTR_EMULATE_PREPARES => false: usa prepared statements nativos
      * - ATTR_DEFAULT_FETCH_MODE => FETCH_ASSOC: arrays asociativos por defecto
-     * 
-     * @return PDO|null Conexión PDO o null si falla la conexión
      * @throws PDOException Si hay error de conexión (modo ERRMODE_EXCEPTION)
+     *
+     * @return PDO|null Conexión PDO o null.
      */
     public static function getConnection(): ?PDO
     {
@@ -93,11 +92,10 @@ class Database
 
     /**
      * Cierra la conexión PDO
-     * 
      * Asignar null a la variable PDO cierra la conexión y libera recursos.
-     * 
-     * @param PDO|null $connexio Conexión a cerrar
-     * @return bool True si se cerró, false si era null
+     *
+     * @param PDO|null $connexio Conexión que se libera por referencia.
+     * @return bool Resultado del cierre.
      */
     public static function close(?PDO &$connexio): bool
     {
@@ -111,12 +109,11 @@ class Database
 
     /**
      * Inicializa la base de datos completa: esquema + datos semilla
-     * 
      * Ejecuta en orden:
      * 1. db_schema.sql - Estructura de la BD (tablas, índices, FKs)
      * 2. db_seed.sql - Datos iniciales / de ejemplo
-     * 
-     * @return void
+     *
+     * @return void No devuelve ningún valor.
      */
     public static function inicialize(): void
     {
@@ -160,11 +157,24 @@ class Database
     }
 
     // CREATE TABLE IF NOT EXISTS no actualiza la tabla de una instalación anterior.
+    /**
+     * Completa tablas de instalaciones anteriores sin volver a crear sus filas.
+     * Los nombres y tipos proceden del esquema que define la aplicación.
+     *
+     * @param PDO $cn Conexión a la base de datos.
+     * @param string $name Nombre completo, por ejemplo Ana Puig.
+     * @param array $columns Definiciones de columnas, por ejemplo nombre y tipo SQL.
+     * @return void No devuelve ningún valor.
+     */
     private static function ensureFields(PDO $cn, string $name, array $columns): void
     {
         $table = '`' . str_replace('`', '``', DBNAME) . '`.`' . $name . '`';
+        // SHOW COLUMNS devuelve varios datos por campo. Solo necesitamos la primera
+        // columna del resultado, que contiene los nombres de los campos existentes.
         $existing = $cn->query("SHOW COLUMNS FROM $table")->fetchAll(PDO::FETCH_COLUMN);
         $changes = [];
+        // array_flip convierte los nombres en claves. Así array_diff_key devuelve
+        // únicamente las definiciones que todavía faltan en esta instalación.
         foreach (array_diff_key($columns, array_flip($existing)) as $name => $type) {
             $changes[] = "ADD COLUMN `$name` $type";
         }
@@ -173,6 +183,8 @@ class Database
                 $cn->exec("ALTER TABLE $table " . implode(', ', $changes));
             } catch (PDOException $e) {
                 // Otra petición puede haber completado la misma migración.
+                // MySQL usa 1060 para una columna duplicada. En ese caso volvemos a leer
+                // la tabla y solo continuamos si ya existen todos los campos previstos.
                 if (($e->errorInfo[1] ?? 0) !== 1060) throw $e;
                 $now = $cn->query("SHOW COLUMNS FROM $table")->fetchAll(PDO::FETCH_COLUMN);
                 if (array_diff(array_keys($columns), $now)) throw $e;
@@ -183,8 +195,8 @@ class Database
     /**
      * Ejecuta solo el esquema de la base de datos (db_schema.sql)
      * Crea tablas, índices, foreign keys, etc.
-     * 
-     * @return void
+     *
+     * @return void No devuelve ningún valor.
      */
     public static function runSchema(): void
     {
@@ -194,8 +206,8 @@ class Database
     /**
      * Ejecuta solo los datos semilla (db_seed.sql)
      * Inserta datos iniciales / de ejemplo
-     * 
-     * @return void
+     *
+     * @return void No devuelve ningún valor.
      */
     public static function runSeed(): void
     {
@@ -204,9 +216,9 @@ class Database
 
     /**
      * Ejecuta un archivo SQL
-     * 
-     * @param string $filename Nombre del archivo en config/
-     * @return void
+     *
+     * @param string $filename Nombre del archivo SQL.
+     * @return void No devuelve ningún valor.
      */
     private static function executeSqlFile(string $filename): void
     {

@@ -1,6 +1,8 @@
 <?php
+// Gestiona los datos y la seguridad de la cuenta. Las preferencias de compra se procesan por separado en PreferencesController.
 // Separa las operaciones de perfil, cambio de contraseña y baja. La cuenta procede de la sesión.
 
+// Carga las consultas para el perfil y los datos de la cuenta. require_once evita repetir la carga.
 require_once __DIR__ . '/../../../model/AccountModel.php';
 $userId = (int) $_SESSION['user_id'];
 $action = $_GET['settings_action'] ?? 'profile';

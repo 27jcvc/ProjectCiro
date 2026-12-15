@@ -1,4 +1,5 @@
 <?php
+// Atiende las páginas públicas de inicio y contacto. Ambas comparten la navegación de la tienda.
 use App\Helpers\View;
 
 if ($action === 'contact') {

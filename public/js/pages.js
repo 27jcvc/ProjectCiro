@@ -7,6 +7,12 @@
 (function () {
   'use strict';
 
+  // Direcciones y tarjetas comparten la confirmación, también al enviar con el teclado.
+  document.addEventListener('submit', function (event) {
+    const message = event.target.dataset.confirm;
+    if (message && !window.confirm(message)) event.preventDefault();
+  });
+
   function syncSwitchLabel(input) {
     var label = input.closest('.jd-detail') || input.closest('label');
     var target = label ? label.querySelector('[data-switch-label]') : null;
@@ -30,6 +36,8 @@
       // Enviar AJAX si está en admin y tiene data-id y data-field
       if (input.dataset.id && input.dataset.field && new URLSearchParams(window.location.search).get('action') === 'admin') {
         var articleId = input.dataset.id;
+        // Bloqueamos el interruptor mientras responde el servidor. Si falla, restauramos
+        // tanto la casilla como su texto para que la pantalla refleje el estado anterior.
         input.disabled = true;
         var available = input.checked;
         
@@ -66,27 +74,4 @@
   } else {
     initSwitches(document);
   }
-})();
-
-(function () {
-  const dialog = document.getElementById('jd-delete');
-  if (dialog && dialog.showModal) {
-    dialog.close();
-    dialog.showModal();
-    dialog.addEventListener('cancel', event => {
-      event.preventDefault();
-      location.replace(dialog.querySelector('a').href);
-    });
-  }
-
-  const photo = document.getElementById('jd-photo');
-  if (!photo) return;
-  photo.addEventListener('error', () => photo.hidden = true);
-  photo.addEventListener('load', () => photo.hidden = false);
-  if (photo.complete && !photo.naturalWidth) photo.hidden = true;
-  const buttons = document.querySelectorAll('.jd-thumbs button');
-  buttons.forEach(button => button.addEventListener('click', () => {
-    photo.src = button.querySelector('img').src;
-    buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-  }));
 })();

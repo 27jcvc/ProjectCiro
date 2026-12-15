@@ -1,11 +1,20 @@
 <?php
+// Prepara una página de resultados. El controlador solicita la página y CatalogModel se encarga de consultar los artículos que cumplen los filtros.
 namespace App\Services;
 
+// Carga las consultas para las joyas visibles, los filtros y la disponibilidad. require_once evita
+// repetir la carga.
 require_once __DIR__ . '/../../model/CatalogModel.php';
 
 /** La página inicial y las búsquedas AJAX comparten el cálculo de límites y filtros. */
 final class Catalog
 {
+    /**
+     * Ajusta los límites y calcula la página que se puede mostrar.
+     *
+     * @param array $input Parámetros de consulta, por ejemplo ['page' => 2, 'limit' => 6].
+     * @return array Claves articles y pagination con page, limit, total y pages.
+     */
     public static function page(array $input): array
     {
         $limit = min(50, max(1, (int) ($input['limit'] ?? 12)));

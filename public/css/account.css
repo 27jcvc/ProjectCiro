@@ -1,3 +1,4 @@
+/* Aspecto del menú de la cuenta. La posición que depende del botón se calcula en account.js. */
 .account-trigger {
     display: flex;
     align-items: center;

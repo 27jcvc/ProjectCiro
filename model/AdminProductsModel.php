@@ -1,8 +1,17 @@
 <?php
+// Carga las consultas para la lectura y escritura de artículos por ID. require_once evita repetir la
+// carga.
 require_once __DIR__ . '/ArticleModel.php';
 
 /**
- * @return array{0:array,1:int} Filas de esta página y total de joyas que cumplen la búsqueda.
+ * Busca joyas para administración, incluidas las ocultas en la tienda.
+ * El recuento y el listado usan el mismo filtro. Solo el listado lleva LIMIT,
+ * de modo que el controlador puede calcular cuántas páginas ofrecer.
+ *
+ * @param int $page Página solicitada, por ejemplo 2.
+ * @param int $perPage Registros por página, por ejemplo 10.
+ * @param string $search Texto de búsqueda, vacío para omitir el filtro.
+ * @return array{0:array,1:int} Par [joyas de la página, total de coincidencias].
  */
 function listAdminProducts(int $page, int $perPage, string $search): array
 {
@@ -25,6 +34,7 @@ function listAdminProducts(int $page, int $perPage, string $search): array
         $stmt->execute();
         $total = (int)$stmt->fetchColumn();
 
+        // OFFSET indica cuántas filas saltar. Con 20 por página, la página 3 empieza tras 40 filas.
         $offset = ($page - 1) * $perPage;
         $stmt = $pdo->prepare("SELECT * FROM articles {$where} ORDER BY id DESC LIMIT :limit OFFSET :offset");
         foreach ($params as $k => $v) $stmt->bindValue($k, $v);
@@ -36,6 +46,12 @@ function listAdminProducts(int $page, int $perPage, string $search): array
     return [$products, $total];
 }
 
+/**
+ * Devuelve la ficha completa para editarla o false si no se pudo recuperar.
+ *
+ * @param int $id Identificador del registro, por ejemplo 12.
+ * @return array|false Ficha o false si no se encuentra.
+ */
 function adminProductById(int $id): array|false
 {
     $pdo = Database::getConnection();
@@ -50,13 +66,21 @@ function adminProductById(int $id): array|false
 // La portada sigue en imatge para que carrito, pedidos y catálogo compartan la misma foto.
 /**
  * El ID cero indica alta. Las fotos llegan en el orden elegido en el formulario y la primera actúa como portada.
+ *
+ * @param int $id ID de la joya o 0 para crear una nueva.
+ * @param array $product Datos de la ficha, como titol, cos, preu, stock, categoria, diametres, material y pedra.
+ * @param array $photos Fotos en orden, por ejemplo ['portada.jpg', 'detalle.jpg'].
+ * @return void No devuelve ningún valor.
  */
 function saveAdminJewel(int $id, array $product, array $photos): void
 {
+    // Cada signo de interrogación se corresponde con el valor de la misma posición en $values.
     $fields = 'titol=?, cos=?, preu=?, stock=?, categoria=?, diametres=?, material=?, pedra=?, imatge=?, galeria=?';
     $values = [$product['titol'], $product['cos'], $product['preu'], $product['stock'],
         $product['categoria'], $product['diametres'], $product['material'], $product['pedra'], $photos[0] ?? '',
         json_encode(array_slice($photos, 1), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)];
+    // Solo el alta fija la fecha de creación. Al editar, el último parámetro
+    // identifica la fila que se debe actualizar y se mantiene la fecha original.
     $sql = $id ? "UPDATE articles SET $fields WHERE id=?" : "INSERT INTO articles SET creada_el=NOW(), $fields";
     if ($id) $values[] = $id;
     Database::getConnection()->prepare($sql)->execute($values);

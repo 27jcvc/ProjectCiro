@@ -1,10 +1,13 @@
 <?php
+// Entrada de la API REST. Distingue las operaciones sobre artículos de las relacionadas con autenticación.
 /**
  * ApiController.php - Controlador API REST
  *
  * @package ProjectCiro\Controllers\Api
  */
 
+// Carga las utilidades que emplea la API para trabajar con tokens JWT. require_once evita repetir la
+// carga.
 require_once __DIR__ . '/../../../lib/JwtHandler.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -17,6 +20,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
+/**
+ * Devuelve los datos de la API en formato JSON.
+ *
+ * @param mixed $data Datos de la respuesta, por ejemplo ['id' => 12].
+ * @param string $message Mensaje que se comunica al recibir la respuesta.
+ * @param int $code Código HTTP, por ejemplo 400 para una petición incorrecta.
+ * @return never Termina la respuesta HTTP.
+ */
 function apiSuccess(mixed $data = null, string $message = '', int $code = 200): never {
     http_response_code($code);
     echo json_encode([
@@ -28,6 +39,14 @@ function apiSuccess(mixed $data = null, string $message = '', int $code = 200): 
     exit;
 }
 
+/**
+ * Envía el error de la API con su código HTTP.
+ *
+ * @param string $message Mensaje que se comunica al recibir la respuesta.
+ * @param int $code Código HTTP, por ejemplo 400 para una petición incorrecta.
+ * @param mixed $errors Detalles del fallo, por ejemplo los campos inválidos.
+ * @return never Termina la respuesta HTTP.
+ */
 function apiError(string $message, int $code = 400, mixed $errors = null): never {
     http_response_code($code);
     echo json_encode([
@@ -39,6 +58,11 @@ function apiError(string $message, int $code = 400, mixed $errors = null): never
     exit;
 }
 
+/**
+ * Extrae la identidad del token de la petición.
+ *
+ * @return array|null Contenido validado o null.
+ */
 function getJwtPayload(): ?array {
     // Apache puede cambiar el nombre de la cabecera de autorización al reescribir la ruta.
     $authHeader = $_SERVER['HTTP_AUTHORIZATION']
@@ -61,6 +85,11 @@ function getJwtPayload(): ?array {
     return JwtHandler::validate($matches[1]);
 }
 
+/**
+ * Exige autenticación y detiene la petición si falla.
+ *
+ * @return array Datos de la identidad autenticada.
+ */
 function requireAuth(): array {
     $payload = getJwtPayload();
     if (!$payload || !isset($payload['user_id'])) {
@@ -69,6 +98,11 @@ function requireAuth(): array {
     return $payload;
 }
 
+/**
+ * Comprueba que el usuario puede acceder a administración.
+ *
+ * @return array Datos de la identidad autorizada.
+ */
 function requireAdmin(): array {
     $payload = requireAuth();
     if (($payload['rol'] ?? '') !== 'admin') {
@@ -85,8 +119,10 @@ $path = rtrim($path, '/');
 
 try {
     if ($path === '/articles' || str_starts_with($path, '/articles/')) {
+        // Delega las operaciones de artículos de la API REST en su controlador específico.
         require __DIR__ . '/RestArticlesController.php';
     } elseif (str_starts_with($path, '/auth/')) {
+        // Delega las peticiones de autenticación de la API en su controlador específico.
         require __DIR__ . '/RestAuthController.php';
     } elseif ($path === '/health') {
         apiSuccess([

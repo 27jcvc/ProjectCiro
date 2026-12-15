@@ -1,6 +1,9 @@
 <?php
+// Prepara el historial de compras de la cuenta. Al abrir una compra concreta interviene OrderDetailController.
 // Normaliza los filtros y prepara la ventana de paginación que muestra el panel.
 
+// Carga las consultas para el historial y el detalle de las compras del cliente. require_once evita
+// repetir la carga.
 require_once __DIR__ . '/../../../model/ClientOrdersModel.php';
 $userId = (int) $_SESSION['user_id'];
 

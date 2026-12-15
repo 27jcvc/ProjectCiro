@@ -1,4 +1,5 @@
 <?php
+// Gestiona las peticiones de la cesta. El ID identifica la joya y la cantidad indica cuántas unidades se quieren gestionar.
 use App\Services\Cart;
 
 // Conserva las claves JSON que consume public/js/shop.js.

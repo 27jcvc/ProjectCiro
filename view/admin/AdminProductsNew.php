@@ -1,8 +1,12 @@
 <?php
+// Formulario compartido por el alta y la edición. El controlador suministra la galería y los errores.
 $currentPage = 'products';
+$jewelForm = true;
 $adminPageTitle = $productId ? 'Editar joya' : 'Nueva joya';
 $adminPageSubtitle = $productId ? 'Actualiza los datos de la joya' : 'Añade una joya a la base de datos';
 $esc = static fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+// Guardamos temporalmente el HTML de esta sección. AdminLayout decidirá en qué parte de la
+// página mostrarlo.
 ob_start();
 ?>
 <?php foreach ($errors as $error): ?>
@@ -60,5 +64,9 @@ ob_start();
 </form>
 <script defer src="./public/js/admin-jewel.js"></script>
 <?php
+// Recuperamos el HTML y cerramos el búfer. AdminLayout inserta esa cadena en su zona de
+// contenido.
 $adminContent = ob_get_clean();
+// Coloca el contenido de esta sección en el marco común con el menú y la cabecera de
+// administración.
 require __DIR__ . '/AdminLayout.php';

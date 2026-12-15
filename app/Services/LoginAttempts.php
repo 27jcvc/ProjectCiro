@@ -1,4 +1,5 @@
 <?php
+// Separa dos decisiones del acceso. requiresCaptcha indica si hay que pedir la prueba y authenticate procesa el intento de inicio de sesión.
 
 namespace App\Services;
 
@@ -6,6 +7,11 @@ final class LoginAttempts
 {
     public const LIMIT = 3;
 
+    /**
+     * Comprueba los fallos acumulados al iniciar sesión.
+     *
+     * @return bool true si hay que resolver el captcha.
+     */
     public static function requiresCaptcha(): bool
     {
         return ($_SESSION['loginTries'] ?? 0) >= self::LIMIT;
@@ -14,6 +20,13 @@ final class LoginAttempts
     /**
      * Un reto pendiente no es otro fallo de contraseña.
      * Solo se comprueban las credenciales cuando el reto exigido se ha superado.
+     *
+     * @param string $email Correo de la cuenta, por ejemplo ana@example.com.
+     * @param string $password Contraseña introducida en el formulario.
+     * @param string $token Respuesta del captcha del formulario.
+     * @param callable $verifyCaptcha Función que comprueba la respuesta del captcha.
+     * @param callable $verifyCredentials Función que contrasta el correo y la contraseña.
+     * @return array Clave user al entrar o error si falla.
      */
     public static function authenticate(string $email, string $password, string $token,
         callable $verifyCaptcha, callable $verifyCredentials): array

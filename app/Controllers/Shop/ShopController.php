@@ -1,15 +1,28 @@
 <?php
+// Prepara el catálogo que se ve al entrar en la tienda. La ficha de una joya concreta se gestiona en ProductController.
+// Los cambios de filtros sin recargar la página pasan por el controlador AJAX.
 // Si hay un ID se muestra la ficha. En el listado se combinan preferencias, paginación y resumen de pedidos.
+// Carga las consultas para las joyas visibles, los filtros y la disponibilidad. require_once evita
+// repetir la carga.
 require_once __DIR__ . '/../../../model/CatalogModel.php';
+// Carga las consultas para el resumen de pedidos para la tienda.
 require_once __DIR__ . '/../../../model/ShopModel.php';
+// Carga las consultas para la lectura y escritura de artículos por ID.
 require_once __DIR__ . '/../../../model/ArticleModel.php';
 
 if (isset($_GET['id'])) {
+    // Delega la ficha de una joya concreta en el controlador de producto.
     require __DIR__ . '/ProductController.php';
     return;
 }
 
 // La URL tiene prioridad sobre la cuenta y la cookie del navegador.
+/**
+ * Determina el tamaño de página según la petición y las preferencias.
+ *
+ * @param int|null $preferred Tamaño de página preferido o null si no se ha elegido.
+ * @return int Número de joyas por página.
+ */
 function comprovarDades(?int $preferred): int {
     $minArticles = 6;
     $maxArticles = 24;
@@ -54,7 +67,9 @@ $shopUserName = trim((string) ($_SESSION['user_nom'] ?? '')) ?: 'Usuari';
     : [0, null];
 
 $paginationParams = $_GET;
+// Lee las opciones de ordenación que comparten el catálogo y las preferencias de la cuenta.
 require_once __DIR__ . '/../../../config/shop_orders.php';
+// Carga las consultas para el perfil y los datos de la cuenta.
 require_once __DIR__ . '/../../../model/AccountModel.php';
 $preferences = $isLoggedIn ? clientProfile((int) $_SESSION['user_id']) : [];
 $selectedOrder = $preferences['ordre_botiga'] ?? 'new';

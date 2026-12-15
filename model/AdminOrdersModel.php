@@ -1,7 +1,14 @@
 <?php
+// Consultas de pedidos para administración. El listado y el recuento deben aplicar los mismos filtros para que coincidan las páginas y los resultados.
 
 /**
- * @return array{0:array,1:int} Pedidos filtrados y total para el paginador.
+ * Filtra los pedidos por búsqueda y estado.
+ *
+ * @param int $page Página solicitada, por ejemplo 2.
+ * @param int $perPage Registros por página, por ejemplo 10.
+ * @param string $search Texto de búsqueda, vacío para omitir el filtro.
+ * @param string $status Estado del pedido, por ejemplo enviat.
+ * @return array{0:array,1:int} Par [pedidos de la página, total de coincidencias].
  */
 function listAdminOrders(int $page, int $perPage, string $search, string $status): array
 {
@@ -44,6 +51,13 @@ function listAdminOrders(int $page, int $perPage, string $search, string $status
     return [$orders, $total];
 }
 
+/**
+ * Guarda el nuevo estado del pedido.
+ *
+ * @param int|string $id Identificador del registro, por ejemplo 12.
+ * @param string $status Estado del pedido, por ejemplo enviat.
+ * @return void No devuelve ningún valor.
+ */
 function updateOrderStatus($id, $status): void
 {
     $pdo = Database::getConnection();

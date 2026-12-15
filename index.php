@@ -1,4 +1,6 @@
 <?php
+// Punto de entrada de la web. Prepara la configuración y las funciones compartidas antes de resolver la petición.
+// Para seguir una página concreta, busca su parámetro action en config/routes.php.
 /**
  * index.php - Front Controller principal
  * 
@@ -9,10 +11,14 @@ declare(strict_types=1);
 
 ini_set('display_errors', '0');
 error_reporting(E_ALL);
+// Carga el manejo de errores antes de procesar la ruta solicitada. require_once evita repetir la
+// carga.
 require_once __DIR__ . '/app/Controllers/ErrorController.php';
 
 // Evitar que una excepción deje media plantilla delante de la página de error.
 $initialBufferLevel = ob_get_level();
+// Retiene la salida de la petición para que PHP pueda enviar cabeceras antes de entregar el
+// HTML al navegador.
 ob_start();
 set_exception_handler(static function (Throwable $e) use ($initialBufferLevel): void {
     error_log((string) $e);
@@ -67,16 +73,20 @@ spl_autoload_register(function ($class) {
     $file = $base_dir . str_replace('\\', '/', $relative_class) . '.php';
     
     if (file_exists($file)) {
+        // El cargador automático calcula $file a partir del nombre de la clase. require_once evita declararla
+        // dos veces.
         require_once $file;
     }
 });
 
 // Cargar helpers globales
+// Deja disponibles las funciones comunes de escape de texto y redirección.
 require_once __DIR__ . '/app/Helpers/FunctionsHelper.php';
 
 // ============================================================
 // 3. CARGAR CONFIGURACIÓN Y BASE DE DATOS
 // ============================================================
+// Carga la clase Database, que proporciona la conexión PDO a los modelos.
 require_once __DIR__ . '/config/Database.php';
 Database::inicialize();
 
@@ -84,6 +94,7 @@ Database::inicialize();
 // 4. MANEJO DE REMEMBER-ME (COOKIE PERSISTENTE)
 // ============================================================
 if (empty($_SESSION['user_id']) && isset($_COOKIE['remember_me'])) {
+    // Carga las consultas para las cuentas, las credenciales y los accesos persistentes.
     require_once __DIR__ . '/model/UserModel.php';
     \App\Services\RememberMe::restore($_COOKIE['remember_me']);
 }
@@ -96,4 +107,6 @@ if (empty($_SESSION['csrf_token'])) {
 // ============================================================
 // 5. DELEGAR PETICIÓN AL CONTROLADOR FRONTAL
 // ============================================================
+// Con la sesión y la configuración preparadas, entrega la petición al controlador que resuelve la
+// ruta.
 require_once __DIR__ . '/app/Controllers/MainController.php';

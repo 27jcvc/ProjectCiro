@@ -108,6 +108,7 @@
                         <div class="flex items-center gap-3 mb-3">
                             <div class="size-12 rounded-lg bg-colorPrimary/10 flex items-center justify-center">
                                 <?php
+// Métodos de pago de la cuenta. Al eliminar uno, el formulario envía su identificador y el token CSRF de la sesión.
                                 $iconMap = [
                                     'targeta' => 'fa-credit-card',
                                     'paypal' => 'fa-brands fa-paypal',
@@ -119,11 +120,14 @@
                                 <i class="fa-solid <?= $icon ?> text-colorPrimary text-xl"></i>
                             </div>
                             <div>
+<?php /* Presentamos el tipo de pago con la inicial en mayúscula. El dato guardado conserva su valor
+   original. */ ?>
                                 <p class="font-medium text-colorTitol"><?= ucfirst($method['tipus']) ?></p>
                                 <p class="text-xs text-muted">**** **** **** <?= substr($method['numero_masked'], -4) ?></p>
                             </div>
                         </div>
 
+<?php /* Añadimos el día 01 para completar la fecha de caducidad. date muestra solo el mes y el año. */ ?>
                         <p class="text-sm text-muted mb-3">Expira: <?= date('m/Y', strtotime($method['expiracio'] . '-01')) ?></p>
                         <p class="text-sm text-muted">Titular: <?= htmlspecialchars($method['titular']) ?></p>
 
@@ -131,7 +135,7 @@
                             <a href="?action=client&client_page=payments&pay_action=edit&id=<?= (int) $method['id'] ?>"
                                 class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-field-line bg-white px-3 py-2 text-[11px] text-ink transition-colors hover:bg-panel">Editar</a>
                             <form method="post" action="?action=client&client_page=payments&pay_action=delete&id=<?= (int) $method['id'] ?>" class="flex-1"
-                                onsubmit="return confirm('Eliminar aquesta targeta?');">
+                            data-confirm="Eliminar aquesta targeta?">
                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
                                 <button type="submit"
                                     class="w-full inline-flex items-center justify-center gap-1 rounded-lg border border-field-line bg-white px-3 py-2 text-[11px] text-colorPrimary transition-colors hover:bg-panel">Eliminar</button>

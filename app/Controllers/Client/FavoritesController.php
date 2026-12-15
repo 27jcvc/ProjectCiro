@@ -1,6 +1,10 @@
 <?php
+// Prepara las joyas guardadas por el cliente. Los cambios desde el corazón de la tienda pasan por Api/WishlistController.php.
 
+// Carga las consultas para la relación entre usuarios y joyas favoritas. require_once evita repetir
+// la carga.
 require_once __DIR__ . '/../../../model/FavoritesModel.php';
+// Carga las consultas para las joyas visibles, los filtros y la disponibilidad.
 require_once __DIR__ . '/../../../model/CatalogModel.php';
 // Una joya agotada no impide añadir las demás al pulsar «Afegir totes».
 $addFavorite = static function (int $id): bool {

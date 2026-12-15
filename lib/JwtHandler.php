@@ -1,4 +1,5 @@
 <?php
+// Utilidades para los tokens de la API. Leer el contenido de un token y verificar su validez son pasos distintos.
 /**
  * JwtHandler.php - Manejo de JSON Web Tokens (JWT)
  * 
@@ -14,6 +15,11 @@ class JwtHandler {
     // FIX: la clave secreta estaba hardcodeada en el repositorio, así que cualquiera podía firmar tokens válidos. Ahora se lee de JWT_SECRET (entorno) o de config/.jwt_secret, que se genera aleatoriamente y no se versiona.
     private static ?string $secretKey = null;
 
+    /**
+     * Obtiene la clave para firmar los tokens.
+     *
+     * @return string Clave privada de la aplicación.
+     */
     private static function getSecretKey(): string {
         if (self::$secretKey !== null) {
             return self::$secretKey;
@@ -54,10 +60,10 @@ class JwtHandler {
 
     /**
      * Genera un nuevo JWT
-     * 
-     * @param array $payload Datos a incluir en el token (claims)
-     * @param int $ttl Time-to-live en segundos (por defecto 24h)
-     * @return string JWT firmado
+     *
+     * @param array $payload Datos que se firmarán, por ejemplo ['id' => 7].
+     * @param int $ttl Duración del token en segundos.
+     * @return string JWT generado.
      */
     public static function generate(array $payload, int $ttl = 86400): string {
         $now = time();
@@ -91,9 +97,9 @@ class JwtHandler {
 
     /**
      * Valida y decodifica un JWT
-     * 
-     * @param string $token JWT a validar
-     * @return array|null Payload decodificado si válido, null si inválido/expirado
+     *
+     * @param string $token Token que se debe comprobar.
+     * @return array|null Datos verificados o null.
      */
     public static function validate(string $token): ?array {
         $parts = explode('.', $token);
@@ -151,10 +157,10 @@ class JwtHandler {
 
     /**
      * Refresca un token (genera uno nuevo con mismo payload pero nueva expiración)
-     * 
-     * @param string $token Token actual
-     * @param int $ttl Nuevo TTL en segundos
-     * @return string|null Nuevo token o null si el actual es inválido
+     *
+     * @param string $token Token que se debe comprobar.
+     * @param int $ttl Duración del token en segundos.
+     * @return string|null Token renovado o null.
      */
     public static function refresh(string $token, int $ttl = 86400): ?string {
         $claims = self::validate($token);
@@ -170,9 +176,9 @@ class JwtHandler {
 
     /**
      * Decodifica un token SIN validar firma (solo para debugging/inspección)
-     * 
-     * @param string $token
-     * @return array|null
+     *
+     * @param string $token Token que se debe comprobar.
+     * @return array|null Datos sin autenticar o null.
      */
     public static function decodeUnsafe(string $token): ?array {
         $parts = explode('.', $token);
@@ -184,9 +190,9 @@ class JwtHandler {
 
     /**
      * Firma un string con HMAC SHA-256
-     * 
-     * @param string $data
-     * @return string Firma binaria
+     *
+     * @param string $data Contenido que se va a firmar.
+     * @return string Firma codificada.
      */
     private static function sign(string $data): string {
         return hash_hmac('sha256', $data, self::getSecretKey(), true);
@@ -194,9 +200,9 @@ class JwtHandler {
 
     /**
      * Codifica en Base64URL (RFC 4648 §5)
-     * 
-     * @param string $data
-     * @return string
+     *
+     * @param string $data Datos que se codifican.
+     * @return string Texto codificado.
      */
     private static function base64UrlEncode(string $data): string {
         return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
@@ -204,9 +210,9 @@ class JwtHandler {
 
     /**
      * Decodifica desde Base64URL
-     * 
-     * @param string $data
-     * @return string|false
+     *
+     * @param string $data Texto Base64 URL que se decodifica.
+     * @return string|false Datos originales o false si falla.
      */
     private static function base64UrlDecode(string $data): string|false {
         $padding = strlen($data) % 4;

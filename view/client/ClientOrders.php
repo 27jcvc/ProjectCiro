@@ -1,12 +1,21 @@
 <?php
+// Historial de compras. El enlace de cada pedido permite abrir su desglose sin mostrar todas las líneas en este listado.
 use App\Helpers\Format;
 
 /**
  * Codi visible de la comanda.
  */
 if (!function_exists('clientPanelOrderCode')) {
+    /**
+     * Formatea el identificador del pedido para el cliente.
+     *
+     * @param int $orderId ID del pedido, por ejemplo 42.
+     * @return string Código visible del pedido.
+     */
     function clientPanelOrderCode(int $orderId): string
     {
+        // STR_PAD_LEFT coloca ceros a la izquierda hasta alcanzar cuatro caracteres. 23 pasa a 0023 y
+        // 12345 se mantiene completo.
         return '#ORD-' . str_pad((string) $orderId, 4, '0', STR_PAD_LEFT);
     }
 }
@@ -15,11 +24,19 @@ if (!function_exists('clientPanelOrderCode')) {
  * Data curta en català.
  */
 if (!function_exists('clientPanelDate')) {
+    /**
+     * Convierte la fecha al formato del panel.
+     *
+     * @param string|null $date Fecha de origen o null si no está informada.
+     * @return string Texto de fecha para la vista.
+     */
     function clientPanelDate(?string $date): string
     {
         if (!$date) {
             return '—';
         }
+        // strtotime convierte la fecha a segundos desde 1970. Si devuelve false mostramos un guion en
+        // lugar de una fecha incorrecta.
         $timestamp = strtotime($date);
         if ($timestamp === false) {
             return '—';
@@ -36,6 +53,12 @@ if (!function_exists('clientPanelDate')) {
  * @return array{0:string,1:string}
  */
 if (!function_exists('clientPanelStatus')) {
+    /**
+     * Asocia un estado de pedido a su presentación.
+     *
+     * @param string|null $estat Estado interno, por ejemplo enviat.
+     * @return array Par [etiqueta, clases CSS].
+     */
     function clientPanelStatus(?string $estat): array
     {
         return match ($estat) {
@@ -44,6 +67,8 @@ if (!function_exists('clientPanelStatus')) {
             'enviat' => ['Enviada', 'bg-chip-sent-bg text-chip-sent'],
             'entregat' => ['Lliurada', 'bg-chip-ok-bg text-chip-ok'],
             'cancel·lat' => ['Cancel·lada', 'bg-chip-off-bg text-muted'],
+            // Si no hay una etiqueta prevista para este estado, mostramos su nombre con la primera letra en
+            // mayúscula.
             default => [ucfirst((string) $estat), 'bg-chip-off-bg text-muted'],
         };
     }
@@ -68,6 +93,8 @@ $ordersUrl = static function (int $targetPage) use ($search, $statusFilter): str
     if ($targetPage > 1) {
         $params['page'] = $targetPage;
     }
+    // El enlace de página incluye la búsqueda y el estado activos. http_build_query codifica los
+    // valores para la URL.
     return 'index.php?' . http_build_query($params);
 };
 
@@ -79,6 +106,8 @@ $filterUrl = static function (string $status) use ($search): string {
     if ($status !== 'all') {
         $params['estat'] = $status;
     }
+    // Al cambiar de estado, el enlace conserva la búsqueda y omite la página para volver al
+    // inicio.
     return 'index.php?' . http_build_query($params);
 };
 
@@ -120,8 +149,11 @@ if ($paymentLabel === '') {
 $paymentMeta = '';
 if ($primaryPayment) {
     if (($primaryPayment['tipus'] ?? '') === 'targeta' && !empty($primaryPayment['expiracio'])) {
+        // La caducidad se convierte a una marca de tiempo para que date muestre solo mes y año.
         $paymentMeta = 'Caduca ' . date('m/y', strtotime((string) $primaryPayment['expiracio']));
     } else {
+        // Presentamos el tipo de pago con la inicial en mayúscula. El dato guardado conserva su valor
+        // original.
         $paymentMeta = ucfirst((string) ($primaryPayment['tipus'] ?? ''));
     }
 }

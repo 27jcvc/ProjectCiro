@@ -1,10 +1,15 @@
 <?php
+// Entrada de la sección de direcciones. ClientLayout aporta el marco común y ClientAddresses contiene el listado y los formularios.
 /**
  * Client Addresses - Adreces d'enviament
  */
+// Carga la estructura compartida del panel de cliente para reutilizar su navegación y presentación.
+// require_once evita repetir la carga.
 require_once __DIR__ . '/ClientLayout.php';
 
 $userName = htmlspecialchars($viewer['name'] ?? 'Usuari');
+// substr toma los dos primeros bytes y strtoupper convierte las letras ASCII a mayúsculas. Por
+// ejemplo, Julia da JU.
 $userInitials = strtoupper(substr($viewer['name'] ?? 'U', 0, 2));
 $currentPage = 'addresses';
 ?>
@@ -23,4 +28,5 @@ $currentPage = 'addresses';
   <a href="#" class="flex min-h-[135px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-white bg-colorFons text-colorPrimary transition-colors hover:bg-white/40"><span class="text-2xl leading-none">+</span><span class="text-xs font-medium">Afegir nova adreça</span></a>
 </div>
 HTML;
+// Carga la estructura compartida del panel de cliente para reutilizar su navegación y presentación.
 require __DIR__ . '/ClientLayout.php';

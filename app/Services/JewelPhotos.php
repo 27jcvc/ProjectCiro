@@ -1,6 +1,23 @@
 <?php
+// Prepara la lista de imágenes al crear o editar una joya. El orden importa porque la primera imagen será la portada.
+// El controlador conserva la lista de archivos recién creados para poder retirarlos si falla el guardado.
+// Carga las consultas para las imágenes que ya pertenecen a otras joyas. require_once evita repetir
+// la carga.
 require_once __DIR__ . '/../../model/ArticlePhotosModel.php';
 // Solo conserva referencias ya guardadas para esta joya. El navegador envía sus índices.
+/**
+ * Reúne las fotos que se conservan y las nuevas para guardar la ficha.
+ * que el controlador las consulte incluso si se interrumpe la subida.
+ * @throws DomainException Si la selección incumple las reglas de las imágenes.
+ *
+ * @param array $existing Fotos actuales, por ejemplo ['anell.jpg'].
+ * @param array $keep Selección de fotos que se conservarán.
+ * @param array $files Archivos de la subida con campos de $_FILES como name y tmp_name.
+ * @param string $url Dirección de la imagen.
+ * @param int $id Identificador del registro, por ejemplo 12.
+ * @param array $created Rutas creadas durante la operación, por referencia para poder limpiarlas.
+ * @return array Lista resultante de fotos.
+ */
 function jewelPhotos(array $existing, array $keep, array $files, string $url, int $id, array &$created): array
 {
     $photos = [];
@@ -23,6 +40,8 @@ function jewelPhotos(array $existing, array $keep, array $files, string $url, in
         $info = @getimagesize($tmp);
         $ext = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png'][$info[2] ?? 0] ?? null;
         if (!$ext) throw new DomainException('Solo se admiten imágenes PNG o JPG.');
+        // El nombre se calcula con el contenido del archivo. Renombrar una foto
+        // en el ordenador no cambia su huella SHA-256 al volver a subirla.
         $path = 'public/images/jewels/' . hash_file('sha256', $tmp) . '.' . $ext;
         $photos[] = $path;
         $pending[$path] = $tmp;

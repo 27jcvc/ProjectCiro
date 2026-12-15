@@ -1,3 +1,4 @@
+// Validación de formularios. validateField revisa un campo y validateForm coordina la revisión del conjunto antes del envío.
 /**
  * forms.js - Validació client-side accessible per formularis
  * 

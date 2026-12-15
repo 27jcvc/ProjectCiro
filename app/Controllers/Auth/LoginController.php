@@ -1,4 +1,5 @@
 <?php
+// Procesa el acceso a la cuenta. La sesión identifica al usuario en las siguientes peticiones y la opción de recordar permite recuperar el acceso más adelante.
 use App\Services\LoginAttempts;
 use App\Services\Recaptcha;
 use App\Services\RememberMe;
@@ -14,6 +15,8 @@ use App\Services\RememberMe;
  */
 
 // Procesar TODO antes de cualquier output
+// Carga las consultas para las cuentas, las credenciales y los accesos persistentes. require_once
+// evita repetir la carga.
 require_once __DIR__ . '/../../../model/UserModel.php';
 
 $rememberMe = true;

@@ -1,6 +1,12 @@
 <?php
+// Obtiene el resumen de la cesta del cliente. Las operaciones que cambian cantidades se pueden seguir en app/Services/Cart.php.
 
-/** Recibe cantidades por ID. Los precios se consultan de nuevo para el resumen del panel. */
+/**
+ * Recibe cantidades por ID. Los precios se consultan de nuevo para el resumen del panel.
+ *
+ * @param array $cart Cantidades por ID de joya, por ejemplo [12 => 2].
+ * @return array Lista [líneas, subtotal, envío, total].
+ */
 function clientCartSummary(array $cart): array
 {
     $cartItems = [];

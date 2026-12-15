@@ -1,4 +1,5 @@
 <?php
+// Operaciones de base de datos de las cuentas. Los controladores deciden qué operación solicitar y cómo responder al usuario.
 /**
  * UserModel.php - Modelo de usuarios con prepared statements seguros
  * 
@@ -13,15 +14,17 @@
  * @version 1.0
  */
 
+// Carga la clase Database, que proporciona la conexión PDO a los modelos. require_once evita repetir
+// la carga.
 require_once __DIR__ . '/../config/Database.php';
 
 /**
  * Verifica las credenciales de un usuario (email + password)
- * 
- * @param string $email Email del usuario
- * @param string $password Contraseña en texto plano
- * @return array|false Datos del usuario si credenciales válidas, false si no
  * @throws PDOException Si hay error de base de datos
+ *
+ * @param string $email Correo de la cuenta, por ejemplo ana@example.com.
+ * @param string $password Contraseña introducida en el formulario.
+ * @return array|false Usuario autenticado o false si falla.
  */
 function verifyUserCredentials(string $email, string $password): array|false
 {
@@ -58,46 +61,13 @@ function verifyUserCredentials(string $email, string $password): array|false
 }
 
 /**
- * Obtiene el hash de contraseña de un usuario por email
- * 
- * @param string $email Email del usuario
- * @return string|false Hash de la contraseña o false si no existe
- */
-function getUserHash(string $email): string|false
-{
-    $connexio = Database::getConnection();
-
-    if ($connexio === null) {
-        return false;
-    }
-
-    // Consulta preparada
-    $stmt = $connexio->prepare(
-        'SELECT password FROM usuaris WHERE email = :email'
-    );
-
-    // bindParam: vincula la VARIABLE $email por referencia
-    // (útil si $email cambia antes de execute(), aquí equivaldría a bindValue)
-    $stmt->bindParam(':email', $email, PDO::PARAM_STR);
-
-    $stmt->execute();
-
-    $hash = $stmt->fetchColumn();
-
-    Database::close($connexio);
-
-    // fetchColumn devuelve false si no hay fila, o el valor de la columna
-    return $hash !== false ? $hash : false;
-}
-
-/**
  * Registra un nuevo usuario
- * 
- * @param string $nom Nombre
- * @param string $email Email
- * @param string $password Contraseña en texto plano (se hashea aquí)
- * @param string $rol Rol (por defecto 'user')
- * @return int|false ID del usuario insertado o false si falla
+ *
+ * @param string $nom Nombre del cliente, por ejemplo Ana.
+ * @param string $email Correo de la cuenta, por ejemplo ana@example.com.
+ * @param string $password Contraseña introducida en el formulario.
+ * @param string $rol Rol de la cuenta, por ejemplo user.
+ * @return int|false ID generado o false si falla.
  */
 function registerUser(string $nom, string $email, string $password, string $rol = 'user'): int|false
 {
@@ -132,9 +102,9 @@ function registerUser(string $nom, string $email, string $password, string $rol 
 
 /**
  * Verifica si un email ya existe en la base de datos
- * 
- * @param string $email
- * @return bool
+ *
+ * @param string $email Correo de la cuenta, por ejemplo ana@example.com.
+ * @return bool true si existe alguna.
  */
 function emailExists(string $email): bool
 {
@@ -160,9 +130,9 @@ function emailExists(string $email): bool
 
 /**
  * Obtiene usuario por ID (para remember-me / sesión)
- * 
- * @param int $userId
- * @return array|false
+ *
+ * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @return array|false Datos del usuario o false si falta.
  */
 function getUserById(int $userId): array|false
 {
@@ -189,12 +159,12 @@ function getUserById(int $userId): array|false
 
 /**
  * Guarda/actualiza token de remember-me para un usuario
- * 
- * @param int $userId
- * @param string $selector Selector único (público)
- * @param string $validatorHash Hash del validator (privado)
- * @param int $expires Timestamp de expiración
- * @return bool
+ *
+ * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param string $selector Parte de la credencial que identifica el registro.
+ * @param string $validatorHash Hash del valor que se compara al restaurar la sesión.
+ * @param int $expires Fecha de caducidad en segundos Unix.
+ * @return bool true si se guardaron.
  */
 function saveRememberToken(int $userId, string $selector, string $validatorHash, int $expires): bool
 {
@@ -228,9 +198,9 @@ function saveRememberToken(int $userId, string $selector, string $validatorHash,
 
 /**
  * Busca token remember-me por selector
- * 
- * @param string $selector
- * @return array|false
+ *
+ * @param string $selector Parte de la credencial que identifica el registro.
+ * @return array|false Registro o false si no se encuentra.
  */
 function findRememberToken(string $selector): array|false
 {
@@ -261,9 +231,9 @@ function findRememberToken(string $selector): array|false
 
 /**
  * Elimina token remember-me (logout)
- * 
- * @param string $selector
- * @return bool
+ *
+ * @param string $selector Parte de la credencial que identifica el registro.
+ * @return bool true si se ejecutó el borrado.
  */
 function deleteRememberToken(string $selector): bool
 {
@@ -290,6 +260,13 @@ function deleteRememberToken(string $selector): bool
  * 
  * @return int Número de tokens eliminados
  */
+// Los tokens de «Recordarme» permiten recuperar el acceso en visitas posteriores.
+// Esta limpieza se ocupa de los que ya han caducado, sin borrar cuentas de usuario.
+/**
+ * Elimina las credenciales persistentes caducadas.
+ *
+ * @return int Número de registros eliminados.
+ */
 function cleanupExpiredRememberTokens(): int
 {
     $connexio = Database::getConnection();
@@ -315,9 +292,9 @@ function cleanupExpiredRememberTokens(): int
 
 /**
  * Crea token de recuperación de contraseña
- * 
- * @param string $email Email del usuario
- * @return string|false Token generado o false si no existe el email
+ *
+ * @param string $email Correo de la cuenta, por ejemplo ana@example.com.
+ * @return string|false Token de recuperación o false si falla.
  */
 function createPasswordResetToken(string $email): string|false
 {
@@ -355,6 +332,12 @@ function createPasswordResetToken(string $email): string|false
     }
 }
 
+/**
+ * Invalida el enlace de recuperación.
+ *
+ * @param string $token Token que se debe comprobar.
+ * @return void No devuelve ningún valor.
+ */
 function deletePasswordResetToken(string $token): void
 {
     Database::getConnection()->prepare('DELETE FROM password_resets WHERE token_hash = ?')
@@ -363,9 +346,9 @@ function deletePasswordResetToken(string $token): void
 
 /**
  * Verifica token de recuperación de contraseña
- * 
- * @param string $token Token en texto plano
- * @return array|false Datos del usuario si token válido
+ *
+ * @param string $token Token que se debe comprobar.
+ * @return array|false Datos asociados o false si no es válido.
  */
 function verifyPasswordResetToken(string $token): array|false
 {
@@ -398,14 +381,15 @@ function verifyPasswordResetToken(string $token): array|false
 
 /**
  * Actualiza contraseña y limpia token de recuperación
- * 
- * @param int $userId
- * @param string $newPassword Nueva contraseña en texto plano
- * @param string $token Enlace que se consume al cambiar la contraseña
- * @return bool
+ *
+ * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param string $newPassword Nueva contraseña antes de calcular el hash.
+ * @param string $token Token que se debe comprobar.
+ * @return bool true si se completó el cambio.
  */
 function resetUserPassword(int $userId, string $newPassword, string $token): bool
 {
+    // Carga las consultas para el perfil y los datos de la cuenta.
     require_once __DIR__ . '/AccountModel.php';
     return updateClientPassword(password_hash($newPassword, PASSWORD_DEFAULT), $userId, hash('sha256', $token));
 }

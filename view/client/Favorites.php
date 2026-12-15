@@ -1,10 +1,15 @@
 <?php
+// Entrada del apartado de favoritos del panel. La presentación de las joyas se encuentra en ClientFavorites.php.
 /**
  * Client Favorites - Llista de preferits
  */
+// Carga la estructura compartida del panel de cliente para reutilizar su navegación y presentación.
+// require_once evita repetir la carga.
 require_once __DIR__ . '/ClientLayout.php';
 
 $userName = htmlspecialchars($viewer['name'] ?? 'Usuari');
+// substr toma los dos primeros bytes y strtoupper convierte las letras ASCII a mayúsculas. Por
+// ejemplo, Julia da JU.
 $userInitials = strtoupper(substr($viewer['name'] ?? 'U', 0, 2));
 $currentPage = 'favorites';
 ?>
@@ -34,4 +39,5 @@ $currentPage = 'favorites';
   <button type="button" data-add class="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-colorPrimary text-xs font-medium text-white transition-colors hover:bg-colorPrimary-hover"><span class="commerce-icon commerce-cart text-[10px]" aria-hidden="true"></span> Afegir a la cistella</button></article>
 </div>
 HTML;
+// Carga la estructura compartida del panel de cliente para reutilizar su navegación y presentación.
 require __DIR__ . '/ClientLayout.php';

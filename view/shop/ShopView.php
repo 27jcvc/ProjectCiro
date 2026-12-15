@@ -1,5 +1,10 @@
 <?php
+// Página del catálogo. PHP entrega los resultados iniciales y JavaScript actualiza el listado cuando cambian los filtros.
+// Reutiliza las funciones que dibujan las tarjetas de joyas y los enlaces de paginación. require_once
+// evita repetir la carga.
 require_once __DIR__ . '/ArticlesPage.php';
+// App\Helpers\Format identifica la clase que prepara el avatar. ::initials llama a su método
+// estático sin crear un objeto. Por ejemplo, Ana Ruiz da AR.
 $shopUserInitials = \App\Helpers\Format::initials($shopUserName);
 
 $shopOrderStatusLabels = [
@@ -13,6 +18,8 @@ $shopWelcomeMeta = 'Benvingut/da a Ciro · Descobreix les nostres joies';
 if ($shopInProgress > 0) {
     $shopWelcomeMeta = 'Tens ' . $shopInProgress . ' comanda' . ($shopInProgress === 1 ? '' : 'es') . ' en curs';
     if ($shopLatestOrder) {
+        // STR_PAD_LEFT coloca ceros a la izquierda hasta alcanzar cuatro caracteres. 23 pasa a 0023 y
+        // 12345 se mantiene completo.
         $shopWelcomeMeta .= ' · #ORD-' . str_pad((string) $shopLatestOrder['id'], 4, '0', STR_PAD_LEFT)
             . ' ' . ($shopOrderStatusLabels[$shopLatestOrder['estat']] ?? 'en curs');
     }
@@ -22,17 +29,24 @@ if ($shopInProgress > 0) {
 <html lang="ca" class="scroll-smooth motion-reduce:scroll-auto">
 
 <head>
+<?php /* Incluye el enlace al icono de la pestaña. Cambiarlo en Favicon.php actualiza todas las páginas. */ ?>
+    <?php require __DIR__ . '/../shared/Favicon.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ciro - Joieria</title>
 
+<?php /* filemtime lee la última modificación del archivo en el servidor. Al cambiar el valor de ?v=,
+   el navegador solicita la versión nueva. */ ?>
+    <script src="./public/js/shop-drawers.js?v=<?= filemtime(__DIR__ . '/../../public/js/shop-drawers.js') ?>" defer></script>
+    <script src="./public/js/shop-catalog.js?v=<?= filemtime(__DIR__ . '/../../public/js/shop-catalog.js') ?>" defer></script>
     <script src="./public/js/shop.js?v=<?= filemtime(__DIR__ . '/../../public/js/shop.js') ?>" defer></script>
     <link href="./public/src/output.css?v=<?= filemtime(__DIR__ . '/../../public/src/output.css') ?>" rel="stylesheet">
     <link rel="stylesheet" href="./public/css/site.css?v=<?= filemtime(__DIR__ . '/../../public/css/site.css') ?>">
+<?php /* Carga los estilos y el script del menú de cuenta que se mostrará en la cabecera. */ ?>
     <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
 
     <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="./public/css/icons.css">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -54,6 +68,7 @@ if ($shopInProgress > 0) {
     </a>
 
     <!-- HEADER / NAVIGATION -->
+<?php /* Inserta la navegación común de la tienda en este punto de la página. */ ?>
     <?php $sitePage = 'shop'; require __DIR__ . '/../shared/Header.php'; ?>
 
     <!-- CONTINGUT PRINCIPAL (CONTROLS I BOTIGA) -->
@@ -155,7 +170,7 @@ if ($shopInProgress > 0) {
         <!-- GRAELLA DE PRODUCTES (3 COLUMNES A ESCRIPTORI) -->
         <div id="articles-container">
             <!-- Loader -->
-            <div id="articles-loader" class="flex justify-center py-12" style="display: none;">
+            <div id="articles-loader" class="flex justify-center py-12" hidden>
                 <div class="flex items-center gap-3 text-colorPrimary">
                     <i class="fa-solid fa-spinner fa-spin text-2xl" aria-hidden="true"></i>
                     <span>Carregant articles...</span>
@@ -253,6 +268,9 @@ if ($shopInProgress > 0) {
         </div>
     </footer>
 
+<?php /* __DIR__ es la carpeta de ShopView.php (view/shop). El punto une esa ruta con el texto de la derecha.
+   ../ sube a view y shared/Drawers.php señala el archivo que PHP ejecuta aquí mediante require.
+   Inserta los paneles de cesta y favoritos y el aviso de acceso antes de cerrar la página. */ ?>
     <?php require __DIR__ . '/../shared/Drawers.php'; ?>
 </body>
 </html>

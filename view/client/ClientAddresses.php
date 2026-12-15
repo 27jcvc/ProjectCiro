@@ -1,3 +1,4 @@
+<?php /* Las acciones de cada formulario identifican la dirección. pages.js pide confirmación antes de enviar el borrado. */ ?>
 
 <!-- HEADER -->
 <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -136,7 +137,7 @@
                             <a href="?action=client&client_page=addresses&addr_action=edit&id=<?= (int) $address['id'] ?>"
                                 class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-field-line bg-white px-3 py-2 text-[11px] text-ink transition-colors hover:bg-panel">Editar</a>
                             <form method="post" action="?action=client&client_page=addresses&addr_action=delete&id=<?= (int) $address['id'] ?>" class="flex-1"
-                                onsubmit="return confirm('Eliminar aquesta adreça?');">
+                            data-confirm="Eliminar aquesta adreça?">
                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
                                 <button type="submit"
                                     class="w-full inline-flex items-center justify-center gap-1 rounded-lg border border-field-line bg-white px-3 py-2 text-[11px] text-colorPrimary transition-colors hover:bg-panel">Eliminar</button>

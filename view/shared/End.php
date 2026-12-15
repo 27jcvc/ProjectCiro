@@ -1,3 +1,4 @@
+<?php /* Cierra las páginas públicas e incluye Drawers.php para compartir los paneles y el aviso de favoritos. */ ?>
 <footer class="site-footer">
     <div class="footer-columns">
         <section>
@@ -35,6 +36,8 @@
         </div>
     </div>
 </footer>
+<?php /* End.php y Drawers.php comparten carpeta. Por eso basta con unir __DIR__ y /Drawers.php.
+   Inserta los paneles de cesta y favoritos y el aviso de acceso antes de cerrar la página. */ ?>
 <?php require __DIR__ . '/Drawers.php'; ?>
 </body>
 </html>

@@ -1,4 +1,5 @@
 <?php
+// Cada iteración representa una joya como tarjeta. Su ID conecta los enlaces de detalle y borrado con el registro correspondiente.
 /**
  * Admin Products Grid - Vista de cuadrícula
  */
@@ -15,6 +16,8 @@ $adminHeaderActions = '<div class="inline-flex overflow-hidden rounded-lg border
     <a href="index.php?action=admin&admin_page=products&view=table" class="px-4 py-2.5 bg-white text-ink hover:bg-panel">Tabla</a>
   </div><a href="index.php?action=admin&admin_page=products&admin_action=create" class="inline-flex items-center justify-center gap-2 rounded-[10px] bg-colorPrimary px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-colorPrimary-hover px-6">+ Nueva joya</a>';
 
+// Guardamos temporalmente el HTML de esta sección. AdminLayout decidirá en qué parte de la
+// página mostrarlo.
 ob_start();
 ?>
 <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Catálogo">
@@ -32,6 +35,8 @@ ob_start();
         $stock = (int)($product['stock'] ?? 0);
         // Categoría simple basada en descripción o nombre
         $category = 'Joya';
+        // Buscamos la categoría en nombre y descripción sin distinguir mayúsculas ASCII. Usamos !==
+        // false porque una coincidencia al inicio vale 0.
         if (stripos($description, 'anillo') !== false || stripos($name, 'anillo') !== false) $category = 'Anillos';
         elseif (stripos($description, 'collar') !== false || stripos($name, 'collar') !== false) $category = 'Collares';
         elseif (stripos($description, 'pendiente') !== false || stripos($name, 'pendiente') !== false) $category = 'Pendientes';
@@ -66,6 +71,11 @@ ob_start();
     <?php endforeach; ?>
   <?php endif; ?>
 </section>
+<?php /* Dibuja los enlaces de página con los filtros y el total calculados para este listado. */ ?>
 <?php require __DIR__ . '/AdminPagination.php'; ?>
+<?php /* Recuperamos el HTML y cerramos el búfer. AdminLayout inserta esa cadena en su zona de
+   contenido. */ ?>
 <?php $adminContent = ob_get_clean(); ?>
+<?php /* Coloca el contenido de esta sección en el marco común con el menú y la cabecera de
+   administración. */ ?>
 <?php require __DIR__ . '/AdminLayout.php'; ?>

@@ -1,4 +1,5 @@
 <?php
+// Prepara los datos de una joya para ProductView. El ID de la URL identifica el artículo y el modelo comprueba su visibilidad.
 // La ficha combina una joya visible, su galería, la talla guardada y hasta cuatro sugerencias.
 $id = filter_var($_GET['id'], FILTER_VALIDATE_INT);
 $product = $id ? getArticleByIdApi($id) : false;
@@ -9,6 +10,7 @@ $pageTitle = $product['titol'];
 $loggedIn = !empty($_SESSION['user_id']);
 $preferredDiameter = null;
 if ($loggedIn && !empty($product['diametres'])) {
+    // Carga las consultas para el perfil y los datos de la cuenta. require_once evita repetir la carga.
     require_once __DIR__ . '/../../../model/AccountModel.php';
     $preferredDiameter = clientProfile((int) $_SESSION['user_id'])['diametre_anell'] ?? null;
 }

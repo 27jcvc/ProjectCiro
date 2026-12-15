@@ -1,4 +1,7 @@
 <?php
+// Genera las tarjetas de la primera carga. Conserva los mismos atributos de acción que shop-catalog.js para que los botones funcionen al paginar.
+// Carga la clase que representa una joya con su identificador, nombre, precio y demás datos.
+// require_once evita repetir la carga.
 require_once __DIR__ . '/../../model/Article.php';
 /**
  * ArticlesPage.php - Renderizado de artículos y paginación de la tienda.
@@ -9,6 +12,9 @@ require_once __DIR__ . '/../../model/Article.php';
 
 /**
  * Renderiza una tarjeta de artículo con el diseño de la tienda de Figma.
+ *
+ * @param Article $article Joya que se muestra en la tarjeta.
+ * @return string HTML de la tarjeta.
  */
 function renderArticleCard(Article $article): string
 {
@@ -34,12 +40,12 @@ function renderArticleCard(Article $article): string
                         data-tooltip="Afegir a favorits"
                         aria-label="Afegir a preferits: {$titolAttr}"
                         aria-pressed="false"
-                        onclick="toggleWishlist({$id}, this)">
+                    data-card-favorite="{$id}">
                         <span class="commerce-icon commerce-heart" aria-hidden="true"></span>
                     </button>
                 </div>
                 <button type="button"
-                    {$disabled} onclick="addToCart({$id}, 1, this)"
+                {$disabled} data-card-cart="{$id}"
                     aria-label="Afegir a la cistella: {$titolAttr}"
                     class="bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText text-xs md:text-sm px-3 py-1 rounded-md mb-2 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
                     {$label}
@@ -52,6 +58,9 @@ function renderArticleCard(Article $article): string
 
 /**
  * Renderiza las tarjetas de artículos dentro del grid ya existente en la vista.
+ *
+ * @param array $articles Colección de joyas que se muestran en la sección.
+ * @return void No devuelve ningún valor.
  */
 function renderArticleSection(array $articles): void
 {
@@ -78,6 +87,13 @@ function renderArticleSection(array $articles): void
  * Imprime la barra de paginación completa (selector + navegación) con el
  * diseño de Figma. Los enlaces llevan data-page para que shop.js los
  * intercepte y cargue los artículos por AJAX.
+ *
+ * @param int $articles_per_pagina Número de joyas por página, por ejemplo 6.
+ * @param int $currentPage Página activa, por ejemplo 2.
+ * @param int $nPages Total de páginas disponibles.
+ * @param array $opt_per_pagina Tamaños que ofrece el selector, por ejemplo [6, 12].
+ * @param array $params Parámetros actuales del catálogo, por ejemplo ['p' => 1, 'qt_pagines' => 6].
+ * @return void No devuelve ningún valor.
  */
 function imprimirPaginacionCompleta(int $articles_per_pagina, int $currentPage, int $nPages, array $opt_per_pagina, array $params): void
 {
@@ -115,7 +131,7 @@ function imprimirPaginacionCompleta(int $articles_per_pagina, int $currentPage, 
     }
 
     echo '<input type="hidden" name="p" value="1">';
-    echo '<select name="qt_pagines" id="qt_pagines_select" aria-label="Productes per pàgina" class="appearance-none bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText px-4 py-2 pr-9 rounded-lg font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2" onchange="this.form.submit()">';
+    echo '<select name="qt_pagines" id="qt_pagines_select" aria-label="Productes per pàgina" class="appearance-none bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText px-4 py-2 pr-9 rounded-lg font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">';
 
     foreach ($opcions as $cantidad) {
         $selected = ((int) $cantidad === $articles_per_pagina) ? ' selected' : '';
@@ -172,9 +188,12 @@ function imprimirPaginacionCompleta(int $articles_per_pagina, int $currentPage, 
     echo '</nav>';
     echo '</section>';
 }
-
 /**
- * Conserva los parámetros actuales de la URL y aplica los cambios indicados.
+ * Aplica los cambios a los filtros actuales y codifica los parámetros para el enlace.
+ *
+ * @param array $params Parámetros actuales del catálogo, por ejemplo ['p' => 1, 'qt_pagines' => 6].
+ * @param array $canvis Claves que se sustituyen, por ejemplo ['p' => 2] para ir a la segunda página.
+ * @return string Consulta que empieza por ? y conserva los filtros válidos.
  */
 function urlPaginacio(array $params, array $canvis): string
 {
@@ -188,5 +207,7 @@ function urlPaginacio(array $params, array $canvis): string
 
     $params = array_merge($params, $canvis);
 
+    // Construimos la parte que sigue a ? en la URL. Un signo & escrito en la búsqueda se codifica
+    // como %26 para no crear otro parámetro.
     return '?' . http_build_query($params);
 }

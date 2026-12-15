@@ -1,3 +1,4 @@
+/* Estilos de las páginas públicas, incluida la galería y las acciones de la ficha de producto. */
 .ciro-site {
     background: #ded4ca;
     color: #1f1f1f;
@@ -164,12 +165,7 @@ a.jewel-photo:hover img {transform:scale(1.05)}
 .product-page button:disabled,[data-article-id] button:disabled {opacity:.55;cursor:not-allowed}
 .product-access {padding:22px;border:1px solid var(--line);border-radius:10px;background:#ffffff30}
 .product-access h2 {font-size:20px}
-.product-access p,#product-login p {margin:14px 0 20px;line-height:1.55;font-size:15px}
-#product-login {margin:auto;background:#f8f3ee;color:#241e1c;border-radius:14px;width:min(460px,92vw);text-align:center}
-#product-login form {padding:44px 30px 28px}
-#product-login::backdrop {background:#1a0a0d8c}
-#product-login .product-action {margin-bottom:14px}
-.product-close {position:absolute;right:16px;top:10px;font-size:24px}
+.product-access p {margin:14px 0 20px;line-height:1.55;font-size:15px}
 .product-related {margin-top:60px;border-top:1px solid var(--line);padding-top:36px}
 .product-related>div {display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:26px}
 .product-notices [role=alert] button {color:inherit}

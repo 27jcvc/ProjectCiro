@@ -1,4 +1,5 @@
 <?php
+// Configuración de cuenta. Las secciones separan la edición del perfil, el cambio de contraseña y la eliminación de la cuenta.
 $tabs = [
     'profile' => ['Perfil', 'fa-regular fa-user'],
     'password' => ['Contrasenya', 'fa-solid fa-lock'],

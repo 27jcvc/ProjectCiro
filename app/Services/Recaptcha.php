@@ -1,4 +1,6 @@
 <?php
+// La clave pública identifica el formulario en el navegador. El método verify comprueba la respuesta en el servidor.
+// configured e isTest permiten distinguir la configuración disponible y el modo de prueba.
 
 namespace App\Services;
 
@@ -6,12 +8,24 @@ final class Recaptcha
 {
     private const ENDPOINT = 'https://www.google.com/recaptcha/api/siteverify';
 
+    /**
+     * Configura las claves del captcha y el modo de pruebas.
+     *
+     * @param string $siteKey Clave pública del formulario.
+     * @param string $secretKey Clave secreta del servidor.
+     * @param bool $testing true para activar el modo de pruebas.
+     */
     public function __construct(
         private string $siteKey,
         private string $secretKey,
         private bool $testing = false
     ) {}
 
+    /**
+     * Construye el verificador con la configuración del proyecto.
+     *
+     * @return self Instancia configurada.
+     */
     public static function configured(): self
     {
         $path = __DIR__ . '/../../config/.recaptcha.ini';
@@ -31,17 +45,32 @@ final class Recaptcha
         return new self($site, $secret);
     }
 
+    /**
+     * Obtiene la clave que necesita el formulario.
+     *
+     * @return string Clave pública.
+     */
     public function publicKey(): string
     {
         return $this->secretKey !== '' && function_exists('curl_init') ? $this->siteKey : '';
     }
 
+    /**
+     * Consulta el modo del verificador.
+     *
+     * @return bool true en pruebas.
+     */
     public function isTest(): bool
     {
         return $this->testing;
     }
 
-    /** true = válido, false = rechazado, null = servicio no disponible. */
+    /**
+     * true = válido, false = rechazado, null = servicio no disponible.
+     *
+     * @param string $response Respuesta del captcha enviada por el navegador.
+     * @return bool|null true si se acepta, false si se rechaza o null si no se pudo verificar.
+     */
     public function verify(string $response): ?bool
     {
         if ($this->publicKey() === '') return null;
@@ -51,6 +80,8 @@ final class Recaptcha
         if (!$request) return null;
         curl_setopt_array($request, [
             CURLOPT_POST => true,
+            // Codificamos los campos del formulario para el cuerpo de la petición POST al servicio de
+            // verificación.
             CURLOPT_POSTFIELDS => http_build_query(['secret' => $this->secretKey, 'response' => $response]),
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 3,

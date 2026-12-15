@@ -1,5 +1,8 @@
 <?php
+// Autenticación para consumidores de la API REST. La pantalla de acceso de la tienda sigue otro recorrido por Auth/LoginController.php.
 // Respuestas JSON para /auth. La web utiliza los controladores de Auth y sesiones PHP.
+// Carga las consultas para las cuentas, las credenciales y los accesos persistentes. require_once
+// evita repetir la carga.
 require_once __DIR__ . '/../../../model/UserModel.php';
 
 // AUTH

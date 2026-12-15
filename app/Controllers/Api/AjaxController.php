@@ -1,5 +1,10 @@
 <?php
+// Atiende operaciones de la interfaz sin recargar la página. ajax_action identifica la operación solicitada.
+// La respuesta JSON permite al JavaScript distinguir un resultado correcto de un error y actualizar solo la parte afectada.
+// Carga las consultas para la relación entre usuarios y joyas favoritas. require_once evita repetir
+// la carga.
 require_once __DIR__ . '/../../../model/FavoritesModel.php';
+// Carga las consultas para las joyas visibles, los filtros y la disponibilidad.
 require_once __DIR__ . '/../../../model/CatalogModel.php';
 /**
  * AjaxController.php - Endpoints AJAX per peticions asíncrones
@@ -7,12 +12,22 @@ require_once __DIR__ . '/../../../model/CatalogModel.php';
  * @package ProjectCiro\Controllers\Api
  */
 
+// Carga las consultas para la lectura y escritura de artículos por ID.
 require_once __DIR__ . '/../../../model/ArticleModel.php';
+// Carga las consultas para las cuentas, las credenciales y los accesos persistentes.
 require_once __DIR__ . '/../../../model/UserModel.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 
+/**
+ * Envía datos y un mensaje opcional en el formato que espera la tienda.
+ * El tipo never indica que la respuesta termina aquí y no se añade HTML al JSON.
+ *
+ * @param mixed $data Datos de la respuesta, por ejemplo ['id' => 12].
+ * @param string $message Mensaje que se comunica al recibir la respuesta.
+ * @return never Finaliza la petición tras emitir JSON.
+ */
 function ajaxSuccess(mixed $data = null, string $message = ''): never {
     echo json_encode([
         'success' => true,
@@ -22,6 +37,14 @@ function ajaxSuccess(mixed $data = null, string $message = ''): never {
     exit;
 }
 
+/**
+ * Comunica un error al cliente AJAX.
+ *
+ * @param string $message Mensaje que se comunica al recibir la respuesta.
+ * @param int $code Código HTTP, por ejemplo 400 para una petición incorrecta.
+ * @param mixed $errors Detalles del fallo, por ejemplo los campos inválidos.
+ * @return never Finaliza la petición tras emitir JSON.
+ */
 function ajaxError(string $message, int $code = 400, mixed $errors = null): never {
     http_response_code($code);
     echo json_encode([
@@ -42,11 +65,13 @@ try {
         case 'cart_remove':
         case 'cart_get':
         case 'cart_clear':
+            // Delega las operaciones AJAX de la cesta en el controlador que gestiona las cantidades.
             require __DIR__ . '/CartController.php';
             break;
 
         case 'wishlist_toggle':
         case 'wishlist_get':
+            // Delega las operaciones AJAX de favoritos en el controlador que gestiona las joyas guardadas.
             require __DIR__ . '/WishlistController.php';
             break;
 
@@ -80,10 +105,14 @@ try {
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') ajaxError('Método no permitido', 405);
 
             $articleId = filter_var($_POST['article_id'] ?? '', FILTER_VALIDATE_INT);
+            // Los valores del formulario llegan como texto. Convertimos "1" y "0"
+            // en true y false antes de pasar la visibilidad al modelo.
             $available = filter_var($_POST['available'] ?? '', FILTER_VALIDATE_BOOLEAN);
 
             if (!$articleId) ajaxError('ID de artículo inválido', 400);
 
+            // El interruptor solo cambia la visibilidad pública. Las unidades
+            // disponibles se modifican por separado en el formulario de edición.
             if (!setArticleAvailability($articleId, $available)) {
                 ajaxError('Artículo no encontrado', 404);
             }

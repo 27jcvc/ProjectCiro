@@ -1,6 +1,8 @@
 <?php
+// Prepara las direcciones de la cuenta. Al leer el formulario distingue el ID de la dirección del ID del usuario que ha iniciado sesión.
 // Una dirección nueva puede sugerir el teléfono del perfil. Las direcciones guardadas mantienen su propio número.
 
+// Carga las consultas para las direcciones guardadas del cliente. require_once evita repetir la carga.
 require_once __DIR__ . '/../../../model/AddressesModel.php';
 $userId = (int) $_SESSION['user_id'];
 $action = $_GET['addr_action'] ?? 'list';
@@ -40,6 +42,7 @@ if ($action === 'delete' && $addressId) {
 $addresses = listClientAddresses($userId);
 $editAddress = null;
 if ($action === 'create') {
+    // Carga las consultas para el perfil y los datos de la cuenta.
     require_once __DIR__ . '/../../../model/AccountModel.php';
     $defaultPhone = clientProfile($userId)['telefon'] ?? '';
 }

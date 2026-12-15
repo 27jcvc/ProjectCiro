@@ -1,4 +1,5 @@
 <?php
+// Entrada del panel de cliente. La sección solicitada determina qué controlador prepara el contenido dentro de ClientLayout.
 // Verifica el acceso y el formulario antes de delegar. Cada sección devuelve los datos de su vista.
 /**
  * ClientController.php - Controlador del panel de cliente
@@ -6,7 +7,10 @@
  * @package ProjectCiro\Controllers\Client
  */
 
+// Carga las consultas para las cuentas, las credenciales y los accesos persistentes. require_once
+// evita repetir la carga.
 require_once __DIR__ . '/../../../model/UserModel.php';
+// Carga las consultas para la lectura y escritura de artículos por ID.
 require_once __DIR__ . '/../../../model/ArticleModel.php';
 
 // Verificar que el usuario ha iniciado sesión
@@ -62,11 +66,14 @@ if (!is_string($clientPage)) renderSiteError(404);
 if (!isset($standalone[$clientPage])) {
     if (!isset($pages[$clientPage])) renderSiteError(404);
     $section = $pages[$clientPage];
+    // El controlador de la sección devuelve los datos para su vista. Por ejemplo, Orders selecciona
+    // OrdersController.php.
     $data = require __DIR__ . '/' . $section . 'Controller.php';
 }
 
 // Calculamos los contadores después de procesar la sección para reflejar los cambios del carrito y de favoritos.
 $cartCount = \App\Services\Cart::count($_SESSION['cart'] ?? []);
+// Carga las consultas para la relación entre usuarios y joyas favoritas.
 require_once __DIR__ . '/../../../model/FavoritesModel.php';
 $_SESSION['wishlist'] = clientFavoriteIds((int) $_SESSION['user_id']);
 $wishlistCount = count($_SESSION['wishlist']);

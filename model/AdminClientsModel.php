@@ -1,7 +1,13 @@
 <?php
+// Operaciones del administrador sobre clientes. El listado permite localizar cuentas y deleteClient actúa sobre la cuenta seleccionada.
 
 /**
- * @return array{0:array,1:int} Clientes de la página y total de resultados.
+ * Filtra y pagina los clientes del panel.
+ *
+ * @param int $page Página solicitada, por ejemplo 2.
+ * @param int $perPage Registros por página, por ejemplo 10.
+ * @param string $search Texto de búsqueda, vacío para omitir el filtro.
+ * @return array{0:array,1:int} Par [clientes de la página, total de coincidencias].
  */
 function listAdminClients(int $page, int $perPage, string $search): array
 {
@@ -35,6 +41,12 @@ function listAdminClients(int $page, int $perPage, string $search): array
     return [$users, $total];
 }
 
+/**
+ * Elimina el cliente seleccionado en administración.
+ *
+ * @param int|string $id Identificador del registro, por ejemplo 12.
+ * @return void No devuelve ningún valor.
+ */
 function deleteClient($id): void
 {
     $pdo = Database::getConnection();

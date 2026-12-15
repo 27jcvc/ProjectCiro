@@ -1,3 +1,4 @@
+<?php /* Los bloques de cifras y usuarios recientes se alimentan de las consultas de AdminDashboardModel. */ ?>
 
 <!-- STATS CARDS -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -78,6 +79,7 @@
                                     <?= htmlspecialchars($user['rol']) ?>
                                 </span>
                             </td>
+<?php /* strtotime interpreta la fecha almacenada y date la presenta como día, mes y año. */ ?>
                             <td class="px-4 py-3 text-colorSubtitol"><?= date('d M Y', strtotime($user['created_at'])) ?></td>
                         </tr>
                     <?php endforeach; ?>

@@ -1,7 +1,9 @@
+/* Acciones compartidas por la ficha y la confirmación de borrado. */
 .jd-back {display:block;margin-bottom:10px;font-size:13px;color:#62564f}
 .jd-btn {display:inline-flex;align-items:center;justify-content:center;min-width:110px;padding:11px 20px;background:white;border:1px solid #ded9d3;border-radius:10px;font-size:14px;font-weight:500}
 .jd-primary {background:#591d25;border-color:#591d25;color:white}
 .jd-btn:hover,.jd-back:hover {filter:brightness(.92);text-decoration:underline}
+/* Galería e información en dos columnas que se apilan en pantallas estrechas. */
 .jd-detail {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;font-size:14px;overflow-wrap:anywhere}
 .jd-detail section,#jd-delete {background:white;border-radius:12px;padding:22px;box-shadow:0 6px 22px #591d250a}
 .jd-cover,.jd-thumbs>* {display:grid;place-items:center;position:relative;overflow:hidden;background:#f5f2eb;border-radius:9px;color:#746962}

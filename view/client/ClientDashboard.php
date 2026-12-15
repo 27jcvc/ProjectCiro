@@ -1,3 +1,4 @@
+<?php /* Resumen de la cuenta dentro del panel. ClientLayout mantiene la navegación al cambiar de sección. */ ?>
 
 <!-- WELCOME SECTION -->
 <section
@@ -5,6 +6,8 @@
     aria-label="Benvinguda">
     <div class="flex items-center gap-4">
         <span
+<?php /* substr toma los dos primeros bytes y strtoupper convierte las letras ASCII a mayúsculas. Por
+   ejemplo, Julia da JU. */ ?>
             class="flex size-11 items-center justify-center rounded-full bg-colorFons text-sm font-bold text-colorPrimary"><?= strtoupper(substr($userName, 0, 2)) ?></span>
         <div>
             <p class="text-2xl font-medium italic">Hola, <?= htmlspecialchars($userName) ?></p>

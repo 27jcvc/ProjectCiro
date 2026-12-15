@@ -1,3 +1,4 @@
+/* Presentación de las secciones de configuración del cliente y sus controles de edición. */
 .settings-panel { container-type: inline-size; }
 .settings-tabs {
     display: grid;

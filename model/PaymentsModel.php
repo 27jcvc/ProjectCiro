@@ -1,5 +1,12 @@
 <?php
+// Métodos de pago guardados por el cliente. Listar, editar o eliminar estos registros forma parte del mantenimiento de la cuenta.
 
+/**
+ * Consulta los métodos de pago del cliente.
+ *
+ * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @return array Lista de métodos guardados.
+ */
 function listClientPayments(int $userId): array
 {
     $pdo = Database::getConnection();
@@ -18,6 +25,13 @@ function listClientPayments(int $userId): array
     return $paymentMethods;
 }
 
+/**
+ * Retira un método de pago de la cuenta.
+ *
+ * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $id Identificador del registro, por ejemplo 12.
+ * @return void No devuelve ningún valor.
+ */
 function deleteClientPayment(int $userId, int $id): void
 {
     $pdo = Database::getConnection();
@@ -27,7 +41,11 @@ function deleteClientPayment(int $userId, int $id): void
 
 /**
  * El controlador ya ha enmascarado el número antes de llegar al modelo.
- * @param array $values Tipo, titular, número enmascarado, caducidad y marca de principal.
+ *
+ * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int|null $id ID del método o null para crear uno.
+ * @param array $values En orden, tipo, titular, número enmascarado, caducidad y marca de principal.
+ * @return void No devuelve ningún valor.
  */
 function saveClientPayment(int $userId, ?int $id, array $values): void
 {

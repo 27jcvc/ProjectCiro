@@ -1,8 +1,11 @@
 <?php
+// Inicia la recuperación de acceso. Es un flujo distinto del cambio de contraseña de un usuario que ya tiene sesión.
 // El primer paso pide un correo. El segundo comprueba el enlace antes de mostrar o procesar el formulario.
 use App\Services\PasswordRecovery;
 use App\Services\RememberMe;
 
+// Carga las consultas para las cuentas, las credenciales y los accesos persistentes. require_once
+// evita repetir la carga.
 require_once __DIR__ . '/../../../model/UserModel.php';
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');

@@ -1,3 +1,4 @@
+// Comprueba las respuestas del servidor local. Requiere que la aplicación esté funcionando en XAMPP.
 // Ejecutar con Apache y MariaDB en marcha. Usa una sesión de carrito nueva y no crea cuentas.
 import assert from 'node:assert/strict';
 

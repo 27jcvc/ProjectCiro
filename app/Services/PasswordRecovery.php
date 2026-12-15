@@ -1,9 +1,16 @@
 <?php
+// Gestiona la solicitud de recuperación. Para seguir el recorrido desde el formulario, empieza en ForgotPasswordController y busca la llamada a request.
 namespace App\Services;
 
 final class PasswordRecovery
 {
     // El dominio del enlace procede de la configuración, nunca de la cabecera Host.
+    /**
+     * Tramita la solicitud de recuperación por correo.
+     *
+     * @param string $email Correo de la cuenta, por ejemplo ana@example.com.
+     * @return bool Resultado de la tramitación.
+     */
     public static function request(string $email): bool
     {
         $path = dirname(__DIR__, 2) . '/config/.env';
@@ -36,6 +43,8 @@ final class PasswordRecovery
                 $dir = sys_get_temp_dir() . '/ProjectCiro-mail';
                 if (is_dir($dir) || mkdir($dir, 0700, true)) {
                     foreach (glob($dir . '/reset-*.eml') ?: [] as $old) {
+                        // Comparamos la última modificación del correo temporal con la hora actual menos 3600
+                        // segundos. Solo se eliminan archivos de más de una hora.
                         if (filemtime($old) < time() - 3600) unlink($old);
                     }
                     $file = $dir . '/reset-' . bin2hex(random_bytes(12)) . '.eml';

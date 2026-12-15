@@ -2,16 +2,28 @@
 // Ejecutar con php tests/mvc.php. No requiere servidor web ni modifica cuentas.
 if (PHP_SAPI !== 'cli') exit;
 $root = dirname(__DIR__);
+// Carga el ayudante que convierte una plantilla PHP y sus datos en HTML.
 require_once $root . '/app/Helpers/View.php';
+// Carga el ayudante de formato para comprobar la presentación de los datos.
 require_once $root . '/app/Helpers/Format.php';
+// Carga las reglas de la cesta para probar el cálculo de cantidades e importes.
 require_once $root . '/app/Services/Cart.php';
+// Carga las reglas de acceso para comprobar cuándo se requiere el desafío adicional.
 require_once $root . '/app/Services/LoginAttempts.php';
+// Lee las opciones de ordenación que comparten el catálogo y las preferencias de la cuenta.
 require_once $root . '/config/shop_orders.php';
 
 use App\Helpers\View;
 use App\Services\Cart;
 use App\Services\LoginAttempts;
 
+/**
+ * Comprueba una condición de la prueba e informa del resultado.
+ *
+ * @param bool $ok true si la comprobación se cumple.
+ * @param string $message Descripción de la condición comprobada.
+ * @return void No devuelve ningún valor.
+ */
 function check(bool $ok, string $message): void
 {
     if (!$ok) throw new RuntimeException($message);
@@ -21,6 +33,7 @@ set_error_handler(static function ($level, $message, $file, $line) {
     throw new ErrorException($message, 0, $level, $file, $line);
 });
 
+// El archivo devuelve el mapa de acciones y alias. La asignación guarda ese array en $routes.
 $routes = require $root . '/config/routes.php';
 foreach ($routes['actions'] as $name => $controller) {
     check(is_file("$root/app/Controllers/$controller.php"), "Falta el controlador de $name");
@@ -52,6 +65,8 @@ foreach (['view', 'app/Controllers', 'model'] as $layer) {
 $_SESSION = ['csrf_token' => 'real', 'user_nom' => 'A & B', 'user_id' => 42];
 $user = ['nom'=>'<Cliente>', 'email'=>'test@example.invalid', 'telefon'=>'',
     'diametre_anell'=>'17.2', 'ordre_botiga'=>'name-asc', 'joies_pagina'=>12];
+// Recoge la lista de diámetros permitidos para que el formulario y la validación usen las mismas
+// medidas.
 $sizes = require $root . '/config/ring_sizes.php';
 $preferences = View::capture('client/ClientPreferences', compact('sizes', 'user'));
 check(substr_count($preferences, ' selected') === 3, 'Preferencias sin seleccionar');
@@ -62,6 +77,7 @@ foreach (['profile', 'password', 'delete_account'] as $action) {
     if ($action === 'profile') check(str_contains($html, '&lt;Cliente&gt;'), 'Nombre sin escapar');
 }
 
+// Álex Vidal debe producir ÁV. Esta prueba comprueba que la vocal acentuada se conserva.
 check(\App\Helpers\Format::initials('Àlex Vidal') === 'ÀV', 'Iniciales con acentos');
 check(\App\Helpers\Format::price('1234.5') === '1.234,50 €', 'Precio en euros');
 $cart = [1=>2, 2=>['quantity'=>3, 'preu'=>12.50]];

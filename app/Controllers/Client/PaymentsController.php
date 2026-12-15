@@ -1,6 +1,8 @@
 <?php
+// Gestiona los métodos de pago del panel. La vista ClientPayments.php presenta las opciones y los formularios de la cuenta.
 // Recibe formularios del panel. El modelo filtra por cuenta y solo conserva el número enmascarado.
 
+// Carga las consultas para los métodos de pago de la cuenta. require_once evita repetir la carga.
 require_once __DIR__ . '/../../../model/PaymentsModel.php';
 $userId = (int) $_SESSION['user_id'];
 $action = $_GET['pay_action'] ?? 'list';

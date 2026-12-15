@@ -1,4 +1,5 @@
 <?php
+// Procesa el alta de una cuenta. El formulario recoge los datos y el modelo se encarga de guardarlos.
 /**
  * RegisterController.php - Controlador de registro de usuarios
  * 
@@ -12,6 +13,8 @@
  */
 
 // Procesar TODO antes de cualquier output
+// Carga las consultas para las cuentas, las credenciales y los accesos persistentes. require_once
+// evita repetir la carga.
 require_once __DIR__ . '/../../../model/UserModel.php';
 
 // Si s'arriba des del modal de preferits, tornar a la botiga després del registre.

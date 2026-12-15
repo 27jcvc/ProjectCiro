@@ -1,4 +1,5 @@
 <?php
+// Desglose de una sola compra. Relaciona los datos del pedido con sus artículos para explicar el importe al cliente.
 if (!$order) {
     echo '<div class="text-center py-12 text-muted">Comanda no trobada</div>';
     return;
@@ -19,6 +20,8 @@ $statusInfo = $statusLabels[$order['estat'] ?? 'pendent'] ?? ['label' => 'Descon
 <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-col gap-1">
         <h1 class="text-[26px] font-medium italic leading-tight">Comanda #<?= (int) $order['id'] ?></h1>
+<?php /* strtotime interpreta la fecha de creación de la compra y date la presenta con el formato de
+   la ficha. */ ?>
         <p class="text-sm text-muted">Realitzada el <?= date('d M Y H:i', strtotime($order['created_at'])) ?></p>
     </div>
     <a href="index.php?action=client&client_page=orders" class="text-sm text-colorPrimary hover:underline">← Tornar a
@@ -151,6 +154,8 @@ $statusInfo = $statusLabels[$order['estat'] ?? 'pendent'] ?? ['label' => 'Descon
         <div class="mb-6 relative">
             <div class="absolute left-[-11px] top-1 size-4 rounded-full bg-green-500"></div>
             <p class="text-sm font-medium">Comanda realitzada</p>
+<?php /* Cada paso del pedido usa su propia fecha. strtotime la convierte y date muestra el día y la
+   hora del evento. */ ?>
             <p class="text-xs text-muted"><?= date('d M Y H:i', strtotime($order['created_at'])) ?></p>
         </div>
         <?php if (($order['estat'] ?? '') !== 'pendent'): ?>

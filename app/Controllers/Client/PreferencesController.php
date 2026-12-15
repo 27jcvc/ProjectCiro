@@ -1,7 +1,12 @@
 <?php
+// Gestiona los valores que personalizan el catálogo al iniciar sesión, como el orden, la cantidad por página y la medida del anillo.
 // Las opciones permitidas se comparten con el catálogo y el editor de joyas.
+// Carga las consultas para el perfil y los datos de la cuenta. require_once evita repetir la carga.
 require_once __DIR__ . '/../../../model/AccountModel.php';
+// Lee las opciones de ordenación que comparten el catálogo y las preferencias de la cuenta.
 require_once __DIR__ . '/../../../config/shop_orders.php';
+// Recoge la lista de diámetros permitidos para que el formulario y la validación usen las mismas
+// medidas.
 $sizes = require __DIR__ . '/../../../config/ring_sizes.php';
 $userId = (int) $_SESSION['user_id'];
 $user = clientProfile($userId);

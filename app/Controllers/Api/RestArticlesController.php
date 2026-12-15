@@ -1,6 +1,9 @@
 <?php
+// Operaciones de la API REST sobre artículos. Para seguir una petición empieza por ApiController y después localiza aquí el método HTTP correspondiente.
 // Los cambios de catálogo requieren el rol de administración validado por la API.
+// Carga las consultas para los artículos expuestos por la API. require_once evita repetir la carga.
 require_once __DIR__ . '/../../../model/ApiArticleModel.php';
+// Carga las consultas para las joyas visibles, los filtros y la disponibilidad.
 require_once __DIR__ . '/../../../model/CatalogModel.php';
 
 // ARTICLES
@@ -12,6 +15,7 @@ if (preg_match('~^/articles/?$~', $path)) {
             $offset = ($page - 1) * $limit;
             $search = $_GET['search'] ?? '';
             $sort = $_GET['sort'] ?? 'id';
+            // Normalizamos el orden a mayúsculas para comparar asc y ASC del mismo modo.
             $order = strtoupper($_GET['order'] ?? 'DESC');
 
             $articles = getArticlesApi($limit, $offset, $search, $sort, $order);
@@ -86,6 +90,12 @@ elseif (preg_match('~^/articles/(\d+)/?$~', $path, $matches)) {
 
 apiError('Endpoint no trobat', 404);
 
+/**
+ * Valida y normaliza los campos de la joya.
+ *
+ * @param array $data Campos de entrada como titol, cos, preu e imatge.
+ * @return array Campos titol, cos, preu e imatge.
+ */
 function validateArticleInput(array $data): array {
     $titol = trim($data['titol'] ?? '');
     $cos = trim($data['cos'] ?? '');

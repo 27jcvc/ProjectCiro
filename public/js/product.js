@@ -1,6 +1,7 @@
 // Conecta la galería y el selector de unidades con las acciones compartidas de shop.js.
 (() => {
     const page = document.querySelector('.product-page');
+    // PHP deja el ID de la joya en data-product. Lo convertimos a número para las acciones de tienda.
     const id = Number(page.dataset.product);
     const thumbs = page.querySelectorAll('.product-gallery button');
     thumbs.forEach(button => button.onclick = () => {
@@ -13,22 +14,22 @@
     });
     const fav = page.querySelector('[data-preferits]');
     if (fav) fav.onclick = () => window.toggleWishlist(id, fav);
-    const dialog = page.querySelector('dialog');
     const quantity = page.querySelector('output');
     const heart = page.querySelector('.product-heart');
 
-    page.querySelectorAll('[data-product-login]').forEach(button => {
-        button.onclick = () => dialog.showModal();
-    });
-    if (dialog) {
-        dialog.onclick = event => {
-            if (event.target === dialog) dialog.close();
-        };
-        // Las recomendaciones de la ficha usan el mismo aviso de acceso.
-        page.querySelectorAll('.product-related button').forEach(button => {
-            button.onclick = () => dialog.showModal();
+    // La vista marca el corazón con data-product-login solo cuando se visita sin sesión.
+    if (heart.hasAttribute('data-product-login')) {
+        // El catálogo gestiona los corazones de las recomendaciones por delegación.
+        page.querySelectorAll('[data-product-login], .product-related [data-card-cart]').forEach(button => {
+            button.addEventListener('click', event => {
+                // Evita que el mismo clic llegue al gestor de la tienda y añada la joya a la cesta.
+                event.stopPropagation();
+                // Pasamos el botón para que el foco pueda volver a él al cerrar el aviso.
+                window.ShopJS.openAuthModal(button);
+            });
         });
     } else {
+        // Con sesión, el corazón añade o quita la joya de favoritos.
         heart.onclick = () => window.toggleWishlist(id, heart);
     }
     page.querySelectorAll('[data-step]').forEach(button => {

@@ -1,3 +1,4 @@
+// Sincroniza la previsualización de las fotos del editor. La validación definitiva se realiza en JewelPhotos.php.
 // Conserva las fotos de la base de datos por índice y las nuevas como File hasta enviar el formulario.
 (() => {
     const form = document.querySelector('#jewel');

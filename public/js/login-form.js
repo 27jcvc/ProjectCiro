@@ -1,3 +1,4 @@
+// Avisos del formulario de acceso. Los errores de campo se muestran junto al dato y los mensajes generales afectan al formulario completo.
 /**
  * login-form.js - Validació simple per formulari de login
  * 

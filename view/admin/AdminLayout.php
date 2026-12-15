@@ -34,19 +34,29 @@ $navItem = static function (string $page, string $label) use ($currentPage): str
 <html lang="es" class="scroll-smooth">
 
 <head>
+<?php /* Incluye el enlace al icono de la pestaña. Cambiarlo en Favicon.php actualiza todas las páginas. */ ?>
+    <?php require __DIR__ . '/../shared/Favicon.php'; ?>
   <meta charset="UTF-8">
   <meta name="csrf-token" content="<?= htmlspecialchars($csrfToken ?? '') ?>">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php /* ucfirst pone en mayúscula la primera letra del apartado para el título de la pestaña. Por
+   ejemplo, products pasa a Products. */ ?>
   <title>Admin - <?= ucfirst($currentPage) ?> | Ciro</title>
   <!-- FIX: al servirse todo a través de index.php, "../../public" apuntaba fuera del proyecto (404). La ruta correcta es relativa a la raíz. -->
   <link href="./public/src/output.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="./public/css/icons.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap"
     rel="stylesheet">
+<?php /* Carga los estilos y el script del menú de cuenta que se mostrará en la cabecera. */ ?>
     <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
-  <?php if ($currentPage === 'products'): ?><link rel="stylesheet" href="./public/css/admin-jewel.css"><link rel="stylesheet" href="./public/css/admin-detail.css"><?php endif ?>
+  <?php if (isset($jewelForm) || isset($jewelNotice)): ?>
+    <link rel="stylesheet" href="./public/css/admin-jewel.css">
+  <?php endif ?>
+  <?php if (isset($adminBackUrl) || isset($deleteTarget)): ?>
+    <link rel="stylesheet" href="./public/css/admin-detail.css">
+  <?php endif ?>
 </head>
 
 <body class="min-h-screen bg-colorFons font-inter text-ink antialiased">
@@ -90,6 +100,7 @@ $navItem = static function (string $page, string $label) use ($currentPage): str
         </label>
         <div class="flex shrink-0 items-center gap-5">
           <div class="flex items-center gap-3">
+<?php /* Inserta el menú de la cuenta en la cabecera que está usando el visitante. */ ?>
             <?php require __DIR__ . '/../shared/AccountMenu.php'; ?>
           </div>
         </div>
@@ -112,12 +123,17 @@ $navItem = static function (string $page, string $label) use ($currentPage): str
           <p role="status" class="jewel-note"><?= htmlspecialchars($jewelNotice) ?></p>
         <?php endif ?>
         <?= $adminContent ?>
+<?php /* Solo cuando hay una joya seleccionada para borrar, añade el diálogo de confirmación al listado. */ ?>
         <?php if (isset($deleteTarget)) require __DIR__ . '/AdminProductsDelete.php'; ?>
       </main>
     </div>
   </div>
 
-  <!-- FIX: misma ruta incorrecta que el CSS (../../public/js). -->
+  <?php if (isset($adminBackUrl) || isset($deleteTarget)): ?>
+    <script defer src="./public/js/admin-detail.js"></script>
+  <?php endif ?>
+<?php /* filemtime lee la última modificación del archivo en el servidor. Al cambiar el valor de ?v=,
+   el navegador solicita la versión nueva. */ ?>
   <script src="./public/js/pages.js?v=<?= filemtime(__DIR__ . '/../../public/js/pages.js') ?>"></script>
 </body>
 

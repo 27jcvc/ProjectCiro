@@ -1,7 +1,11 @@
 <?php
+// shopOrderSummary reúne el resumen de compra que solicita la tienda. Las consultas del catálogo están separadas en CatalogModel.
 
 /**
- * @return array{0:int,1:array|null} Pedidos en curso y último pedido para la bienvenida de la tienda.
+ * Resume el seguimiento de pedidos en la tienda.
+ *
+ * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @return array{0:int,1:array|null} Par [pedidos en curso, último pedido].
  */
 function shopOrderSummary(int $userId): array
 {

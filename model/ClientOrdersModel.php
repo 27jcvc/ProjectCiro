@@ -1,7 +1,15 @@
 <?php
+// Consultas de compras del cliente. Al seguir un pedido, distingue los datos generales de la compra de las líneas correspondientes a cada artículo.
 
 /**
  * Reúne el listado filtrado y los indicadores de cuenta usados por ClientOrders. Los filtros del listado no cambian la identidad de la cuenta.
+ *
+ * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $page Página solicitada, por ejemplo 2.
+ * @param int $perPage Registros por página, por ejemplo 10.
+ * @param string $search Texto de búsqueda, vacío para omitir el filtro.
+ * @param string $statusFilter Estado por el que se filtran los pedidos.
+ * @return array Pedidos y datos del resumen del cliente.
  */
 function clientOrderSummary(int $userId, int $page, int $perPage, string $search, string $statusFilter): array
 {
@@ -130,7 +138,11 @@ function clientOrderSummary(int $userId, int $page, int $perPage, string $search
 }
 
 /**
- * @return array{0:array|false|null,1:array} Cabecera de la cuenta solicitada y líneas del pedido.
+ * Consulta un pedido del cliente y sus líneas.
+ *
+ * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $orderId ID del pedido, por ejemplo 42.
+ * @return array{0:array|false|null,1:array} Par [pedido, artículos].
  */
 function clientOrderDetail(int $userId, int $orderId): array
 {
@@ -158,6 +170,12 @@ function clientOrderDetail(int $userId, int $orderId): array
     return [$order, $items];
 }
 
+/**
+ * Calcula los indicadores de la cuenta.
+ *
+ * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @return array Totales del panel del cliente.
+ */
 function clientDashboardTotals(int $userId): array
 {
     // Estadístiques del client

@@ -1,3 +1,4 @@
+<?php /* Una fila por joya. La cantidad indica unidades y el precio unitario permite calcular el importe de esa fila. */ ?>
 
 <!-- WELCOME SECTION -->
 <section
@@ -5,6 +6,8 @@
     aria-label="Benvinguda">
     <div class="flex items-center gap-4">
         <span
+<?php /* App\Helpers\Format identifica la clase que prepara el avatar. ::initials llama a su método
+   estático sin crear un objeto. Por ejemplo, Ana Ruiz da AR. */ ?>
             class="flex size-11 items-center justify-center rounded-full bg-colorFons text-sm font-bold text-colorPrimary"><?= htmlspecialchars(\App\Helpers\Format::initials($userName)) ?></span>
         <div>
             <p class="text-2xl font-medium italic">Hola, <?= htmlspecialchars($userName) ?></p>
@@ -54,9 +57,9 @@
                             <td class="py-5">
                                 <div class="flex gap-4">
                                     <?php if ($item['imatge']): ?>
-                                        <span class="size-[90px] shrink-0 rounded-xl bg-cover bg-center"
-                                            style="background-image: url('<?= htmlspecialchars($item['imatge']) ?>')" role="img"
-                                            aria-label="<?= htmlspecialchars($item['titol']) ?>"></span>
+                            <img class="size-[90px] shrink-0 rounded-xl object-cover"
+                                src="<?= htmlspecialchars($item['imatge']) ?>"
+                                alt="<?= htmlspecialchars($item['titol']) ?>">
                                     <?php else: ?>
                                         <span
                                             class="size-[90px] shrink-0 rounded-xl bg-colorPrimary flex items-center justify-center"
@@ -67,6 +70,8 @@
                                     <div class="pt-1">
                                         <p class="text-[13px] font-medium"><?= htmlspecialchars($item['titol']) ?></p>
                                         <p class="mt-1 text-[11px] text-label">Ref.
+<?php /* STR_PAD_LEFT coloca ceros a la izquierda hasta alcanzar cuatro caracteres. 23 pasa a 0023 y
+   12345 se mantiene completo. */ ?>
                                             JOY-<?= str_pad($item['id'], 4, '0', STR_PAD_LEFT) ?></p>
                                         <a href="#" class="mt-1 inline-block text-[11px] text-colorPrimary hover:underline"
                                             data-action="remove" data-id="<?= $item['id'] ?>">Eliminar</a>

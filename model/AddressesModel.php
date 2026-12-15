@@ -1,5 +1,12 @@
 <?php
+// Direcciones del cliente. El ID de cuenta identifica al propietario y el de dirección permite elegir una de sus direcciones para editarla o borrarla.
 
+/**
+ * Consulta las direcciones de la cuenta.
+ *
+ * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @return array Lista de direcciones guardadas.
+ */
 function listClientAddresses(int $userId): array
 {
     $pdo = Database::getConnection();
@@ -18,6 +25,13 @@ function listClientAddresses(int $userId): array
     return $addresses;
 }
 
+/**
+ * Borra la dirección solo si pertenece al cliente.
+ *
+ * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $addressId ID de la dirección.
+ * @return void No devuelve ningún valor.
+ */
 function deleteClientAddress(int $userId, int $addressId): void
 {
     $pdo = Database::getConnection();
@@ -27,7 +41,11 @@ function deleteClientAddress(int $userId, int $addressId): void
 
 /**
  * Un ID nulo crea una dirección. Al editar se exige también el ID del propietario.
- * @param array $values Nombre, apellidos, dirección, ciudad, código postal, provincia, país, teléfono y marca de principal.
+ *
+ * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int|null $addressId ID de la dirección o null para crearla.
+ * @param array $values En orden, nombre, apellidos, dirección, ciudad, código postal, provincia, país, teléfono y marca de principal.
+ * @return void No devuelve ningún valor.
  */
 function saveClientAddress(int $userId, ?int $addressId, array $values): void
 {

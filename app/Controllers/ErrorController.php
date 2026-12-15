@@ -1,6 +1,13 @@
 <?php
+// Centraliza las respuestas de error de la web. El código HTTP indica al navegador qué ocurrió y la vista lo explica al visitante.
 // Responde con una página completa y termina la petición para evitar que se renderice otra vista.
 
+/**
+ * Muestra la página de error correspondiente.
+ *
+ * @param int $status Código HTTP del error, por ejemplo 404.
+ * @return never Termina la petición.
+ */
 function renderSiteError(int $status): never
 {
     http_response_code($status);

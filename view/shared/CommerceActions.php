@@ -1,3 +1,4 @@
+<?php /* Accesos a favoritos y cesta. El destino de favoritos depende de si hay una cuenta identificada. */ ?>
 <?php
 // En la tienda se abren los paneles laterales. El área de cliente usa enlaces.
 $actions = [

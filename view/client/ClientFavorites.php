@@ -1,4 +1,5 @@
 <?php
+// Presenta las joyas que la cuenta ha guardado para consultar más adelante. Guardar una joya no reserva unidades de stock.
 use App\Helpers\Format;
 ?>
 

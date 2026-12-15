@@ -1,7 +1,20 @@
 <?php
+// Consultas de la tienda pública. La disponibilidad decide si una joya se muestra y el stock indica las unidades que quedan.
+// El panel de administración necesita ver también las joyas ocultas y utiliza AdminProductsModel.
+// Carga las consultas para la lectura y escritura de artículos por ID. require_once evita repetir la
+// carga.
 require_once __DIR__ . '/ArticleModel.php';
 
 // El listado y el recuento comparten filtros. Si cambias qué joyas se muestran, hazlo aquí para que coincidan las páginas y los resultados.
+/**
+ * Prepara los filtros de la consulta del catálogo.
+ *
+ * @param string $search Texto de búsqueda, vacío para omitir el filtro.
+ * @param float $priceMin Precio mínimo en euros.
+ * @param float $priceMax Precio máximo en euros.
+ * @param string $category Categoría elegida, all para todas.
+ * @return array Condiciones SQL y valores asociados.
+ */
 function catalogConditions(string $search, float $priceMin, float $priceMax, string $category): array
 {
     $conditions = ['disponible = 1'];
@@ -54,6 +67,12 @@ function catalogConditions(string $search, float $priceMin, float $priceMax, str
 }
 
 // La primera joya visible conserva la foto incluso al cambiar de filtro o página.
+/**
+ * Procesa las imágenes de las filas del catálogo.
+ *
+ * @param array $rows Filas del catálogo con campos como id e imatge.
+ * @return array Filas con las fotos resultantes.
+ */
 function catalogPhotos(array $rows): array
 {
     if (!$rows) return [];
@@ -72,6 +91,16 @@ function catalogPhotos(array $rows): array
 
 /**
  * El desplazamiento cuenta filas desde cero. El controlador y el servicio trabajan con páginas desde uno.
+ *
+ * @param int $limit Máximo de registros, por ejemplo 6.
+ * @param int $offset Filas que se omiten, por ejemplo 6 para la segunda página de seis.
+ * @param string $search Texto de búsqueda, vacío para omitir el filtro.
+ * @param string $sort Campo de ordenación, por ejemplo id.
+ * @param string $order Sentido del orden, por ejemplo DESC.
+ * @param float $priceMin Precio mínimo en euros.
+ * @param float $priceMax Precio máximo en euros.
+ * @param string $category Categoría elegida, all para todas.
+ * @return array Joyas de la página solicitada.
  */
 function getArticlesFiltered(int $limit, int $offset, string $search = '', string $sort = 'id', string $order = 'DESC', float $priceMin = 0, float $priceMax = PHP_FLOAT_MAX, string $category = 'all'): array {
     $db = Database::getConnection();
@@ -80,6 +109,7 @@ function getArticlesFiltered(int $limit, int $offset, string $search = '', strin
     // El nombre de una columna no se puede enlazar como un valor. Solo admitimos los campos de esta lista.
     $allowedSort = ['id', 'titol', 'preu'];
     $sort = in_array($sort, $allowedSort) ? $sort : 'id';
+    // Normalizamos el orden a mayúsculas para comparar asc y ASC del mismo modo.
     $order = strtoupper($order) === 'ASC' ? 'ASC' : 'DESC';
 
     [$where, $params] = catalogConditions($search, $priceMin, $priceMax, $category);
@@ -96,6 +126,15 @@ function getArticlesFiltered(int $limit, int $offset, string $search = '', strin
     return catalogPhotos($stmt->fetchAll());
 }
 
+/**
+ * Cuenta las joyas que cumplen los filtros.
+ *
+ * @param string $search Texto de búsqueda, vacío para omitir el filtro.
+ * @param float $priceMin Precio mínimo en euros.
+ * @param float $priceMax Precio máximo en euros.
+ * @param string $category Categoría elegida, all para todas.
+ * @return int Total sin paginar.
+ */
 function getTotalArticlesFiltered(string $search = '', float $priceMin = 0, float $priceMax = PHP_FLOAT_MAX, string $category = 'all'): int {
     $db = Database::getConnection();
     if (!$db) return 0;
@@ -114,6 +153,9 @@ function getTotalArticlesFiltered(string $search = '', float $priceMin = 0, floa
 
 /**
  * La tienda, el carrito y la ficha pública solo reciben artículos disponibles.
+ *
+ * @param int $id Identificador del registro, por ejemplo 12.
+ * @return array|false Datos de la joya o false si no existe.
  */
 function getArticleByIdApi(int $id): array|false {
     $db = Database::getConnection();
@@ -127,6 +169,13 @@ function getArticleByIdApi(int $id): array|false {
     return $row ? catalogPhotos([$row])[0] : false;
 }
 
+/**
+ * Cambia la disponibilidad de la joya.
+ *
+ * @param int $articleId ID de la joya, por ejemplo 12.
+ * @param bool $available true para mostrar la joya.
+ * @return bool true si se ejecutó el cambio.
+ */
 function setArticleAvailability(int $articleId, bool $available): bool
 {
     $db = Database::getConnection();

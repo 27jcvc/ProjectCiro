@@ -1,3 +1,4 @@
+/* Estilos específicos del catálogo que complementan las utilidades compiladas de Tailwind. */
 /* Text només per a lectors de pantalla */
 .visually-hidden {
     position: absolute;

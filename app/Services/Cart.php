@@ -1,23 +1,43 @@
 <?php
+// Reglas de la cesta. add suma unidades a las existentes y setQuantity fija la cantidad final.
+// Por ejemplo, si hay dos unidades, añadir tres deja cinco y fijar tres deja tres.
 namespace App\Services;
 
+// Carga las consultas para las joyas visibles, los filtros y la disponibilidad. require_once evita
+// repetir la carga.
 require_once __DIR__ . '/../../model/CatalogModel.php';
 
 /** Carrito de sesión compartido por la tienda, los favoritos y el panel. */
 final class Cart
 {
-    /** Las sesiones anteriores guardaban solo un entero por artículo. */
+    /**
+     * Las sesiones anteriores guardaban solo un entero por artículo.
+     *
+     * @param mixed $line Cantidad o línea con unidades, por ejemplo ['quantity' => 2].
+     * @return int Cantidad como entero.
+     */
     public static function quantity(mixed $line): int
     {
         return (int) (is_array($line) ? ($line['quantity'] ?? 0) : $line);
     }
 
+    /**
+     * Suma las cantidades de todas las líneas.
+     *
+     * @param array $cart Líneas por ID de joya, por ejemplo [12 => ['quantity' => 2]].
+     * @return int Total de unidades.
+     */
     public static function count(array $cart): int
     {
         return array_sum(array_map([self::class, 'quantity'], $cart));
     }
 
-    /** El cajón usa la última ficha guardada. El resumen del panel consulta los precios actuales. */
+    /**
+     * El cajón usa la última ficha guardada. El resumen del panel consulta los precios actuales.
+     *
+     * @param array $cart Líneas por ID de joya, por ejemplo [12 => ['quantity' => 2]].
+     * @return float Suma de los importes de las líneas.
+     */
     public static function total(array $cart): float
     {
         $total = 0.0;
@@ -27,6 +47,13 @@ final class Cart
         return round($total, 2);
     }
 
+    /**
+     * Incrementa las unidades del artículo en el carrito.
+     *
+     * @param int $articleId ID de la joya, por ejemplo 12.
+     * @param int $amount Unidades de la joya, por ejemplo 2.
+     * @return void No devuelve ningún valor.
+     */
     public static function add(int $articleId, int $amount = 1): void
     {
         if ($amount < 1) throw new \DomainException('Quantitat no vàlida', 400);
@@ -34,7 +61,13 @@ final class Cart
         self::setQuantity($articleId, $current + $amount);
     }
 
-    /** Una cantidad cero permite quitar incluso una joya que ya no se vende. */
+    /**
+     * Una cantidad cero permite quitar incluso una joya que ya no se vende.
+     *
+     * @param int $articleId ID de la joya, por ejemplo 12.
+     * @param int $amount Unidades de la joya, por ejemplo 2.
+     * @return void No devuelve ningún valor.
+     */
     public static function setQuantity(int $articleId, int $amount): void
     {
         if ($amount < 0) throw new \DomainException('Quantitat no vàlida', 400);

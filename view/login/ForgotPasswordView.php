@@ -1,7 +1,10 @@
+<?php /* Primer paso de recuperación. Se solicita el correo de la cuenta desde la que se quiere recuperar el acceso. */ ?>
 <!DOCTYPE html>
 <html lang="ca" class="h-full">
 
 <head>
+<?php /* Incluye el enlace al icono de la pestaña. Cambiarlo en Favicon.php actualiza todas las páginas. */ ?>
+    <?php require __DIR__ . '/../shared/Favicon.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Recuperar contrasenya - Ciro</title>
@@ -15,6 +18,7 @@
         href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
         rel="stylesheet">
 
+<?php /* Carga los estilos y el script del menú de cuenta que se mostrará en la cabecera. */ ?>
     <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
 </head>
 
@@ -28,6 +32,7 @@
             class="text-colorTitol hover:text-colorPrimary-hover font-medium text-base underline underline-offset-4 transition-colors">
             Tornar al inici
         </a>
+<?php /* Inserta el menú de la cuenta en la cabecera que está usando el visitante. */ ?>
         <?php if (!empty($viewer['id'])) require __DIR__ . '/../shared/AccountMenu.php'; ?>
     </header>
 

@@ -1,4 +1,5 @@
 <?php
+// Cierra el acceso de la cuenta actual. El cierre de sesión y la eliminación de la cuenta son operaciones distintas.
 /**
  * LogoutController.php - Cierre de sesión seguro
  * 
@@ -9,6 +10,8 @@
  * - Limpieza de token remember-me en BD
  */
 
+// Carga las consultas para las cuentas, las credenciales y los accesos persistentes. require_once
+// evita repetir la carga.
 require_once __DIR__ . '/../../../model/UserModel.php';
 
 \App\Services\RememberMe::forgetDevice();
