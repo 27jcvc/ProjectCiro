@@ -2,6 +2,14 @@
 
 Tienda de joyería en PHP y MariaDB. Incluye catálogo, cuenta de cliente, administración y API JSON. La interfaz está en catalán y castellano.
 
+## Credenciales de acceso
+
+| Rol | Correo electrónico | Contraseña |
+| :--- | :--- | :--- |
+| **Cliente** | `julio@ciro.com` | `123456` |
+| **Administrador** | `admin@ciro.com` | `123456` |
+
+
 ## Dónde empezar
 
 - [Guía MVC](docs/MVC.md) explica el recorrido de una petición, los datos de cada pantalla y cómo añadir una sección.
@@ -32,6 +40,3 @@ Desde la raíz, en PowerShell con XAMPP y Node.js 22 o posterior instalado, ejec
 ```powershell
 C:\xampp\php\php.exe tests/mvc.php
 node tests/http.mjs
-```
-
-La primera prueba funciona sin Apache. La segunda utiliza la instalación local y no requiere credenciales. Para otra ruta indica la URL base con barra final, por ejemplo `node tests/http.mjs http://localhost/ProjectCiro/`. La carpeta de pruebas no es una dependencia de la tienda.
