@@ -2,6 +2,8 @@
 
 Tienda de joyería en PHP y MariaDB. Incluye catálogo, cuenta de cliente, administración y API JSON. La interfaz está en catalán y castellano.
 
+Demo: [Enllaç](https://projectciro-production-c5423edf.up.railway.app/)
+
 ## Credenciales de acceso
 
 | Rol | Correo electrónico | Contraseña |
