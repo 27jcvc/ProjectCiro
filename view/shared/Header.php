@@ -3,14 +3,14 @@
     <nav aria-label="Navegació principal">
         <a href="index.php?action=shop" <?= $sitePage === 'shop' ? 'aria-current="page"' : '' ?>>Botiga</a>
         <a href="index.php?action=home#qui-som" id="nav-qui-som">Qui som?</a>
-        <?php if ($sitePage === 'home' && ($_SESSION['user_rol'] ?? '') === 'admin'): ?>
+        <?php if ($sitePage === 'home' && ($viewer['role'] ?? '') === 'admin'): ?>
             <a href="index.php?action=admin">Panell</a>
         <?php else: ?>
             <a href="index.php?action=contacto" <?= $sitePage === 'contacto' ? 'aria-current="page"' : '' ?>>Contacte</a>
         <?php endif; ?>
     </nav>
     <div class="site-actions">
-        <?php if (!empty($_SESSION['user_id'])): ?>
+        <?php if (!empty($viewer['id'])): ?>
             <?php require __DIR__ . '/AccountMenu.php'; ?>
         <?php else: ?>
             <a class="site-button" href="index.php?action=login">Iniciar sessió</a>

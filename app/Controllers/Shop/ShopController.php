@@ -1,13 +1,16 @@
 <?php
+// Si hay un ID se muestra la ficha. En el listado se combinan preferencias, paginación y resumen de pedidos.
 require_once __DIR__ . '/../../../model/CatalogModel.php';
 require_once __DIR__ . '/../../../model/ShopModel.php';
-require_once __DIR__ . '/../../../model/ArticleClass.php';
-require_once __DIR__ . '/../../../view/shop/ArticlesPage.php';
-require_once __DIR__ . '/../../../view/Utils.php';
+require_once __DIR__ . '/../../../model/ArticleModel.php';
 
-// Cantidad de joyas por página. Se usa primero la elección de la URL, después la cookie y por último el mínimo de seis.
-function comprovarDades(): int {
-    $articlesQt = 0;
+if (isset($_GET['id'])) {
+    require __DIR__ . '/ProductController.php';
+    return;
+}
+
+// La URL tiene prioridad sobre la cuenta y la cookie del navegador.
+function comprovarDades(?int $preferred): int {
     $minArticles = 6;
     $maxArticles = 24;
 
@@ -16,8 +19,7 @@ function comprovarDades(): int {
             'options' => ['min_range' => $minArticles, 'max_range' => $maxArticles]
         ]);
 
-        // Ensure $qt is a valid integer within range (filter_var returns 0 for "0" which is not false)
-        if ($qt !== false && $qt >= $minArticles && $qt <= $maxArticles) {
+        if ($qt !== false) {
             $articlesQt = $qt;
             setcookie('paginacio', $articlesQt, [
                 'expires' => time() + (30 * 24 * 60 * 60),
@@ -31,11 +33,13 @@ function comprovarDades(): int {
         }
         header('Location: index.php?action=shop');
         exit();
-    } elseif (isset($_COOKIE['paginacio'])) {
+    }
+    if (in_array($preferred, [6,12,24], true)) return $preferred;
+    if (isset($_COOKIE['paginacio'])) {
         $cookieVal = filter_var($_COOKIE['paginacio'], FILTER_VALIDATE_INT, [
             'options' => ['min_range' => $minArticles, 'max_range' => $maxArticles]
         ]);
-        if ($cookieVal !== false && $cookieVal >= $minArticles && $cookieVal <= $maxArticles) {
+        if ($cookieVal !== false) {
             return $cookieVal;
         }
     }
@@ -50,18 +54,21 @@ $shopUserName = trim((string) ($_SESSION['user_nom'] ?? '')) ?: 'Usuari';
     : [0, null];
 
 $paginationParams = $_GET;
-$aPerPagina = comprovarDades();
-$totalPages = 1;
-$currentPage = 1;
-$articles = [];
-try {
-    // Limitamos la página al rango disponible antes de calcular cuántas filas debe saltar la consulta.
-    $totalPages = max(1, (int) ceil(getTotalArticlesFiltered() / $aPerPagina));
-    $currentPage = max(1, min((int) ($_GET['p'] ?? 1), $totalPages));
-    $articles = getArticlesFiltered($aPerPagina, ($currentPage - 1) * $aPerPagina);
-} catch (Throwable $e) {
-    error_log('Error cargando artículos: ' . $e->getMessage());
-    renderSiteError(500);
-}
+require_once __DIR__ . '/../../../config/shop_orders.php';
+require_once __DIR__ . '/../../../model/AccountModel.php';
+$preferences = $isLoggedIn ? clientProfile((int) $_SESSION['user_id']) : [];
+$selectedOrder = $preferences['ordre_botiga'] ?? 'new';
+if (!isset(SHOP_ORDERS[$selectedOrder])) $selectedOrder = 'new';
+[, $sortColumn, $sortDirection] = SHOP_ORDERS[$selectedOrder];
+$aPerPagina = comprovarDades($preferences['joies_pagina'] ?? null);
+$result = \App\Services\Catalog::page([
+    'page' => $_GET['p'] ?? 1, 'limit' => $aPerPagina,
+    'sort' => $sortColumn, 'order' => $sortDirection,
+]);
+$articles = $result['articles'];
+$currentPage = $result['pagination']['page'];
+$totalPages = max(1, $result['pagination']['pages']);
 
-require_once __DIR__ . '/../../../view/shop/ShopView.php';
+\App\Helpers\View::render('shop/ShopView', compact(
+    'shopUserName', 'shopInProgress', 'shopLatestOrder', 'isLoggedIn', 'selectedOrder', 'articles', 'aPerPagina', 'currentPage', 'totalPages', 'paginationParams'
+));

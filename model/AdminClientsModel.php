@@ -1,5 +1,8 @@
 <?php
 
+/**
+ * @return array{0:array,1:int} Clientes de la página y total de resultados.
+ */
 function listAdminClients(int $page, int $perPage, string $search): array
 {
     $where = "WHERE rol <> 'admin'";

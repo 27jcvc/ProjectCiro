@@ -25,6 +25,10 @@ function deleteClientAddress(int $userId, int $addressId): void
     $pdo->prepare("DELETE FROM adreces WHERE id = :id AND usuari_id = :uid")->execute([':id' => $addressId, ':uid' => $userId]);
 }
 
+/**
+ * Un ID nulo crea una dirección. Al editar se exige también el ID del propietario.
+ * @param array $values Nombre, apellidos, dirección, ciudad, código postal, provincia, país, teléfono y marca de principal.
+ */
 function saveClientAddress(int $userId, ?int $addressId, array $values): void
 {
     $pdo = Database::getConnection();

@@ -58,8 +58,8 @@ ob_start();
           <p class="mt-1 text-xs text-muted"><?= $category ?> · Stock: <?= $stock ?></p>
           <p class="mt-1.5 text-[13px] font-semibold text-colorPrimary"><?= $price ?></p>
           <div class="mt-3 grid grid-cols-2 gap-2.5">
-            <a href="index.php?action=admin&admin_page=products&admin_action=view&id=<?= $id ?>" class="inline-flex items-center justify-center gap-2 rounded-lg border border-field-line bg-white px-4 py-2 text-[13px] text-ink transition-colors hover:bg-panel py-2.5">Ver detalle</a>
-            <a href="index.php?action=admin&admin_page=products&admin_action=delete&id=<?= $id ?>" class="inline-flex items-center justify-center gap-2 rounded-lg border border-field-line bg-white px-4 py-2 text-[13px] text-colorPrimary transition-colors hover:bg-panel py-2.5">Eliminar</a>
+            <a href="<?= htmlspecialchars($listUrl) ?>&amp;admin_action=view&id=<?= $id ?>" class="inline-flex items-center justify-center gap-2 rounded-lg border border-field-line bg-white px-4 py-2 text-[13px] text-ink transition-colors hover:bg-panel py-2.5">Ver detalle</a>
+            <a href="<?= htmlspecialchars($listUrl) ?>&amp;admin_action=delete&id=<?= $id ?>" class="inline-flex items-center justify-center gap-2 rounded-lg border border-field-line bg-white px-4 py-2 text-[13px] text-colorPrimary transition-colors hover:bg-panel py-2.5">Eliminar</a>
           </div>
         </div>
       </article>

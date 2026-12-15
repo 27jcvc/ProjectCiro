@@ -10,14 +10,33 @@ function emailUsedByAnotherAccount(string $email, int $userId): bool
     return (bool) $stmt->fetch();
 }
 
-function updateClientProfile(string $nom, string $email, int $userId): void
+/**
+ * Devuelve los datos de contacto y las preferencias editables. El hash se carga aparte.
+ */
+function clientProfile(int $userId): array
+{
+    $stmt = Database::getConnection()->prepare('SELECT nom, email, telefon, diametre_anell, ordre_botiga, joies_pagina FROM usuaris WHERE id = ?');
+    $stmt->execute([$userId]);
+    return $stmt->fetch() ?: [];
+}
+
+/**
+ * Guarda solo el contacto. La talla y el orden del catálogo se conservan al editar el perfil.
+ */
+function updateClientProfile(string $nom, string $email, int $userId, string $phone): void
 {
     $pdo = Database::getConnection();
-    $stmt = $pdo->prepare("UPDATE usuaris SET nom = :nom, email = :email WHERE id = :id");
-    $stmt->bindValue(':nom', $nom, PDO::PARAM_STR);
-    $stmt->bindValue(':email', $email, PDO::PARAM_STR);
-    $stmt->bindValue(':id', $userId, PDO::PARAM_INT);
-    $stmt->execute();
+    $stmt = $pdo->prepare('UPDATE usuaris SET nom = ?, email = ?, telefon = ? WHERE id = ?');
+    $stmt->execute([$nom, $email, $phone ?: null, $userId]);
+}
+
+/**
+ * Un diámetro vacío significa que el cliente no ha indicado una talla.
+ */
+function saveShoppingPreferences(int $userId, string $order, int $quantity, string $diameter): void
+{
+    $stmt = Database::getConnection()->prepare('UPDATE usuaris SET ordre_botiga=?, joies_pagina=?, diametre_anell=? WHERE id=?');
+    $stmt->execute([$order, $quantity, $diameter ?: null, $userId]);
 }
 
 function clientPasswordHash(int $userId): string
@@ -30,7 +49,10 @@ function clientPasswordHash(int $userId): string
     return (string) $currentHash;
 }
 
-function updateClientPassword(string $newHash, int $userId): bool
+/**
+ * El enlace de recuperación y el hash previo son dos vías de autorización distintas. La escritura y la revocación se confirman juntas.
+ */
+function updateClientPassword(string $newHash, int $userId, ?string $resetHash = null, ?string $expectedHash = null): bool
 {
     $pdo = Database::getConnection();
     if (!$pdo) return false;
@@ -38,8 +60,27 @@ function updateClientPassword(string $newHash, int $userId): bool
     // La contraseña y los recordatorios deben cambiar juntos, incluso si falla un borrado.
     $pdo->beginTransaction();
     try {
-        $stmt = $pdo->prepare('UPDATE usuaris SET password = :pass WHERE id = :id');
-        $stmt->execute([':pass' => $newHash, ':id' => $userId]);
+        // Bloqueamos primero la cuenta, igual que al solicitar el correo.
+        if ($resetHash !== null) {
+            $lock = $pdo->prepare('SELECT id FROM usuaris WHERE id = ? FOR UPDATE');
+            $lock->execute([$userId]);
+            $lock->closeCursor();
+            $consume = $pdo->prepare('DELETE FROM password_resets WHERE user_id = ? AND token_hash = ? AND expires > ?');
+            $consume->execute([$userId, $resetHash, time()]);
+            if ($consume->rowCount() !== 1) {
+                $pdo->rollBack();
+                return false;
+            }
+        }
+        $sql = 'UPDATE usuaris SET password = :pass WHERE id = :id';
+        $params = [':pass' => $newHash, ':id' => $userId];
+        // Evita sobrescribir un cambio realizado entre la comprobación y el guardado.
+        if ($expectedHash !== null) {
+            $sql .= ' AND password = :previous';
+            $params[':previous'] = $expectedHash;
+        }
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
         if ($stmt->rowCount() !== 1) {
             $pdo->rollBack();
             return false;

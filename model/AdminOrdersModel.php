@@ -1,5 +1,8 @@
 <?php
 
+/**
+ * @return array{0:array,1:int} Pedidos filtrados y total para el paginador.
+ */
 function listAdminOrders(int $page, int $perPage, string $search, string $status): array
 {
     $where = "WHERE 1=1";

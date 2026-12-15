@@ -57,7 +57,7 @@ Options -Indexes -MultiViews
     # BLOQUEAR ACCESO HTTP DIRECTO A CARPETAS INTERNAS DEL MVC
     # --------------------------------------------------------------
     # PHP sigue pudiendo usar require_once/include normalmente
-    RewriteRule ^(config|model|view|public/node_modules)(/|$) - [F,L]
+    RewriteRule ^(app|config|lib|model|view|tests|public/node_modules)(/|$) - [F,L]
 
     # --------------------------------------------------------------
     # COMPATIBILIDAD CON ENLACES INTERNOS DETECTADOS EN LAS VISTAS
@@ -199,8 +199,8 @@ Options -Indexes -MultiViews
     php_value max_execution_time 30
     php_value max_input_time 30
     php_value memory_limit 128M
-    php_value post_max_size 8M
-    php_value upload_max_filesize 2M
+    php_value post_max_size 32M
+    php_value upload_max_filesize 5M
 </IfModule>
 
 # ------------------------------------------------------------------------------

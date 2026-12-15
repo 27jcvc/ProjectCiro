@@ -1,58 +1,64 @@
 <?php
 $currentPage = 'products';
-$adminPageTitle = 'Joyas';
-$adminPageSubtitle = 'Catálogo';
+$adminPageTitle = $productId ? 'Editar joya' : 'Nueva joya';
+$adminPageSubtitle = $productId ? 'Actualiza los datos de la joya' : 'Añade una joya a la base de datos';
+$esc = static fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 ob_start();
 ?>
 <?php foreach ($errors as $error): ?>
-    <p role="alert"><?= htmlspecialchars($error) ?></p>
-<?php endforeach; ?>
-<div class="max-w-2xl mx-auto">
-    <h2 class="text-[26px] font-medium italic leading-tight mb-6"><?= $productId ? 'Editar joya' : 'Nueva joya' ?></h2>
-    <form method="post" action="index.php?action=admin&admin_page=products&admin_action=<?= $productId ? 'update' : 'store' ?>" class="space-y-6">
-        <input type="hidden" name="id" value="<?= $productId ?>">
-        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
-        <div class="rounded-xl border border-card-line bg-white shadow-card p-6">
-            <div class="space-y-4">
-                <div>
-                    <label for="titol" class="block text-sm font-medium mb-1">Títol *</label>
-                    <input type="text" id="titol" name="titol" required maxlength="255"
-                        value="<?= htmlspecialchars($product['titol']) ?>"
-                        class="w-full rounded-lg border border-field-line bg-white px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:border-colorPrimary focus:outline-none">
+    <p role="alert" class="jewel-note"><?= $esc($error) ?></p>
+<?php endforeach ?>
+<form id="jewel" method="post" enctype="multipart/form-data"
+      action="?action=admin&amp;admin_page=products&amp;admin_action=<?= $productId ? 'update' : 'store' ?>">
+    <input type="hidden" name="id" value="<?= $productId ?>">
+    <input type="hidden" name="csrf_token" value="<?= $esc($csrfToken) ?>">
+    <section>
+        <label class="photo-pick" id="imagenes">
+            <input id="photos" type="file" name="photos[]" multiple accept="image/png,image/jpeg" class="sr-only">
+            <b>+</b>Haz clic para añadir una imagen
+            <small>PNG o JPG · máx. 5 MB</small>
+        </label>
+        <p class="j-label" id="photo-total" aria-live="polite">Imágenes</p>
+        <div id="photo-grid">
+            <?php foreach ($gallery as $index => $src): ?>
+                <div><img src="<?= $esc($src) ?>" alt="Imagen <?= $index+1 ?>">
+                    <input type="hidden" name="keep[]" value="<?= $index ?>">
+                    <button type="button" aria-label="Quitar imagen <?= $index+1 ?>">×</button>
                 </div>
-
-                <div>
-                    <label for="cos" class="block text-sm font-medium mb-1">Descripció *</label>
-                    <textarea id="cos" name="cos" required rows="4"
-                        class="w-full rounded-lg border border-field-line bg-white px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:border-colorPrimary focus:outline-none"><?= htmlspecialchars($product['cos']) ?></textarea>
-                </div>
-
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label for="preu" class="block text-sm font-medium mb-1">Preu (€) *</label>
-                        <input type="number" id="preu" name="preu" required step="0.01" min="0"
-                            value="<?= number_format($product['preu'], 2, '.', '') ?>"
-                            class="w-full rounded-lg border border-field-line bg-white px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:border-colorPrimary focus:outline-none">
-                    </div>
-
-                    <div>
-                        <label for="imatge" class="block text-sm font-medium mb-1">URL imatge</label>
-                        <input type="text" id="imatge" name="imatge" maxlength="500"
-                            value="<?= htmlspecialchars($product['imatge'] ?? '') ?>"
-                            class="w-full rounded-lg border border-field-line bg-white px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:border-colorPrimary focus:outline-none">
-                    </div>
-                </div>
-            </div>
+            <?php endforeach ?>
+            <button type="button" id="more-photos" aria-label="Añadir imagen">+</button>
         </div>
-
-        <div class="flex justify-end gap-3 pt-4 border-t border-line">
-            <a href="?action=admin&admin_page=products"
-                class="rounded-lg border border-field-line bg-white px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-panel">Cancel·lar</a>
-            <button type="submit"
-                class="rounded-[10px] bg-colorPrimary px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-colorPrimary-hover">Guardar</button>
-        </div>
-    </form>
-</div>
+        <small>Puedes añadir hasta 6 imágenes.<br>La primera será la principal.</small>
+        <p role="alert" id="photo-error"></p>
+        <details <?= !empty($imageUrl) ? 'open' : '' ?>>
+            <summary>Usar una URL como portada</summary>
+            <input name="imatge" type="url" maxlength="500" aria-label="URL de portada" placeholder="https://" value="<?= $esc($imageUrl ?? '') ?>">
+        </details>
+    </section>
+    <section class="j-fields">
+        <label>Nombre<input name="titol" required maxlength="255" value="<?= $esc($product['titol']) ?>"></label>
+        <label>Material<input name="material" maxlength="120" value="<?= $esc($product['material'] ?? '') ?>"></label>
+        <label>Piedra<input name="pedra" maxlength="120" value="<?= $esc($product['pedra'] ?? '') ?>"></label>
+        <label>Categoría<select name="categoria" <?= !$productId ? 'required' : '' ?>>
+            <option value="">Selecciona una categoría</option>
+            <?php foreach ($categories as $key => $name): ?>
+                <option value="<?= $key ?>" <?= ($product['categoria'] ?? '') === $key ? 'selected' : '' ?>><?= $name ?></option>
+            <?php endforeach ?>
+        </select></label>
+        <label>Precio (€)<input name="preu" type="number" step=".01" min="0" max="99999999.99" required value="<?= $esc($product['preu']) ?>"></label>
+        <label>Stock<input name="stock" type="number" min="0" max="2147483647" required value="<?= (int) $product['stock'] ?>"></label>
+        <label>Descripción<textarea name="cos" rows="4" required><?= $esc($product['cos']) ?></textarea></label>
+        <fieldset id="diameters">
+            <legend>Diámetros disponibles (solo anillos)</legend>
+            <?php foreach ($sizes as $size): ?>
+                <label><input type="checkbox" name="diametres[]" value="<?= $size ?>" <?= in_array($size, explode(',', $product['diametres'] ?? ''), true) ? 'checked' : '' ?>>
+                    <span><?= str_replace('.', ',', $size) ?> mm</span></label>
+            <?php endforeach ?>
+        </fieldset>
+        <footer><a href="?action=admin&amp;admin_page=products">Cancelar</a><button type="submit">Guardar joya</button></footer>
+    </section>
+</form>
+<script defer src="./public/js/admin-jewel.js"></script>
 <?php
 $adminContent = ob_get_clean();
 require __DIR__ . '/AdminLayout.php';

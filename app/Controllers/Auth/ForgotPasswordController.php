@@ -1,125 +1,65 @@
 <?php
-/**
- * ForgotPasswordController.php - Controlador de recuperación de contraseña
- * 
- * La ruta forgot-password distingue dos pasos mediante el parámetro step.
- * request muestra el formulario y genera un enlace de prueba. El envío de correo está simulado.
- * reset comprueba el enlace antes de aceptar la nueva contraseña.
- *
- * @package ProjectCiro\Controller
- * @author Ciro Team
- * @version 1.0
- */
+// El primer paso pide un correo. El segundo comprueba el enlace antes de mostrar o procesar el formulario.
+use App\Services\PasswordRecovery;
+use App\Services\RememberMe;
 
-// Procesar TODO antes de cualquier output
 require_once __DIR__ . '/../../../model/UserModel.php';
-require_once __DIR__ . '/../../../view/Utils.php';
+header('Cache-Control: no-store');
+header('Referrer-Policy: no-referrer');
 
-// ============================================================
-// PASO 1: SOLICITAR RECUPERACIÓN (GET/POST)
-// ============================================================
-$action = $_GET['step'] ?? 'request';
-// En la primera visita aún no se ha enviado el correo.
-$email = '';
-$forgotErrors = [];
-$forgotEmail = '';
-$forgotSuccess = false;
-$devToken = null;
-$resetErrors = [];
-$resetSuccess = false;
-$resetToken = '';
-$resetUser = null;
+$step = $_GET['step'] ?? 'request';
+$post = $_SERVER['REQUEST_METHOD'] === 'POST';
+if ($post && (empty($_SESSION['csrf_token']) || !is_string($_POST['csrf_token'] ?? null)
+    || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token']))) {
+    renderSiteError(403);
+}
 
-if ($action === 'request') {
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $email = trim($_POST['email'] ?? '');
-        
-        if (!$email || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $forgotErrors[] = 'Email no vàlid.';
+if ($step === 'request') {
+    $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+    $forgotEmail = htmlspecialchars($email, ENT_QUOTES, 'UTF-8');
+    $forgotErrors = [];
+    $forgotSuccess = false;
+    if ($post) {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $forgotErrors[] = 'Correu electrònic no vàlid.';
+        } elseif (!PasswordRecovery::request($email)) {
+            $forgotErrors[] = 'El servei de correu no està disponible. Torna-ho a provar més tard.';
         } else {
-            $token = createPasswordResetToken($email);
-            
-            if ($token) {
-                // El registro de diagnóstico omite el enlace de recuperación.
-                error_log("Password reset requested for $email");
-                
-                if (ini_get('display_errors')) {
-                    $_SESSION['dev_reset_token'] = $token;
-                }
-            }
-            
             $forgotSuccess = true;
         }
     }
-    
-    // Conservamos el correo para que el usuario pueda corregirlo sin volver a escribirlo.
-    $forgotEmail = htmlspecialchars($email ?? '');
-    $forgotSuccess = $forgotSuccess ?? false;
-    $devToken = $_SESSION['dev_reset_token'] ?? null;
-    unset($_SESSION['dev_reset_token']);
-    
-    require_once __DIR__ . '/../../../view/login/ForgotPasswordView.php';
+    \App\Helpers\View::render('login/ForgotPasswordView', compact(
+        'forgotEmail', 'forgotErrors', 'forgotSuccess'
+    ));
     exit;
 }
 
-// ----------------------------------------
-// PASO 2: RESTABLECER CONTRASEÑA (GET/POST)
-// ----------------------------------------
-if ($action === 'reset') {
-    $token = $_GET['token'] ?? ($_POST['token'] ?? '');
-    $resetErrors = [];
-    $resetSuccess = false;
-    
-    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-        $user = verifyPasswordResetToken($token);
-        if (!$user) {
-            $resetErrors[] = 'Enllaç de restabliment invàlid o expirat.';
-        }
+if ($step !== 'reset') renderSiteError(404);
+$token = $post ? ($_POST['token'] ?? '') : ($_GET['token'] ?? '');
+$resetUser = is_string($token) && preg_match('/^[a-f0-9]{64}$/D', $token)
+    ? verifyPasswordResetToken($token) : false;
+$resetToken = $resetUser ? $token : '';
+$resetErrors = [];
+$resetSuccess = false;
+if (!$resetUser) {
+    $resetErrors[] = 'Aquest enllaç no és vàlid, ha caducat o ja s’ha utilitzat.';
+} elseif ($post) {
+    $password = $_POST['password'] ?? '';
+    if (!is_string($password) || strlen($password) < 8) {
+        $resetErrors[] = 'La contrasenya ha de tenir almenys 8 caràcters.';
+    } elseif ($password !== ($_POST['confirm_password'] ?? null)) {
+        $resetErrors[] = 'Les contrasenyes no coincideixen.';
+    } elseif (resetUserPassword((int) $resetUser['id'], $password, $token)) {
+        RememberMe::clearCookie();
+        session_regenerate_id(true);
+        $_SESSION = ['csrf_token' => bin2hex(random_bytes(32))];
+        $resetSuccess = true;
+    } else {
+        $resetUser = false;
+        $resetErrors[] = 'L’enllaç ja no és vàlid. Demana’n un de nou.';
     }
-    
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($resetErrors)) {
-        $password = $_POST['password'] ?? '';
-        $confirm = $_POST['confirm_password'] ?? '';
-        
-        if (strlen($password) < 8) {
-            $resetErrors[] = 'La contrasenya ha de tenir almenys 8 caràcters.';
-        }
-        if ($password !== $confirm) {
-            $resetErrors[] = 'Les contrasenyes no coincideixen.';
-        }
-        
-        if (empty($resetErrors)) {
-            $user = verifyPasswordResetToken($token);
-            if ($user) {
-                if (resetUserPassword((int)$user['id'], $password)) {
-                    \App\Services\RememberMe::clearCookie();
-                    session_regenerate_id(true);
-                    unset($_SESSION['loginTries']);
-                    $_SESSION['user_id'] = $user['id'];
-                    $_SESSION['user_nom'] = $user['nom'];
-                    $_SESSION['user_email'] = $user['email'];
-                    $_SESSION['user_rol'] = $user['rol'] ?? 'user';
-                    $_SESSION['login_time'] = time();
-                    
-                    $resetSuccess = true;
-                } else {
-                    $resetErrors[] = 'Error al actualitzar la contrasenya.';
-                }
-            } else {
-                $resetErrors[] = 'Token invàlid o expirat.';
-            }
-        }
-    }
-    
-    $resetErrors = $resetErrors ?? [];
-    $resetSuccess = $resetSuccess ?? false;
-    $resetToken = htmlspecialchars($token);
-    $resetUser = $user ?? null;
-    
-    require_once __DIR__ . '/../../../view/login/ResetPasswordView.php';
-    exit;
 }
-
-// Redirigir si acción desconocida
-header('Location: index.php?action=login');
+\App\Helpers\View::render('login/ResetPasswordView', compact(
+    'resetToken', 'resetUser', 'resetErrors', 'resetSuccess'
+));
 exit;

@@ -1,5 +1,6 @@
 <?php
 
+/** Recibe cantidades por ID. Los precios se consultan de nuevo para el resumen del panel. */
 function clientCartSummary(array $cart): array
 {
     $cartItems = [];
@@ -21,8 +22,7 @@ function clientCartSummary(array $cart): array
                 if (!isset($articles[$id])) {
                     continue;
                 }
-                // Una sesión antigua puede contener solo la cantidad en lugar de la ficha completa.
-                $qty = is_array($item) ? (int) ($item['quantity'] ?? 0) : (int) $item;
+                $qty = (int) $item;
                 if ($qty <= 0) {
                     continue;
                 }
@@ -42,7 +42,7 @@ function clientCartSummary(array $cart): array
         }
     }
 
-    $shipping = $subtotal > 0 ? 0.0 : 0.0; // Gratuït
+    $shipping = 0.0; // El envío es gratuito para todos los pedidos.
     $total = $subtotal + $shipping;
     return [$cartItems, $subtotal, $shipping, $total];
 }

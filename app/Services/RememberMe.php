@@ -17,6 +17,19 @@ final class RememberMe
         ]);
     }
 
+    /** El selector localiza el registro. Solo el hash del validador se guarda en la BD. */
+    public static function restore(mixed $cookie): void
+    {
+        if (!is_string($cookie) || !str_contains($cookie, ':')) return;
+        [$selector, $validator] = explode(':', $cookie, 2);
+        $token = findRememberToken($selector);
+        if (!$token || !hash_equals($token['validator_hash'], hash('sha256', $validator))) return;
+        $user = getUserById((int) $token['user_id']);
+        if (!$user) return;
+        UserSession::start($user);
+        $_SESSION['remember_me'] = true;
+    }
+
     public static function issue(int $userId): void
     {
         // Al cambiar de cuenta, solo se sustituye el recordatorio de este navegador.

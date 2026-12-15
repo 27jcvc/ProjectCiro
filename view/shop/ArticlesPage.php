@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../model/Article.php';
 /**
  * ArticlesPage.php - Renderizado de artículos y paginación de la tienda.
  *
@@ -14,16 +15,18 @@ function renderArticleCard(Article $article): string
     $id = (int) $article->id();
     $titol = htmlspecialchars($article->title(), ENT_QUOTES, 'UTF-8');
     $titolAttr = htmlspecialchars($article->title(), ENT_QUOTES, 'UTF-8');
-    $preu = number_format((float) $article->preu(), 2, ',', '.') . ' €';
+    $preu = \App\Helpers\Format::price($article->preu());
     $imatge = htmlspecialchars($article->imatge() ?? '', ENT_QUOTES, 'UTF-8');
 
+    $photo = $imatge ? '<img src="' . $imatge . '" alt="' . $titolAttr . '" loading="lazy">' : '';
+    $disabled = $article->stock() > 0 ? '' : 'disabled';
+    $label = $disabled ? 'Sense estoc' : 'Afegir a la cistella';
     return <<<HTML
             <article class="flex flex-col items-start group" role="listitem" data-article-id="{$id}">
                 <div class="w-full aspect-[16/10] bg-colorPrimary rounded-sm overflow-hidden mb-4 relative shadow-md">
-                    <img src="{$imatge}"
-                        alt="{$titolAttr}"
-                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none motion-reduce:transform-none"
-                        loading="lazy" />
+                    <a class="jewel-photo" href="?action=shop&amp;id={$id}" aria-label="{$titolAttr}">
+                        <span>{$titol}<small>Fotografia pendent</small></span>{$photo}
+                    </a>
                     <button type="button"
                         class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white text-colorTitol flex items-center justify-center hover:text-colorPrimary transition-colors cursor-pointer shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2"
                         data-wishlist-id="{$id}"
@@ -36,12 +39,12 @@ function renderArticleCard(Article $article): string
                     </button>
                 </div>
                 <button type="button"
-                    onclick="addToCart({$id}, 1, this)"
+                    {$disabled} onclick="addToCart({$id}, 1, this)"
                     aria-label="Afegir a la cistella: {$titolAttr}"
                     class="bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText text-xs md:text-sm px-3 py-1 rounded-md mb-2 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
-                    Afegir a la cistella
+                    {$label}
                 </button>
-                <h3 class="italic font-medium text-xl md:text-2xl text-colorTitol leading-snug">{$titol}</h3>
+                <h3 class="italic font-medium text-xl md:text-2xl text-colorTitol leading-snug"><a href="?action=shop&amp;id={$id}">{$titol}</a></h3>
                 <p class="text-brand-dark italic text-base md:text-lg font-medium mt-1">{$preu}</p>
             </article>
     HTML;
@@ -60,7 +63,8 @@ function renderArticleSection(array $articles): void
                 $article['titol'] ?? '',
                 $article['cos'] ?? '',
                 $article['preu'] ?? 0,
-                $article['imatge'] ?? ''
+                $article['imatge'] ?? '',
+                1, (int) ($article['stock'] ?? 0)
             );
         }
 
@@ -152,11 +156,6 @@ function imprimirPaginacionCompleta(int $articles_per_pagina, int $currentPage, 
         }
     }
 
-    if ($final < $nPages) {
-        echo '<span class="px-2 h-8 bg-colorPrimary text-colorBtnText rounded-md flex items-center justify-center font-medium" aria-hidden="true">...</span>';
-        $lastUrl = htmlspecialchars(urlPaginacio($params, ['p' => $nPages]), ENT_QUOTES, 'UTF-8');
-        echo '<a href="' . $lastUrl . '" data-page="' . $nPages . '" class="' . $linkNumberClass . '" aria-label="Anar a la pàgina ' . $nPages . '">' . $nPages . '</a>';
-    }
 
     // Botón siguiente.
     if ($currentPage < $nPages) {

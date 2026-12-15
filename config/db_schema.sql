@@ -25,6 +25,12 @@ CREATE TABLE IF NOT EXISTS `articles` (
     `preu` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     `imatge` VARCHAR(500) NULL DEFAULT NULL,
     `disponible` TINYINT(1) NOT NULL DEFAULT 1,
+    categoria VARCHAR(60) NOT NULL DEFAULT '',
+    diametres VARCHAR(100) NOT NULL DEFAULT '',
+    galeria TEXT NULL,
+    material VARCHAR(120) NULL,
+    pedra VARCHAR(120) NULL,
+    creada_el DATETIME NULL,
     `stock` INT NOT NULL DEFAULT 0,
     UNIQUE KEY `uq_articles_titol` (`titol`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -37,6 +43,10 @@ CREATE TABLE IF NOT EXISTS `usuaris` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,
     `nom` VARCHAR(100) NOT NULL,               -- Nombre completo (para mostrar)
     `email` VARCHAR(255) NOT NULL,             -- Email único para login
+    `telefon` VARCHAR(20) NULL,
+    `diametre_anell` DECIMAL(3,1) NULL,
+    ordre_botiga VARCHAR(16) NOT NULL DEFAULT 'new',
+    joies_pagina TINYINT UNSIGNED NULL,
     `password` VARCHAR(255) NULL DEFAULT NULL, -- Hash bcrypt (60 chars)
     `rol` ENUM('user', 'admin') NOT NULL DEFAULT 'user', -- Rol del usuario
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

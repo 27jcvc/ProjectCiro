@@ -1,0 +1,17 @@
+<?php
+// Los alias conservan enlaces antiguos. Las rutas se resuelven desde app/Controllers.
+return [
+    'aliases' => [
+        'inicio' => 'home', 'inici' => 'home', 'home_publicacions' => 'home',
+        'contacte' => 'contact', 'contacto' => 'contact',
+        'home_productes' => 'shop', 'tienda_favoritos_login' => 'shop',
+    ],
+    'actions' => [
+        'home' => 'PublicController', 'contact' => 'PublicController',
+        'shop' => 'Shop/ShopController',
+        'login' => 'Auth/LoginController', 'logout' => 'Auth/LogoutController',
+        'register' => 'Auth/RegisterController', 'forgot-password' => 'Auth/ForgotPasswordController',
+        'client' => 'Client/ClientController', 'admin' => 'Admin/AdminController',
+        'ajax' => 'Api/AjaxController', 'api' => 'Api/ApiController',
+    ],
+];

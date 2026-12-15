@@ -1,5 +1,8 @@
 <?php
 
+/**
+ * Reúne el listado filtrado y los indicadores de cuenta usados por ClientOrders. Los filtros del listado no cambian la identidad de la cuenta.
+ */
 function clientOrderSummary(int $userId, int $page, int $perPage, string $search, string $statusFilter): array
 {
     $pdo = Database::getConnection();
@@ -126,6 +129,9 @@ function clientOrderSummary(int $userId, int $page, int $perPage, string $search
     return compact('total', 'orders', 'ordersCount', 'inProgress', 'totalSpent', 'ordersThisMonth', 'spentThisMonth', 'spentPrevMonth', 'primaryAddress', 'primaryPayment');
 }
 
+/**
+ * @return array{0:array|false|null,1:array} Cabecera de la cuenta solicitada y líneas del pedido.
+ */
 function clientOrderDetail(int $userId, int $orderId): array
 {
     $order = null;

@@ -28,7 +28,7 @@
             class="text-colorTitol hover:text-colorPrimary-hover font-medium text-base underline underline-offset-4 transition-colors">
             Tornar al inici
         </a>
-        <?php if (!empty($_SESSION['user_id'])) require __DIR__ . '/../shared/AccountMenu.php'; ?>
+        <?php if (!empty($viewer['id'])) require __DIR__ . '/../shared/AccountMenu.php'; ?>
     </header>
 
     <!-- MAIN CONTENT / RESET PASSWORD SECTION -->
@@ -38,10 +38,12 @@
                 <h1 class="text-2xl md:text-3xl font-serif font-normal text-colorTitol mb-2">
                     Nova contrasenya
                 </h1>
+                <?php if ($resetUser && !$resetSuccess): ?>
                 <p class="text-colorSubtitol text-sm mb-8">
                     Introdueix la teva nova contrasenya. Ha de tenir almenys 8 caràcters.
                 </p>
 
+                <?php endif ?>
                 <?php if ($resetSuccess): ?>
                     <div class="mb-6 p-4 bg-green-50 border border-green-200 rounded-md text-green-700 text-sm"
                         role="alert">
@@ -49,11 +51,7 @@
                             <i class="fa-solid fa-check-circle"></i>
                             <strong>Contrasenya actualitzada correctament</strong>
                         </div>
-                        <p>Has iniciat sessió automàticament.</p>
-                        <a href="index.php?action=home"
-                            class="inline-block mt-3 text-sm text-colorPrimary hover:underline font-medium">
-                            Anar a la botiga →
-                        </a>
+                        <p>Ja pots iniciar sessió amb la nova contrasenya.</p>
                     </div>
                 <?php else: ?>
 
@@ -68,7 +66,11 @@
                         </div>
                     <?php endif; ?>
 
+                    <?php if (!$resetUser): ?>
+                        <a class="text-colorPrimary underline" href="index.php?action=forgot-password">Demana un enllaç nou</a>
+                    <?php else: ?>
                     <form action="index.php?action=forgot-password&step=reset" method="POST" class="space-y-4">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
                         <input type="hidden" name="token" value="<?= $resetToken ?? '' ?>">
 
                         <!-- Nova contrasenya -->
@@ -76,7 +78,7 @@
                             <label for="password" class="block text-xs text-colorTitol mb-1 font-medium">
                                 Nova contrasenya
                             </label>
-                            <input type="password" id="password" name="password" required
+                            <input type="password" minlength="8" id="password" name="password" required
                                 class="rounded-xs w-full bg-white border border-colorBorderDark rounded-sm px-3 py-2 text-sm text-colorTitol focus:outline-none focus:ring-1 focus:ring-colorBorder shadow-inner"
                                 autocomplete="new-password" placeholder="Mínim 8 caràcters">
                         </div>
@@ -86,7 +88,7 @@
                             <label for="confirm_password" class="block text-xs text-colorTitol mb-1 font-medium">
                                 Confirma la nova contrasenya
                             </label>
-                            <input type="password" id="confirm_password" name="confirm_password" required
+                            <input type="password" minlength="8" id="confirm_password" name="confirm_password" required
                                 class="rounded-xs w-full bg-white border border-colorBorderDark rounded-sm px-3 py-2 text-sm text-colorTitol focus:outline-none focus:ring-1 focus:ring-colorBorder shadow-inner"
                                 autocomplete="new-password">
                         </div>
@@ -99,6 +101,7 @@
                             </button>
                         </div>
                     </form>
+                    <?php endif ?>
 
                 <?php endif; ?>
 

@@ -1,4 +1,5 @@
 <?php
+// Recibe formularios del panel. El modelo filtra por cuenta y solo conserva el número enmascarado.
 
 require_once __DIR__ . '/../../../model/PaymentsModel.php';
 $userId = (int) $_SESSION['user_id'];
@@ -46,3 +47,5 @@ if (($action === 'edit' || $action === 'view') && isset($_GET['id'])) {
         }
     }
 }
+
+return compact('action', 'editMethod', 'paymentMethods');

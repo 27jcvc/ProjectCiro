@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <?php if ($sitePage === 'error'): ?>
-        <base href="<?= htmlspecialchars(rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php'), '/\\') . '/') ?>">
+        <base href="<?= htmlspecialchars($basePath) ?>">
     <?php endif; ?>
     <title><?= htmlspecialchars($pageTitle) ?> · Ciro</title>
     <link rel="stylesheet" href="./public/src/output.css">
@@ -15,6 +15,6 @@
     <?php require __DIR__ . '/AccountAssets.php'; ?>
     <link rel="stylesheet" href="./public/css/commerce.css?v=<?= filemtime(__DIR__ . '/../../public/css/commerce.css') ?>">
 </head>
-<body class="ciro-site" data-logged-in="<?= empty($_SESSION['user_id']) ? '0' : '1' ?>">
+<body class="ciro-site" data-logged-in="<?= empty($viewer['id']) ? '0' : '1' ?>">
     <a class="skip-link" href="#contingut-principal">Saltar al contingut principal</a>
     <?php require __DIR__ . '/Header.php'; ?>

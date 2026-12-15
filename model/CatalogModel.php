@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/ArticleModel.php';
 
 // El listado y el recuento comparten filtros. Si cambias qué joyas se muestran, hazlo aquí para que coincidan las páginas y los resultados.
 function catalogConditions(string $search, float $priceMin, float $priceMax, string $category): array
@@ -33,7 +34,8 @@ function catalogConditions(string $search, float $priceMin, float $priceMax, str
                 $params[$paramNameTitol] = "%$keyword%";
                 $params[$paramNameCos] = "%$keyword%";
             }
-            $conditions[] = '(' . implode(' OR ', $keywordConditions) . ')';
+            $conditions[] = "(categoria = :category OR (categoria = '' AND (" . implode(' OR ', $keywordConditions) . ')))';
+            $params[':category'] = $category;
         }
     }
 
@@ -51,6 +53,26 @@ function catalogConditions(string $search, float $priceMin, float $priceMax, str
     return [$where, $params];
 }
 
+// La primera joya visible conserva la foto incluso al cambiar de filtro o página.
+function catalogPhotos(array $rows): array
+{
+    if (!$rows) return [];
+    $owners = [];
+    $photos = Database::getConnection()->query("SELECT id, imatge FROM articles WHERE disponible = 1 ORDER BY id");
+    foreach ($photos as $photo) {
+        $key = articlePhotoKey($photo['imatge'] ?? '');
+        if ($key !== '') $owners[$key] ??= $photo['id'];
+    }
+    foreach ($rows as &$row) {
+        $key = articlePhotoKey($row['imatge'] ?? '');
+        if (($owners[$key] ?? null) != $row['id']) $row['imatge'] = '';
+    }
+    return $rows;
+}
+
+/**
+ * El desplazamiento cuenta filas desde cero. El controlador y el servicio trabajan con páginas desde uno.
+ */
 function getArticlesFiltered(int $limit, int $offset, string $search = '', string $sort = 'id', string $order = 'DESC', float $priceMin = 0, float $priceMax = PHP_FLOAT_MAX, string $category = 'all'): array {
     $db = Database::getConnection();
     if (!$db) return [];
@@ -61,7 +83,7 @@ function getArticlesFiltered(int $limit, int $offset, string $search = '', strin
     $order = strtoupper($order) === 'ASC' ? 'ASC' : 'DESC';
 
     [$where, $params] = catalogConditions($search, $priceMin, $priceMax, $category);
-    $sql = "SELECT id, titol, cos, preu, imatge FROM articles $where ORDER BY $sort $order LIMIT :limit OFFSET :offset";
+    $sql = "SELECT id, titol, cos, preu, imatge, stock FROM articles $where ORDER BY $sort $order, id ASC LIMIT :limit OFFSET :offset";
     $stmt = $db->prepare($sql);
 
     foreach ($params as $key => $val) {
@@ -71,7 +93,7 @@ function getArticlesFiltered(int $limit, int $offset, string $search = '', strin
     $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
 
     $stmt->execute();
-    return $stmt->fetchAll();
+    return catalogPhotos($stmt->fetchAll());
 }
 
 function getTotalArticlesFiltered(string $search = '', float $priceMin = 0, float $priceMax = PHP_FLOAT_MAX, string $category = 'all'): int {
@@ -90,15 +112,19 @@ function getTotalArticlesFiltered(string $search = '', float $priceMin = 0, floa
     return (int)$stmt->fetchColumn();
 }
 
+/**
+ * La tienda, el carrito y la ficha pública solo reciben artículos disponibles.
+ */
 function getArticleByIdApi(int $id): array|false {
     $db = Database::getConnection();
     if (!$db) return false;
 
-    $stmt = $db->prepare('SELECT id, titol, cos, preu, imatge FROM articles WHERE id = :id');
+    $stmt = $db->prepare('SELECT id, titol, cos, preu, imatge, stock, categoria, diametres, galeria FROM articles WHERE id = :id AND disponible = 1');
     $stmt->bindValue(':id', $id, PDO::PARAM_INT);
     $stmt->execute();
 
-    return $stmt->fetch() ?: false;
+    $row = $stmt->fetch();
+    return $row ? catalogPhotos([$row])[0] : false;
 }
 
 function setArticleAvailability(int $articleId, bool $available): bool

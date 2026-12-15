@@ -1,4 +1,5 @@
 <?php
+// Verifica el acceso y el formulario antes de delegar. Cada sección devuelve los datos de su vista.
 /**
  * ClientController.php - Controlador del panel de cliente
  *
@@ -6,7 +7,7 @@
  */
 
 require_once __DIR__ . '/../../../model/UserModel.php';
-require_once __DIR__ . '/../../../model/ArticleClass.php';
+require_once __DIR__ . '/../../../model/ArticleModel.php';
 
 // Verificar que el usuario ha iniciado sesión
 if (empty($_SESSION['user_id'])) {
@@ -17,7 +18,8 @@ if (empty($_SESSION['user_id'])) {
 
 // Todos los formularios del panel pasan por esta comprobación antes de cargar su controlador.
 if ($_SERVER['REQUEST_METHOD'] === 'POST'
-    && !hash_equals($_SESSION['csrf_token'] ?? '', $_POST['csrf_token'] ?? '')) {
+    && (empty($_SESSION['csrf_token']) || !is_string($_POST['csrf_token'] ?? null)
+        || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token']))) {
     renderSiteError(403);
 }
 
@@ -44,41 +46,41 @@ $pages = [
     'addresses' => 'Addresses',
     'payments' => 'Payments',
     'settings' => 'Settings',
+    'preferences' => 'Preferences',
 ];
+if ($clientPage === 'settings' && in_array($_GET['settings_action'] ?? '', ['notifications', 'privacy'], true)) {
+    header('Location: index.php?action=client&client_page=preferences');
+    exit;
+}
 $currentPage = $clientPage;
-$settingsAction = $_GET['settings_action'] ?? 'profile';
 $userName = $_SESSION['user_nom'] ?? 'Usuari';
 $userEmail = $_SESSION['user_email'] ?? '';
-$csrfToken = $_SESSION['csrf_token'] ?? '';
 
 // Estas dos vistas incluyen su propia plantilla. Las demás comparten ClientLayout.
-$standalone = ['cart_sidebar' => 'CartSidebar.php', 'cart_empty' => 'CartEmpty.php'];
+$standalone = ['cart_sidebar' => 'CartSidebar', 'cart_empty' => 'CartEmpty'];
 if (!is_string($clientPage)) renderSiteError(404);
 if (!isset($standalone[$clientPage])) {
     if (!isset($pages[$clientPage])) renderSiteError(404);
     $section = $pages[$clientPage];
-    require __DIR__ . '/' . $section . 'Controller.php';
+    $data = require __DIR__ . '/' . $section . 'Controller.php';
 }
 
 // Calculamos los contadores después de procesar la sección para reflejar los cambios del carrito y de favoritos.
-$cartCount = 0;
-foreach (($_SESSION['cart'] ?? []) as $cartItem) {
-    $cartCount += is_array($cartItem) ? (int) ($cartItem['quantity'] ?? 0) : (int) $cartItem;
-}
-$wishlistCount = count($_SESSION['wishlist'] ?? []);
+$cartCount = \App\Services\Cart::count($_SESSION['cart'] ?? []);
+require_once __DIR__ . '/../../../model/FavoritesModel.php';
+$_SESSION['wishlist'] = clientFavoriteIds((int) $_SESSION['user_id']);
+$wishlistCount = count($_SESSION['wishlist']);
 
 // El aviso se muestra una sola vez, incluso si se recarga la página.
 $clientFlash = $_SESSION['client_flash'] ?? null;
 unset($_SESSION['client_flash']);
 
-$viewRoot = __DIR__ . '/../../../view/client/';
+$layout = compact('currentPage', 'userName', 'userEmail', 'cartCount', 'wishlistCount', 'clientFlash');
 if (isset($standalone[$clientPage])) {
-    require $viewRoot . $standalone[$clientPage];
+    \App\Helpers\View::render('client/' . $standalone[$clientPage], $layout);
     return;
 }
 
-// Renderizamos primero la sección para que la plantilla pueda colocarla junto al menú del cliente.
-ob_start();
-require $viewRoot . 'Client' . $section . '.php';
-$clientContent = ob_get_clean();
-require $viewRoot . 'ClientLayout.php';
+// Cada controlador de sección devuelve únicamente el contrato de su plantilla.
+$layout['clientContent'] = \App\Helpers\View::capture('client/Client' . $section, $data + compact('userName'));
+\App\Helpers\View::render('client/ClientLayout', $layout);

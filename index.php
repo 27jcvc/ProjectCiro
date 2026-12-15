@@ -85,28 +85,7 @@ Database::inicialize();
 // ============================================================
 if (empty($_SESSION['user_id']) && isset($_COOKIE['remember_me'])) {
     require_once __DIR__ . '/model/UserModel.php';
-    
-    $cookieData = $_COOKIE['remember_me'];
-    if (strpos($cookieData, ':') !== false) {
-        [$selector, $validator] = explode(':', $cookieData, 2);
-        
-        $token = findRememberToken($selector);
-        
-        if ($token && hash_equals($token['validator_hash'], hash('sha256', $validator))) {
-            $user = getUserById((int)$token['user_id']);
-            
-            if ($user) {
-                session_regenerate_id(true);
-                
-                unset($_SESSION['loginTries']);
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['user_nom'] = $user['nom'];
-                $_SESSION['user_email'] = $user['email'];
-                $_SESSION['user_rol'] = $user['rol'];
-                $_SESSION['remember_me'] = true;
-            }
-        }
-    }
+    \App\Services\RememberMe::restore($_COOKIE['remember_me']);
 }
 
 // CSRF Token

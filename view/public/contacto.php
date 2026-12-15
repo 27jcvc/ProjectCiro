@@ -21,12 +21,12 @@ require __DIR__ . '/../shared/Start.php';
             <form aria-describedby="contact-notice" id="contact-form" method="post" enctype="multipart/form-data" action="index.php?action=contacto" class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
                 <div>
                     <label for="nom" class="block text-xs text-colorTitol mb-1 font-medium">Nom</label>
-                    <input type="text" id="nom" value="<?= htmlspecialchars($_SESSION['user_nom'] ?? '') ?>" name="nom" required autocomplete="name" placeholder="El teu nom"
+                    <input type="text" id="nom" value="<?= htmlspecialchars($viewer['name'] ?? '') ?>" name="nom" required autocomplete="name" placeholder="El teu nom"
                         class="w-full bg-white border border-colorBorderDark rounded-lg px-3 py-2 text-sm text-colorTitol placeholder:text-colorBorderDark focus:outline-none focus:ring-2 focus:ring-colorBorder">
                 </div>
                 <div>
                     <label for="email" class="block text-xs text-colorTitol mb-1 font-medium">Correu electrònic</label>
-                    <input type="email" id="email" value="<?= htmlspecialchars($_SESSION['user_email'] ?? '') ?>" name="email" required autocomplete="email" placeholder="nom@correu.com"
+                    <input type="email" id="email" value="<?= htmlspecialchars($viewer['email'] ?? '') ?>" name="email" required autocomplete="email" placeholder="nom@correu.com"
                         class="w-full bg-white border border-colorBorderDark rounded-lg px-3 py-2 text-sm text-colorTitol placeholder:text-colorBorderDark focus:outline-none focus:ring-2 focus:ring-colorBorder">
                 </div>
 
@@ -70,35 +70,5 @@ require __DIR__ . '/../shared/Start.php';
             </form>
         </div>
     </main>
-    <script>
-        (function () {
-            var tabs = { dubte: document.getElementById('tab-dubte'), custom: document.getElementById('tab-custom') };
-            var customFields = document.querySelectorAll('[data-custom]');
-            var label = document.getElementById('missatge-label');
-            var on = ['bg-colorPrimary', 'text-colorBtnText', 'border-colorPrimary'];
-            var off = ['bg-white', 'text-colorTitol', 'border-colorBorderDark'];
-            function setMode(mode) {
-                var custom = mode === 'custom';
-                Object.keys(tabs).forEach(function (k) {
-                    var active = k === mode;
-                    tabs[k].setAttribute('aria-pressed', String(active));
-                    on.forEach(function (c) { tabs[k].classList.toggle(c, active); });
-                    off.forEach(function (c) { tabs[k].classList.toggle(c, !active); });
-                });
-                customFields.forEach(function (el) { el.hidden = !custom; el.querySelector('input,select').disabled = !custom; });
-                label.textContent = custom ? "Explica'ns la teva idea" : "Explica'ns el teu dubte";
-            }
-            const file = document.getElementById('referencia');
-            file.addEventListener('change', () => {
-                document.getElementById('file-name').textContent = file.files[0]?.name || '';
-            });
-            function selectFromLink() {
-                setMode(location.hash === '#dubte' || location.hash === '#contact-form' ? 'dubte' : 'custom');
-            }
-            selectFromLink();
-            window.addEventListener('hashchange', selectFromLink);
-            tabs.dubte.addEventListener('click', function () { setMode('dubte'); });
-            tabs.custom.addEventListener('click', function () { setMode('custom'); });
-        })();
-    </script>
+    <script src="./public/js/contact.js?v=<?= filemtime(__DIR__ . '/../../public/js/contact.js') ?>" defer></script>
 <?php require __DIR__ . '/../shared/End.php'; ?>

@@ -18,7 +18,9 @@ class ClientsController {
 
         $totalPages = max(1, (int)ceil($total / $perPage));
 
-        require_once __DIR__ . '/../../../view/admin/AdminClients.php';
+        \App\Helpers\View::render('admin/AdminClients', compact(
+            'users', 'total', 'page', 'totalPages', 'search'
+        ));
     }
 
     public function delete(): void {

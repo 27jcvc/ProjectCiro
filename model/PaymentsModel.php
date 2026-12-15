@@ -25,6 +25,10 @@ function deleteClientPayment(int $userId, int $id): void
     $pdo->prepare("DELETE FROM metodes_pagament WHERE id = :id AND usuari_id = :uid")->execute([':id' => $id, ':uid' => $userId]);
 }
 
+/**
+ * El controlador ya ha enmascarado el número antes de llegar al modelo.
+ * @param array $values Tipo, titular, número enmascarado, caducidad y marca de principal.
+ */
 function saveClientPayment(int $userId, ?int $id, array $values): void
 {
     $pdo = Database::getConnection();

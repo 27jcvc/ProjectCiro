@@ -77,7 +77,7 @@
                 <div>
                     <label for="telefon" class="block text-sm font-medium mb-1">Telèfon</label>
                     <input type="tel" id="telefon" name="telefon"
-                        value="<?= htmlspecialchars($editAddress['telefon'] ?? '') ?>"
+                        value="<?= htmlspecialchars($editAddress['telefon'] ?? $defaultPhone ?? '') ?>"
                         class="w-full rounded-lg border border-field-line bg-white px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:border-colorPrimary focus:outline-none">
                 </div>
 

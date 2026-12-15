@@ -4,8 +4,8 @@
  */
 require_once __DIR__ . '/ClientLayout.php';
 
-$userName = htmlspecialchars($_SESSION['user_nom'] ?? 'Usuari');
-$userInitials = strtoupper(substr($_SESSION['user_nom'] ?? 'U', 0, 2));
+$userName = htmlspecialchars($viewer['name'] ?? 'Usuari');
+$userInitials = strtoupper(substr($viewer['name'] ?? 'U', 0, 2));
 $currentPage = 'cart_sidebar';
 ?>
 <?php $clientContent = <<<'HTML'

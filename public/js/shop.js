@@ -20,6 +20,13 @@
     // ============================================================
     // CONFIGURACIÓ
     // ============================================================
+    // Si el servidor de imágenes no responde, queda visible el nombre de la joya.
+    const hideBrokenPhoto = image => {
+        if (image.matches?.('.jewel-photo img') && image.complete && !image.naturalWidth) image.remove();
+    };
+    document.addEventListener('error', event => hideBrokenPhoto(event.target), true);
+    document.querySelectorAll('.jewel-photo img').forEach(hideBrokenPhoto);
+
     const AJAX_URL = 'index.php?action=ajax'; // Endpoint AJAX
 
     // Estado de la página en el navegador. La sesión de PHP conserva el carrito entre visitas.
@@ -103,7 +110,7 @@
      * @param {string} message 
      * @param {string} type - 'success', 'error', 'info', 'warning'
      */
-    function showToast(message, type = 'info') {
+    function showToast(message, type = 'info', destination = '') {
         let container = document.getElementById('toast-container');
         if (!container) {
             container = document.createElement('div');
@@ -114,6 +121,9 @@
             document.body.appendChild(container);
         }
 
+        container.classList.add('product-notices');
+        container.replaceChildren();
+        container.style.pointerEvents = 'none';
         const toast = document.createElement('div');
         const colors = {
             success: 'bg-green-600',
@@ -122,6 +132,7 @@
             warning: 'bg-yellow-600'
         };
         toast.className = `${colors[type] || colors.info} text-white px-4 py-2 rounded-lg shadow-lg animate-slide-in flex items-center gap-2 min-w-[250px] max-w-[350px]`;
+        toast.style.pointerEvents = 'auto';
         toast.setAttribute('role', 'alert');
         toast.setAttribute('aria-live', 'assertive');
         toast.innerHTML = `
@@ -132,6 +143,27 @@
                     aria-label="Tancar notificació">&times;</button>
         `;
 
+        if (destination) {
+            toast.classList.add('commerce-notice');
+            const cart = destination === 'cart';
+            const body = toast.querySelector('span');
+            body.textContent = cart ? 'Afegit a la cistella' : 'Afegit a preferits';
+            const details = document.createElement('small');
+            details.textContent = cart ? message : "Pots veure'l a la teva llista de preferits.";
+            const view = document.createElement('button');
+            view.textContent = cart ? 'Veure cistella' : 'Veure preferits';
+            view.onclick = () => {
+                toast.remove();
+                document.getElementById(destination + '-button')?.click();
+            };
+            body.append(details, view);
+            if (cart) {
+                const close = document.createElement('button');
+                close.textContent = 'Continuar comprant';
+                close.onclick = () => toast.remove();
+                body.append(close);
+            }
+        }
         container.appendChild(toast);
 
         // Anunciar a lectors de pantalla
@@ -143,7 +175,7 @@
             toast.style.transform = 'translateX(100%)';
             toast.style.transition = 'opacity 0.3s, transform 0.3s';
             setTimeout(() => toast.remove(), 300);
-        }, 4000);
+        }, destination ? 8000 : 4000);
     }
 
     /**
@@ -179,6 +211,8 @@
     let authModalTrigger = null;
 
     function openAuthModal(trigger = null) {
+        if (document.querySelector('#wishlist-drawer:not(.invisible)')) closeWishlist();
+        if (document.querySelector('#cart-drawer:not(.invisible)')) closeCart();
         const modal = document.getElementById('auth-modal');
         if (!modal) return;
         authModalTrigger = trigger || document.activeElement;
@@ -235,7 +269,10 @@
             const isInWishlist = normalizedIds.includes(id);
 
             btn.setAttribute('aria-pressed', String(isInWishlist));
-            btn.setAttribute('aria-label', isInWishlist ? 'Treure de favorits' : 'Afegir a favorits');
+            const label = isInWishlist ? 'Treure de preferits' : 'Afegir a preferits';
+            if (btn.hasAttribute('data-preferits')) btn.textContent = label;
+            if (btn.hasAttribute('data-tooltip')) btn.dataset.tooltip = label;
+            btn.setAttribute('aria-label', label);
 
 
         });
@@ -299,7 +336,7 @@
             if (result.success) {
                 state.cart = result.data.cart || [];
                 updateCartBadge(result.data.cart_count);
-                showToast(`Afegit al carret: ${result.data.item?.titol || 'Article'}`, 'success');
+                showToast(`Afegit al carret: ${result.data.item?.titol || 'Article'}`, 'success', 'cart');
                 announce(`Article afegit al carret. Total: ${result.data.cart_count} articles.`);
 
                 window.dispatchEvent(new CustomEvent('cart:updated', { detail: result.data }));
@@ -379,19 +416,23 @@
     // WISHLIST / FAVORITS
     // ============================================================
 
+    const pendingFavorites = new Set();
     window.toggleWishlist = async function(articleId, button = null) {
         if (!state.loggedIn) {
             openAuthModal(button);
             return;
         }
 
+        if (pendingFavorites.has(articleId)) return;
+        pendingFavorites.add(articleId);
         if (button) {
             button.disabled = true;
             button.setAttribute('aria-busy', 'true');
         }
 
         try {
-            const result = await ajax('wishlist_toggle', { article_id: articleId });
+            const desired = state.wishlist.includes(articleId) ? 'remove' : 'add';
+            const result = await ajax('wishlist_toggle', { article_id: articleId, desired });
 
             if (result.success) {
                 state.wishlist = (result.data.wishlist || []).map(Number);
@@ -402,8 +443,8 @@
                     renderWishlistDrawer();
                 }
                 showToast(
-                    result.data.added ? 'Afegit a favorits ❤️' : 'Eliminat de favorits',
-                    result.data.added ? 'success' : 'info'
+                    result.data.added ? 'Afegit a preferits' : 'Eliminat de preferits',
+                    result.data.added ? 'success' : 'info', result.data.added ? 'wishlist' : ''
                 );
                 window.dispatchEvent(new CustomEvent('wishlist:updated', { detail: result.data }));
             } else if (result.errors && result.errors.code === 'auth_required') {
@@ -417,6 +458,7 @@
             console.error('Error toggleWishlist:', error);
             showToast('Error de connexió', 'error');
         } finally {
+            pendingFavorites.delete(articleId);
             if (button) {
                 button.disabled = false;
                 button.removeAttribute('aria-busy');
@@ -455,6 +497,7 @@
      * Obri el calaix del carret
      */
     function openCart() {
+        if (document.querySelector('#wishlist-drawer:not(.invisible)')) closeWishlist();
         const overlay = document.getElementById('cart-overlay');
         const drawer = document.getElementById('cart-drawer');
         const btn = document.getElementById('cart-button');
@@ -525,7 +568,7 @@
                             ${imatge ? '<img src="' + imatge + '" alt="" class="w-full h-full object-cover">' : ''}
                         </div>
                         <div class="flex-1 min-w-0">
-                            <p class="text-sm text-colorTitol font-medium">${titol}</p>
+                            <a class="text-sm text-colorTitol font-medium" href="?action=shop&amp;id=${id}">${titol}</a>
                             <p class="text-sm text-colorPrimary mt-1">${formatPrice(preu)}</p>
                             <div class="flex items-center justify-between mt-2">
                                 <div class="inline-flex items-center border border-colorBorderDark/50 rounded-lg text-sm">
@@ -601,7 +644,8 @@
             if (action === 'inc' && id) {
                 const qtySpan = t.closest('li')?.querySelector('[aria-label="Quantitat"]');
                 const currentQty = qtySpan ? Number(qtySpan.textContent) : 1;
-                await ajax('cart_update', { article_id: id, quantity: currentQty + 1 }, 'POST');
+                const result = await ajax('cart_update', { article_id: id, quantity: currentQty + 1 }, 'POST');
+                if (!result.success) showToast(result.message || 'Estoc insuficient', 'error');
                 await refresh();
                 return;
             }
@@ -656,6 +700,7 @@
     // ============================================================
 
     function openWishlist() {
+        if (document.querySelector('#cart-drawer:not(.invisible)')) closeCart();
         const overlay = document.getElementById('wishlist-overlay');
         const drawer = document.getElementById('wishlist-drawer');
         const btn = document.getElementById('wishlist-button');
@@ -704,6 +749,9 @@
                 return;
             }
 
+            state.wishlist = result.data.ids.map(Number);
+            updateWishlistButtons(state.wishlist);
+            updateWishlistBadge(result.data.count);
             const items = result.data.wishlist || [];
             const count = result.data.count || 0;
 
@@ -726,13 +774,13 @@
                             ${imatge ? '<img src="' + imatge + '" alt="" class="w-full h-full object-cover">' : ''}
                         </div>
                         <div class="flex-1 min-w-0">
-                            <p class="text-sm text-colorTitol font-medium">${titol}</p>
+                            <a class="text-sm text-colorTitol font-medium" href="?action=shop&amp;id=${id}">${titol}</a>
                             <p class="text-sm text-brand-dark mt-1">${formatPrice(preu)}</p>
                             <div class="flex flex-wrap items-center gap-3 mt-3">
-                                <button type="button" data-action="add" data-id="${id}"
+                                <button type="button" data-action="add" data-id="${id}" ${Number(item.stock) > 0 ? "" : "disabled"}
                                     aria-label="Afegir a la cistella: ${titol}"
                                     class="bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText text-xs px-3 py-1 rounded-md transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
-                                    Afegir a la cistella
+                                    ${Number(item.stock) > 0 ? 'Afegir a la cistella' : 'Sense estoc'}
                                 </button>
                                 <button type="button" data-action="remove" data-id="${id}"
                                     aria-label="Treure de preferits: ${titol}"
@@ -791,7 +839,7 @@
             if (action === 'remove' && id) {
                 t.disabled = true;
                 try {
-                    const result = await ajax('wishlist_toggle', { article_id: id });
+                    const result = await ajax('wishlist_toggle', { article_id: id, desired: 'remove' });
                     if (result.success) {
                         state.wishlist = (result.data.wishlist || []).map(Number);
                         updateWishlistButtons(state.wishlist);
@@ -907,10 +955,10 @@
             return `
                 <article class="flex flex-col items-start group" role="listitem" data-article-id="${articleId}">
                     <div class="w-full aspect-[16/10] bg-colorPrimary rounded-sm overflow-hidden mb-4 relative shadow-md">
-                        <img src="${escapeHtml(article.imatge)}"
-                            alt="${titol}"
-                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none motion-reduce:transform-none"
-                            loading="lazy" />
+                        <a class="jewel-photo" href="?action=shop&amp;id=${articleId}" aria-label="${titol}">
+                            <span>${titol}<small>Fotografia pendent</small></span>
+                            ${article.imatge ? '<img src="' + escapeHtml(article.imatge) + '" alt="' + titol + '" loading="lazy">' : ''}
+                        </a>
                         <button type="button"
                             class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white text-colorTitol flex items-center justify-center hover:text-colorPrimary transition-colors cursor-pointer shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2"
                             data-wishlist-id="${articleId}"
@@ -923,12 +971,12 @@
                         </button>
                     </div>
                     <button type="button"
-                        onclick="addToCart(${articleId}, 1, this)"
+                        ${Number(article.stock) > 0 ? '' : 'disabled'} onclick="addToCart(${articleId}, 1, this)"
                         aria-label="Afegir a la cistella: ${titol}"
                         class="bg-colorPrimary hover:bg-colorPrimary-hover text-colorBtnText text-xs md:text-sm px-3 py-1 rounded-md mb-2 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
-                        Afegir a la cistella
+                        ${Number(article.stock) > 0 ? 'Afegir a la cistella' : 'Sense estoc'}
                     </button>
-                    <h3 class="italic font-medium text-xl md:text-2xl text-colorTitol leading-snug">${titol}</h3>
+                    <h3 class="italic font-medium text-xl md:text-2xl text-colorTitol leading-snug"><a href="?action=shop&amp;id=${articleId}">${titol}</a></h3>
                     <p class="text-brand-dark italic text-base md:text-lg font-medium mt-1">${formatPrice(price)}</p>
                 </article>
             `;
@@ -1027,7 +1075,11 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
         // Carregar carret i wishlist (els articles inicials ja els pinta PHP)
-        await Promise.all([loadCart(), loadWishlist()]);
+        loadCart();
+        loadWishlist();
+        window.addEventListener('pageshow', event => {
+            if (event.persisted) { loadCart(); loadWishlist(); }
+        });
 
         // Configurar cerca amb debounce
         const searchInput = document.getElementById('search-input');
@@ -1043,6 +1095,11 @@
 
         // Configurar ordenació (checkboxes excloents)
         const sortCheckboxes = document.querySelectorAll('input[name="sort"]');
+        const initialSort = document.querySelector('input[name="sort"]:checked');
+        if (initialSort) {
+            state.currentFilters.sort = initialSort.dataset.sort;
+            state.currentFilters.order = initialSort.dataset.order;
+        }
         sortCheckboxes.forEach(checkbox => {
             checkbox.addEventListener('change', (e) => {
                 if (e.target.checked) {

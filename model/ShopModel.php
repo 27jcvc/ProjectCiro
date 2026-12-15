@@ -1,5 +1,8 @@
 <?php
 
+/**
+ * @return array{0:int,1:array|null} Pedidos en curso y último pedido para la bienvenida de la tienda.
+ */
 function shopOrderSummary(int $userId): array
 {
     $shopInProgress = 0;

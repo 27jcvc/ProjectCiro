@@ -91,9 +91,9 @@ ob_start();
             </td>
             <td>
               <div class="flex items-center gap-3">
-                <a href="index.php?action=admin&admin_page=products&admin_action=view&id=<?= $id ?>"
+                <a href="<?= htmlspecialchars($listUrl) ?>&amp;admin_action=view&id=<?= $id ?>"
                   class="inline-flex h-9 w-[70px] items-center justify-center rounded-[10px] border border-[#ded4ca] bg-white text-[13px] font-medium leading-[16px] text-[#292929] transition-colors hover:bg-panel">Ver</a>
-                <a href="index.php?action=admin&admin_page=products&admin_action=delete&id=<?= $id ?>"
+                <a href="<?= htmlspecialchars($listUrl) ?>&amp;admin_action=delete&id=<?= $id ?>"
                   class="inline-flex h-9 w-[90px] items-center justify-center rounded-[10px] border border-[#ded4ca] bg-white text-[13px] font-medium leading-[16px] text-colorPrimary transition-colors hover:bg-panel">Eliminar</a>
               </div>
             </td>

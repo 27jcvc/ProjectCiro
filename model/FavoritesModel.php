@@ -1,88 +1,40 @@
 <?php
+require_once __DIR__ . '/CatalogModel.php';
 
+// La sesión es una copia para la cabecera. Nunca se reinsertan favoritos desde una copia antigua.
 function clientFavoriteIds(int $userId): array
 {
-    $pdo = Database::getConnection();
-    $dbIds = [];
-    if ($pdo) {
-        $hasFavoritesTable = (bool) $pdo->query("SHOW TABLES LIKE 'favoritos'")->fetchColumn();
-
-        if ($hasFavoritesTable) {
-            $stmt = $pdo->prepare("SELECT article_id FROM favoritos WHERE usuari_id = :uid ORDER BY created_at DESC");
-            $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-            $stmt->execute();
-            $dbIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
-        }
-    }
-    return $dbIds;
+    $stmt = Database::getConnection()->prepare('SELECT f.article_id FROM favoritos f
+        JOIN articles a ON a.id=f.article_id WHERE f.usuari_id=? AND a.disponible=1
+        ORDER BY f.created_at DESC, f.id DESC');
+    $stmt->execute([$userId]);
+    return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
 }
 
-function persistWishlistItem(int $userId, int $articleId, bool $add): void {
-    try {
-        $db = Database::getConnection();
-        if (!$db || !$db->query("SHOW TABLES LIKE 'favoritos'")->fetchColumn()) {
-            return;
-        }
-
-        if ($add) {
-            $stmt = $db->prepare("INSERT IGNORE INTO favoritos (usuari_id, article_id) SELECT :uid, id FROM articles WHERE id = :aid");
-        } else {
-            $stmt = $db->prepare("DELETE FROM favoritos WHERE usuari_id = :uid AND article_id = :aid");
-        }
-        $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-        $stmt->bindValue(':aid', $articleId, PDO::PARAM_INT);
-        $stmt->execute();
-    } catch (Throwable $e) {
-        error_log('Error guardant preferits: ' . $e->getMessage());
-    }
-}
-
-function loadClientFavorites(int $userId, array $sessionIds): array
+/**
+ * El estado final se puede repetir sin duplicar la pareja de usuario y artículo.
+ */
+function persistWishlistItem(int $userId, int $articleId, bool $add): void
 {
-    $pdo = Database::getConnection();
-    $hasFavoritesTable = $pdo && $pdo->query("SHOW TABLES LIKE 'favoritos'")->fetchColumn();
-    $favorites = [];
-    $mergedIds = $sessionIds;
-    // Sincronitza els preferits de sessió amb la base de dades perquè el panell i la botiga comparteixin estat.
-    if ($pdo && $hasFavoritesTable) {
-        $insertStmt = $pdo->prepare("INSERT IGNORE INTO favoritos (usuari_id, article_id) SELECT :uid, id FROM articles WHERE id = :aid");
-        foreach ($sessionIds as $sessionArticleId) {
-            $insertStmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-            $insertStmt->bindValue(':aid', $sessionArticleId, PDO::PARAM_INT);
-            $insertStmt->execute();
-        }
-
-        $stmt = $pdo->prepare("SELECT article_id FROM favoritos WHERE usuari_id = :uid ORDER BY created_at DESC");
-        $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-        $stmt->execute();
-        $dbIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
-
-        $mergedIds = array_values(array_unique(array_merge($sessionIds, $dbIds)));
-
-        $stmt = $pdo->prepare("SELECT a.* FROM articles a INNER JOIN favoritos f ON a.id = f.article_id WHERE f.usuari_id = :uid ORDER BY f.created_at DESC, f.id DESC");
-        $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
-        $stmt->execute();
-        $favorites = $stmt->fetchAll();
-    } elseif ($pdo && !empty($sessionIds)) {
-        $placeholders = implode(',', array_fill(0, count($sessionIds), '?'));
-        $stmt = $pdo->prepare("SELECT * FROM articles WHERE id IN ($placeholders)");
-        $stmt->execute($sessionIds);
-        $favorites = $stmt->fetchAll();
-    }
-    return [$favorites, $mergedIds];
+    $sql = $add
+        ? 'INSERT INTO favoritos (usuari_id, article_id) SELECT ?, id FROM articles WHERE id=? AND disponible=1 ON DUPLICATE KEY UPDATE article_id=VALUES(article_id)'
+        : 'DELETE FROM favoritos WHERE usuari_id=? AND article_id=?';
+    Database::getConnection()->prepare($sql)->execute([$userId, $articleId]);
 }
 
+/**
+ * Recupera las joyas disponibles en una consulta y respeta el orden de los identificadores recibidos.
+ */
 function wishlistArticles(array $wishlist): array
 {
-    $articles = [];
-    if (!empty($wishlist)) {
-        $placeholders = implode(',', array_fill(0, count($wishlist), '?'));
-        $db = Database::getConnection();
-        if ($db) {
-            $stmt = $db->prepare("SELECT id, titol, preu, imatge FROM articles WHERE id IN ($placeholders)");
-            $stmt->execute($wishlist);
-            $articles = $stmt->fetchAll();
-        }
+    if (!$wishlist) return [];
+    $marks = implode(',', array_fill(0, count($wishlist), '?'));
+    $stmt = Database::getConnection()->prepare("SELECT id, titol, preu, stock, imatge FROM articles WHERE disponible=1 AND id IN ($marks)");
+    $stmt->execute($wishlist);
+    $rows = array_column(catalogPhotos($stmt->fetchAll()), null, 'id');
+    $ordered = [];
+    foreach ($wishlist as $id) {
+        if (isset($rows[$id])) $ordered[] = $rows[$id];
     }
-    return $articles;
+    return $ordered;
 }

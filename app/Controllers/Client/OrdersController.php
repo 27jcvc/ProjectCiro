@@ -1,4 +1,5 @@
 <?php
+// Normaliza los filtros y prepara la ventana de paginación que muestra el panel.
 
 require_once __DIR__ . '/../../../model/ClientOrdersModel.php';
 $userId = (int) $_SESSION['user_id'];
@@ -13,16 +14,9 @@ if (!in_array($statusFilter, $allowedStatuses, true)) {
 }
 $summary = clientOrderSummary($userId, $page, $perPage, $search, $statusFilter);
 $total = $summary['total'];
-$orders = $summary['orders'];
-$ordersCount = $summary['ordersCount'];
-$inProgress = $summary['inProgress'];
-$totalSpent = $summary['totalSpent'];
-$ordersThisMonth = $summary['ordersThisMonth'];
-$spentThisMonth = $summary['spentThisMonth'];
-$spentPrevMonth = $summary['spentPrevMonth'];
-$primaryAddress = $summary['primaryAddress'];
-$primaryPayment = $summary['primaryPayment'];
 $totalPages = max(1, (int) ceil($total / $perPage));
 $page = min($page, $totalPages);
 $shownFrom = $total > 0 ? (($page - 1) * $perPage) + 1 : 0;
 $shownTo = min($page * $perPage, $total);
+
+return $summary + compact('search', 'statusFilter', 'page', 'totalPages', 'shownFrom', 'shownTo');

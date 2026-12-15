@@ -1,13 +1,5 @@
 <?php
-/**
- * Format de preu del panell.
- */
-if (!function_exists('clientPanelPrice')) {
-    function clientPanelPrice(float|int|string|null $amount): string
-    {
-        return number_format((float) $amount, 2, ',', '.') . ' €';
-    }
-}
+use App\Helpers\Format;
 
 /**
  * Codi visible de la comanda.
@@ -163,7 +155,7 @@ if ($primaryPayment) {
     <article class="flex min-h-[128px] flex-col gap-5 rounded-xl border border-card-line bg-white p-6 shadow-card">
         <p class="text-[13px] text-muted">Despesa acumulada</p>
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[24px] font-semibold leading-none"><?= clientPanelPrice($totalSpent) ?></span>
+            <span class="text-[24px] font-semibold leading-none"><?= Format::price($totalSpent) ?></span>
             <span class="rounded-full bg-thead px-2.5 py-1 text-[11px] font-medium text-muted"><?= htmlspecialchars($spentDeltaLabel) ?></span>
         </div>
     </article>
@@ -273,7 +265,7 @@ if ($primaryPayment) {
                                 </div>
                             </td>
                             <td class="py-3 pr-3 text-xs text-muted"><?= clientPanelDate($order['created_at'] ?? null) ?></td>
-                            <td class="py-3 pr-3 text-xs font-semibold"><?= clientPanelPrice($order['total'] ?? 0) ?></td>
+                            <td class="py-3 pr-3 text-xs font-semibold"><?= Format::price($order['total'] ?? 0) ?></td>
                             <td class="py-3 pr-3">
                                 <span class="inline-flex rounded-full px-3 py-[5px] text-[11px] font-medium <?= $statusClasses ?>">
                                     <?= $statusLabel ?>

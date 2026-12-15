@@ -1,10 +1,5 @@
 <?php
-if (!function_exists('clientPanelPrice')) {
-    function clientPanelPrice(float|int|string|null $amount): string
-    {
-        return number_format((float) $amount, 2, ',', '.') . ' €';
-    }
-}
+use App\Helpers\Format;
 ?>
 
 <!-- HEADER -->
@@ -71,19 +66,19 @@ if (!function_exists('clientPanelPrice')) {
                 </div>
 
                 <h2 class="mt-3 line-clamp-2 min-h-[2.4rem] text-[13px] font-semibold leading-snug">
-                    <?= htmlspecialchars($productTitle) ?></h2>
-                <p class="mt-1 text-xs text-colorPrimary"><?= clientPanelPrice($product['preu'] ?? 0) ?></p>
+                    <a href="?action=shop&amp;id=<?= $productId ?>"><?= htmlspecialchars($productTitle) ?></a></h2>
+                <p class="mt-1 text-xs text-colorPrimary"><?= Format::price($product['preu'] ?? 0) ?></p>
 
                 <form method="post" action="index.php?action=client&client_page=favorites" class="mt-3">
                     <input type="hidden" name="csrf_token"
                         value="<?= htmlspecialchars($csrfToken) ?>">
                     <input type="hidden" name="fav_action" value="add">
                     <input type="hidden" name="article_id" value="<?= $productId ?>">
-                    <button type="submit" data-add
+                    <button type="submit" data-add <?= $product['stock'] < 1 ? 'disabled' : '' ?>
                         aria-label="Afegir a la cistella: <?= htmlspecialchars($productTitle) ?>"
                         class="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-colorPrimary text-xs font-medium text-white transition-colors hover:bg-colorPrimary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2">
                         <span class="commerce-icon commerce-cart text-[10px]" aria-hidden="true"></span>
-                        Afegir a la cistella
+                        <?= $product['stock'] > 0 ? 'Afegir a la cistella' : 'Sense estoc' ?>
                     </button>
                 </form>
             </article>

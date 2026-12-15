@@ -28,7 +28,7 @@
             class="text-colorTitol hover:text-colorPrimary-hover font-medium text-base underline underline-offset-4 transition-colors">
             Tornar al inici
         </a>
-        <?php if (!empty($_SESSION['user_id'])) require __DIR__ . '/../shared/AccountMenu.php'; ?>
+        <?php if (!empty($viewer['id'])) require __DIR__ . '/../shared/AccountMenu.php'; ?>
     </header>
 
     <!-- MAIN CONTENT / FORGOT PASSWORD SECTION -->
@@ -47,23 +47,10 @@
                         role="alert">
                         <div class="flex items-center gap-2 mb-2">
                             <i class="fa-solid fa-check-circle"></i>
-                            <strong>Email enviat (simulat)</strong>
+                            <strong>Sol·licitud rebuda</strong>
                         </div>
-                        <p>Si l'email existeix al nostre sistema, rebràs les instruccions per restablir la contrasenya.</p>
-
-                        <?php if ($devToken): ?>
-                            <div class="mt-3 p-3 bg-gray-100 rounded text-xs font-mono text-gray-800 break-all">
-                                <strong>Mode desenvolupament - Token:</strong><br>
-                                <?= htmlspecialchars($devToken) ?>
-                            </div>
-                            <p class="mt-2 text-xs text-gray-600">
-                                Enllaç de restabliment:
-                                <a href="index.php?action=forgot-password&step=reset&token=<?= htmlspecialchars($devToken) ?>"
-                                    class="underline">
-                                    index.php?action=forgot-password&step=reset&token=...
-                                </a>
-                            </p>
-                        <?php endif; ?>
+                        <p>Si el correu està registrat, rebràs un enllaç per canviar la contrasenya. Caduca al cap d’una hora.</p>
+                        <p class="mt-2">Revisa també el correu brossa. Si no arriba, espera un minut abans de tornar-ho a provar.</p>
                     </div>
                 <?php else: ?>
 
@@ -79,6 +66,7 @@
                     <?php endif; ?>
 
                     <form action="index.php?action=forgot-password&step=request" method="POST" class="space-y-4">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
                         <!-- Correu electrònic -->
                         <div>
                             <label for="email" class="block text-xs text-colorTitol mb-1 font-medium">

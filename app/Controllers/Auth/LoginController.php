@@ -15,7 +15,6 @@ use App\Services\RememberMe;
 
 // Procesar TODO antes de cualquier output
 require_once __DIR__ . '/../../../model/UserModel.php';
-require_once __DIR__ . '/../../../view/Utils.php';
 
 $rememberMe = true;
 $loginErrors = [];
@@ -49,25 +48,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $loginErrors[] = $result['error'];
         } else {
             $user = $result['user'];
-            // 1. Regenerar ID de sesión (PREVENCIÓN DE SESSION FIXATION)
-            session_regenerate_id(true);
+            \App\Services\UserSession::start($user);
 
-            // 2. Establecer datos de sesión
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['user_nom'] = $user['nom'] ?? '';
-            $_SESSION['user_email'] = $user['email'];
-            $_SESSION['user_rol'] = $user['rol'] ?? 'user';
-            $_SESSION['login_time'] = time();
-            $_SESSION['last_activity'] = time();
-
-            // 3. Si marcó "recordarme", crear cookie persistente
+            // Si marcó "recordarme", crear cookie persistente
             if ($rememberMe) {
                 RememberMe::issue((int) $user['id']);
             } else {
                 RememberMe::forgetDevice();
             }
 
-            // 4. Redirección post-login (PRG pattern)
+            // Tras el POST recuperamos el destino solicitado, salvo en el panel administrativo.
             $defaultRedirect = (($user['rol'] ?? '') === 'admin')
                 ? 'index.php?action=admin'
                 : 'index.php?action=shop';
@@ -90,4 +80,6 @@ $requiresCaptcha = LoginAttempts::requiresCaptcha();
 $captchaSiteKey = $requiresCaptcha ? $captcha->publicKey() : '';
 $captchaTest = $captcha->isTest();
 unset($captcha, $result);
-require __DIR__ . '/../../../view/login/LoginView.php';
+\App\Helpers\View::render('login/LoginView', compact(
+    'loginErrors', 'loginEmail', 'rememberMe', 'loginTries', 'requiresCaptcha', 'captchaTest', 'captchaError', 'captchaSiteKey'
+));

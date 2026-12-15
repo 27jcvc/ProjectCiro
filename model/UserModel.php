@@ -172,7 +172,7 @@ function getUserById(int $userId): array|false
         return false;
     }
 
-    // El perfil usa created_at para mostrar la fecha de alta y no necesita el hash de la contraseña.
+    // La sesión y la API solo necesitan los datos básicos. El perfil ampliado se lee en AccountModel.
     $stmt = $connexio->prepare(
         'SELECT id, nom, email, rol, created_at FROM usuaris WHERE id = :id'
     );
@@ -327,38 +327,38 @@ function createPasswordResetToken(string $email): string|false
         return false;
     }
 
-    // Verificar que el usuario existe
-    $stmt = $connexio->prepare('SELECT id FROM usuaris WHERE email = :email');
-    $stmt->bindValue(':email', $email, PDO::PARAM_STR);
-    $stmt->execute();
-    $user = $stmt->fetch();
-
-    if (!$user) {
-        Database::close($connexio);
-        return false;
+    // Serializa solicitudes de la misma cuenta y evita invalidar el correo por un doble clic.
+    $connexio->beginTransaction();
+    try {
+        $stmt = $connexio->prepare('SELECT id FROM usuaris WHERE email = ? FOR UPDATE');
+        $stmt->execute([$email]);
+        $id = $stmt->fetchColumn();
+        if (!$id) {
+            $connexio->rollBack();
+            return false;
+        }
+        $stmt = $connexio->prepare('SELECT 1 FROM password_resets WHERE user_id = ? AND expires > ?');
+        $stmt->execute([$id, time() + 3540]);
+        if ($stmt->fetchColumn()) {
+            $connexio->rollBack();
+            return false;
+        }
+        $token = bin2hex(random_bytes(32));
+        $connexio->prepare('DELETE FROM password_resets WHERE user_id = ?')->execute([$id]);
+        $stmt = $connexio->prepare('INSERT INTO password_resets (token_hash, user_id, expires) VALUES (?, ?, ?)');
+        $stmt->execute([hash('sha256', $token), $id, time() + 3600]);
+        $connexio->commit();
+        return $token;
+    } catch (Throwable $e) {
+        if ($connexio->inTransaction()) $connexio->rollBack();
+        throw $e;
     }
+}
 
-    // Generar token seguro (32 bytes = 64 chars hex)
-    $token = bin2hex(random_bytes(32));
-    $tokenHash = hash('sha256', $token);
-    $expires = time() + 3600; // 1 hora
-
-    // Al solicitar otro enlace se invalidan los anteriores de esta cuenta.
-    $stmt = $connexio->prepare('DELETE FROM password_resets WHERE user_id = :id');
-    $stmt->bindParam(':id', $user['id'], PDO::PARAM_INT);
-    $stmt->execute();
-
-    $stmt = $connexio->prepare(
-        'INSERT INTO password_resets (token_hash, user_id, expires) VALUES (:token, :id, :expires)'
-    );
-    $stmt->bindParam(':token', $tokenHash, PDO::PARAM_STR);
-    $stmt->bindParam(':id', $user['id'], PDO::PARAM_INT);
-    $stmt->bindParam(':expires', $expires, PDO::PARAM_INT);
-    $stmt->execute();
-
-    Database::close($connexio);
-
-    return $token; // Devolver token en texto plano (solo se muestra una vez al usuario)
+function deletePasswordResetToken(string $token): void
+{
+    Database::getConnection()->prepare('DELETE FROM password_resets WHERE token_hash = ?')
+        ->execute([hash('sha256', $token)]);
 }
 
 /**
@@ -378,9 +378,9 @@ function verifyPasswordResetToken(string $token): array|false
     $tokenHash = hash('sha256', $token);
     $now = time();
 
-    // El enlace debe seguir vigente. El rol se recupera junto con el usuario para iniciar la sesión correcta.
+    // La comprobación definitiva se repite al consumir el enlace en la transacción.
     $stmt = $connexio->prepare(
-        'SELECT u.id, u.nom, u.email, u.rol
+        'SELECT u.id
          FROM usuaris u
          INNER JOIN password_resets pr ON pr.user_id = u.id
          WHERE pr.token_hash = :token AND pr.expires > :now'
@@ -401,10 +401,11 @@ function verifyPasswordResetToken(string $token): array|false
  * 
  * @param int $userId
  * @param string $newPassword Nueva contraseña en texto plano
+ * @param string $token Enlace que se consume al cambiar la contraseña
  * @return bool
  */
-function resetUserPassword(int $userId, string $newPassword): bool
+function resetUserPassword(int $userId, string $newPassword, string $token): bool
 {
     require_once __DIR__ . '/AccountModel.php';
-    return updateClientPassword(password_hash($newPassword, PASSWORD_DEFAULT), $userId);
+    return updateClientPassword(password_hash($newPassword, PASSWORD_DEFAULT), $userId, hash('sha256', $token));
 }

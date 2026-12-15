@@ -1,4 +1,5 @@
 <?php
+// Una dirección nueva puede sugerir el teléfono del perfil. Las direcciones guardadas mantienen su propio número.
 
 require_once __DIR__ . '/../../../model/AddressesModel.php';
 $userId = (int) $_SESSION['user_id'];
@@ -38,6 +39,10 @@ if ($action === 'delete' && $addressId) {
 
 $addresses = listClientAddresses($userId);
 $editAddress = null;
+if ($action === 'create') {
+    require_once __DIR__ . '/../../../model/AccountModel.php';
+    $defaultPhone = clientProfile($userId)['telefon'] ?? '';
+}
 if (($action === 'edit' || $action === 'view') && $addressId) {
     foreach ($addresses as $a) {
         // PDO puede devolver el identificador como texto. Ambos valores deben ser enteros al compararlos.
@@ -47,3 +52,5 @@ if (($action === 'edit' || $action === 'view') && $addressId) {
         }
     }
 }
+
+return compact('action', 'editAddress', 'addresses') + ['defaultPhone' => $defaultPhone ?? null];

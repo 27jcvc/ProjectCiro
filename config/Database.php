@@ -99,43 +99,64 @@ class Database
      */
     public static function inicialize(): void
     {
-        // FIX: inicialize() se llamaba en cada petición y re-ejecutaba db_schema.sql y db_seed.sql completos; el seed usa ON DUPLICATE KEY UPDATE, así que sobrescribía en cada carga los precios/descripciones que el admin hubiera editado (y era un cuello de botella). Ahora solo se inicializa si la tabla base 'usuaris' no existe todavía.
-        try {
-            $dsn = "mysql:host=" . HOST . ";charset=utf8mb4";
-            $cn = new PDO($dsn, USER, PASS, [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        $dsn = "mysql:host=" . HOST . ";charset=utf8mb4";
+        $cn = new PDO($dsn, USER, PASS, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+        // FIX: además de usuaris se comprueba password_resets, para que las instalaciones existentes reciban la tabla nueva sin volver a ejecutar el seed (que sobrescribiría datos).
+        $stmt = $cn->prepare(
+            "SELECT
+                SUM(table_name = 'usuaris') AS has_users,
+                SUM(table_name = 'password_resets') AS has_resets
+             FROM information_schema.tables
+             WHERE table_schema = :db AND table_name IN ('usuaris', 'password_resets')"
+        );
+        $stmt->bindValue(':db', DBNAME, PDO::PARAM_STR);
+        $stmt->execute();
+        $tables = $stmt->fetch() ?: ['has_users' => 0, 'has_resets' => 0];
+
+        if (!empty($tables['has_users'])) {
+            if (empty($tables['has_resets'])) self::runSchema();
+            self::ensureFields($cn, 'articles', [
+                'categoria' => "VARCHAR(60) NOT NULL DEFAULT ''",
+                'diametres' => "VARCHAR(100) NOT NULL DEFAULT ''",
+                'galeria' => 'TEXT NULL',
+                'material' => 'VARCHAR(120) NULL',
+                'pedra' => 'VARCHAR(120) NULL',
+                'creada_el' => 'DATETIME NULL',
             ]);
-            // FIX: además de usuaris se comprueba password_resets, para que las instalaciones existentes reciban la tabla nueva sin volver a ejecutar el seed (que sobrescribiría datos).
-            $stmt = $cn->prepare(
-                "SELECT
-                    SUM(table_name = 'usuaris') AS has_users,
-                    SUM(table_name = 'password_resets') AS has_resets
-                 FROM information_schema.tables
-                 WHERE table_schema = :db AND table_name IN ('usuaris', 'password_resets')"
-            );
-            $stmt->bindValue(':db', DBNAME, PDO::PARAM_STR);
-            $stmt->execute();
-            $tables = $stmt->fetch() ?: ['has_users' => 0, 'has_resets' => 0];
-            self::close($cn);
-
-            $hasUsers = !empty($tables['has_users']);
-            $hasResets = !empty($tables['has_resets']);
-
-            if ($hasUsers && $hasResets) {
-                return;
-            }
-            if ($hasUsers) {
-                // La BD ya tiene datos: solo se crean las tablas que falten.
-                self::runSchema();
-                return;
-            }
-        } catch (PDOException $e) {
-            // Si no se puede comprobar (BD no creada aún), se intenta inicializar igualmente.
-            error_log("No se pudo comprobar la BD, ejecutando esquema: " . $e->getMessage());
+            self::ensureFields($cn, 'usuaris', [
+                'telefon' => 'VARCHAR(20) NULL',
+                'diametre_anell' => 'DECIMAL(3,1) NULL',
+                'ordre_botiga' => "VARCHAR(16) NOT NULL DEFAULT 'new'",
+                'joies_pagina' => 'TINYINT UNSIGNED NULL',
+            ]);
+            return;
         }
 
         self::runSchema();
         self::runSeed();
+    }
+
+    // CREATE TABLE IF NOT EXISTS no actualiza la tabla de una instalación anterior.
+    private static function ensureFields(PDO $cn, string $name, array $columns): void
+    {
+        $table = '`' . str_replace('`', '``', DBNAME) . '`.`' . $name . '`';
+        $existing = $cn->query("SHOW COLUMNS FROM $table")->fetchAll(PDO::FETCH_COLUMN);
+        $changes = [];
+        foreach (array_diff_key($columns, array_flip($existing)) as $name => $type) {
+            $changes[] = "ADD COLUMN `$name` $type";
+        }
+        if ($changes) {
+            try {
+                $cn->exec("ALTER TABLE $table " . implode(', ', $changes));
+            } catch (PDOException $e) {
+                // Otra petición puede haber completado la misma migración.
+                if (($e->errorInfo[1] ?? 0) !== 1060) throw $e;
+                $now = $cn->query("SHOW COLUMNS FROM $table")->fetchAll(PDO::FETCH_COLUMN);
+                if (array_diff(array_keys($columns), $now)) throw $e;
+            }
+        }
     }
 
     /**

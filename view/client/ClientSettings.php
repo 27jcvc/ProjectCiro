@@ -1,27 +1,23 @@
 <?php
 $tabs = [
-    'profile' => 'Perfil',
-    'password' => 'Contrasenya',
-    'notifications' => 'Notificacions',
-    'privacy' => 'Privacitat',
-    'delete_account' => 'Eliminar compte'
+    'profile' => ['Perfil', 'fa-regular fa-user'],
+    'password' => ['Contrasenya', 'fa-solid fa-lock'],
+    'delete_account' => ['Eliminar compte', 'fa-regular fa-trash-can'],
 ];
-$currentTab = $tabs[$action] ?? 'profile';
 ?>
 
 <!-- HEADER -->
-<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-    <div class="flex flex-col gap-1">
-        <h1 class="text-[26px] font-medium italic leading-tight">Configuració del compte</h1>
-        <p class="text-sm text-muted">Gestiona les teves dades i preferències</p>
-    </div>
-</div>
+<header class="max-w-xl mx-auto text-left">
+    <h1 class="text-[26px] font-medium italic leading-tight mb-2">Configuració del compte</h1>
+    <p class="text-sm text-muted mb-6">Gestiona les dades personals i la seguretat del compte</p>
+</header>
 
 <!-- TABS -->
-<nav class="mb-6 flex flex-wrap gap-1 bg-white/5 rounded-lg p-1" aria-label="Configuració">
-    <?php foreach ($tabs as $key => $label): ?>
-        <a href="?action=client&client_page=settings&settings_action=<?= $key ?>"
-            class="px-4 py-2 text-sm rounded-md transition-colors <?= $action === $key ? 'bg-colorFons text-colorPrimary font-medium' : 'text-colorFons/70 hover:text-colorFons' ?>">
+<nav class="settings-tabs" aria-label="Configuració">
+    <?php foreach ($tabs as $key => [$label, $icon]): ?>
+        <a href="?action=client&amp;client_page=settings&amp;settings_action=<?= $key ?>"
+            <?= $action === $key ? 'aria-current="page"' : '' ?>>
+            <i class="<?= $icon ?>" aria-hidden="true"></i>
             <?= $label ?>
         </a>
     <?php endforeach; ?>
@@ -68,17 +64,15 @@ $currentTab = $tabs[$action] ?? 'profile';
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium mb-1">Rol</label>
-                        <input type="text" value="<?= ucfirst($user['rol'] ?? 'user') ?>" disabled
-                            class="w-full rounded-lg border border-field-line bg-gray-100 px-4 py-2.5 text-sm text-muted">
-                        <p class="mt-1 text-xs text-muted">El rol només pot ser modificat per un administrador</p>
+                        <label for="telefon" class="block text-sm font-medium mb-1">Telèfon de contacte</label>
+                        <input type="tel" id="telefon" name="telefon" autocomplete="tel" maxlength="20"
+                            value="<?= htmlspecialchars($user['telefon'] ?? '') ?>" placeholder="+34 600 123 456"
+                            aria-describedby="phone-help"
+                            class="w-full rounded-lg border border-field-line bg-white px-4 py-2.5 text-sm text-ink focus:border-colorPrimary">
+                        <p id="phone-help" class="mt-1 text-xs text-muted">Opcional. Es proposarà quan afegeixis una adreça nova.</p>
                     </div>
 
-                    <div>
-                        <label class="block text-sm font-medium mb-1">Membre des de</label>
-                        <input type="text" value="<?= !empty($user['created_at']) ? date('d M Y', strtotime($user['created_at'])) : '—' ?>" disabled
-                            class="w-full rounded-lg border border-field-line bg-gray-100 px-4 py-2.5 text-sm text-muted">
-                    </div>
+
                 </div>
             </div>
 
@@ -93,9 +87,10 @@ $currentTab = $tabs[$action] ?? 'profile';
 <?php elseif ($action === 'password'): ?>
     <!-- PASSWORD TAB -->
     <div class="max-w-xl mx-auto">
-        <h2 class="text-[26px] font-medium italic leading-tight mb-6">Canviar contrasenya</h2>
+        <h2 class="text-[26px] font-medium italic leading-tight mb-2">Canviar contrasenya</h2>
+        <p class="mb-6 text-sm text-muted">La sessió actual continuarà oberta. Es desactivarà «Recordar-me» a tots els dispositius.</p>
 
-        <form method="post" class="space-y-6">
+        <form method="post" action="?action=client&amp;client_page=settings&amp;settings_action=password" class="space-y-6">
             <input type="hidden" name="csrf_token"
                 value="<?= htmlspecialchars($csrfToken) ?>">
 
@@ -110,10 +105,10 @@ $currentTab = $tabs[$action] ?? 'profile';
 
                     <div>
                         <label for="new_password" class="block text-sm font-medium mb-1">Nova contrasenya *</label>
-                        <input type="password" id="new_password" name="new_password" required minlength="8"
+                        <input type="password" id="new_password" name="new_password" required minlength="8" maxlength="72" aria-describedby="password-rules"
                             autocomplete="new-password"
                             class="w-full rounded-lg border border-field-line bg-white px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:border-colorPrimary focus:outline-none">
-                        <p class="mt-1 text-xs text-muted">Mínim 8 caràcters, majúscula, minúscula i número</p>
+                        <p id="password-rules" class="mt-1 text-xs text-muted">Mínim 8 caràcters amb una majúscula, una minúscula i un número.</p>
                     </div>
 
                     <div>
@@ -178,15 +173,4 @@ $currentTab = $tabs[$action] ?? 'profile';
         </div>
     </div>
 
-<?php else: ?>
-    <!-- NOTIFICATIONS / PRIVACY PLACEHOLDERS -->
-    <div class="max-w-xl mx-auto text-center py-12">
-        <i class="fa-solid fa-gear text-4xl text-muted mb-4"></i>
-        <h3 class="text-lg font-medium text-colorTitol mb-2">En desenvolupament</h3>
-        <p class="text-muted mb-6">Aquesta secció estarà disponible aviat</p>
-        <a href="index.php?action=client&client_page=settings&settings_action=profile"
-            class="inline-flex items-center gap-2 rounded-[10px] bg-colorPrimary px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-colorPrimary-hover">
-            Tornar al perfil
-        </a>
-    </div>
 <?php endif; ?>

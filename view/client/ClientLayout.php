@@ -5,7 +5,7 @@
  * @package ProjectCiro\View\Client
  */
 
-// FIX: las vistas hacen require_once del layout al principio y require al final. La primera inclusión emitía un HTML vacío y la segunda el completo, duplicando la página. Solo se renderiza cuando ya existe contenido que mostrar.
+// Las dos vistas de demostración antiguas también incluyen el layout antes de preparar el contenido.
 if (!isset($clientContent)) {
     return;
 }
@@ -17,29 +17,20 @@ $pageTitles = [
     'addresses' => 'Adreces',
     'payments' => 'Mètodes de pagament',
     'settings' => 'Configuració',
+    'preferences' => 'Preferències',
     'cart' => 'La meva cistella',
     'cart_sidebar' => 'La meva cistella',
     'cart_empty' => 'La meva cistella',
 ];
 $pageTitle = $pageTitles[$currentPage] ?? 'El meu compte';
-/**
- * Retorna les inicials visibles de l'usuari (p. ex. "Lucía Martín" -> "LM").
- */
-$clientInitials = static function (string $name): string {
-    $parts = preg_split('/\s+/u', trim($name)) ?: [];
-    if (count($parts) > 1) {
-        return mb_strtoupper(mb_substr($parts[0], 0, 1) . mb_substr($parts[count($parts) - 1], 0, 1));
-    }
-    return mb_strtoupper(mb_substr($name !== '' ? $name : 'Usuari', 0, 2));
-};
-$userInitials = $clientInitials($userName);
+$userInitials = \App\Helpers\Format::initials($userName);
 
 $isOrdersActive = in_array($currentPage, ['orders', 'order_detail'], true);
 $isFavoritesActive = $currentPage === 'favorites';
 $isAddressesActive = $currentPage === 'addresses';
 $isPaymentsActive = $currentPage === 'payments';
-$isPreferencesActive = $currentPage === 'settings' && in_array($settingsAction, ['notifications', 'privacy'], true);
-$isSettingsActive = $currentPage === 'settings' && !$isPreferencesActive;
+$isPreferencesActive = $currentPage === 'preferences';
+$isSettingsActive = $currentPage === 'settings';
 
 $navBase = 'flex items-center gap-3 rounded-lg px-4 py-3 text-[13px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2';
 $navActive = $navBase . ' bg-colorPrimary font-medium text-white shadow-sm';
@@ -61,6 +52,9 @@ $navIdle = $navBase . ' text-muted hover:bg-thead hover:text-colorPrimary';
         rel="stylesheet">
     <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
     <link rel="stylesheet" href="./public/css/commerce.css?v=<?= filemtime(__DIR__ . '/../../public/css/commerce.css') ?>">
+    <?php if ($currentPage === 'settings'): ?>
+        <link rel="stylesheet" href="./public/css/settings.css?v=<?= filemtime(__DIR__ . '/../../public/css/settings.css') ?>">
+    <?php endif ?>
 </head>
 
 <body class="min-h-screen bg-colorFons font-inter text-ink antialiased">
@@ -140,7 +134,7 @@ $navIdle = $navBase . ' text-muted hover:bg-thead hover:text-colorPrimary';
                             </a>
                         </li>
                         <li>
-                            <a href="index.php?action=client&client_page=settings&settings_action=notifications"
+                            <a href="index.php?action=client&client_page=preferences"
                                 class="<?= $isPreferencesActive ? $navActive : $navIdle ?>"
                                 <?= $isPreferencesActive ? 'aria-current="page"' : '' ?>>
                                 <i class="fa-solid fa-sliders w-4 text-center" aria-hidden="true"></i>
@@ -165,7 +159,7 @@ $navIdle = $navBase . ' text-muted hover:bg-thead hover:text-colorPrimary';
                 </nav>
             </aside>
 
-            <main id="contingut-principal" class="min-w-0 focus:outline-none">
+            <main id="contingut-principal" class="min-w-0 focus:outline-none<?= $currentPage === 'settings' ? ' settings-panel' : '' ?>">
                 <?php if (is_array($clientFlash) && !empty($clientFlash['message'])): ?>
                     <div role="status"
                         class="mb-5 flex items-start gap-3 rounded-xl border border-line bg-white px-4 py-3 text-sm shadow-card">

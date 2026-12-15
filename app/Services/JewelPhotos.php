@@ -1,0 +1,46 @@
+<?php
+require_once __DIR__ . '/../../model/ArticlePhotosModel.php';
+// Solo conserva referencias ya guardadas para esta joya. El navegador envía sus índices.
+function jewelPhotos(array $existing, array $keep, array $files, string $url, int $id, array &$created): array
+{
+    $photos = [];
+    foreach ($existing as $index => $path) {
+        if (in_array((string) $index, $keep, true)) $photos[] = $path;
+    }
+    if ($url !== '') {
+        if (!filter_var($url, FILTER_VALIDATE_URL) || !in_array(parse_url($url, PHP_URL_SCHEME), ['http','https'], true) || strlen($url) > 500) {
+            throw new DomainException('Introduce una URL de imagen válida.');
+        }
+        array_unshift($photos, $url);
+    }
+    $pending = [];
+    foreach ($files['error'] ?? [] as $i => $error) {
+        if ($error === UPLOAD_ERR_NO_FILE) continue;
+        $tmp = $files['tmp_name'][$i];
+        if ($error !== UPLOAD_ERR_OK || !is_uploaded_file($tmp) || filesize($tmp) > 5 * 1024 * 1024) {
+            throw new DomainException('Cada imagen debe ocupar como máximo 5 MB.');
+        }
+        $info = @getimagesize($tmp);
+        $ext = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png'][$info[2] ?? 0] ?? null;
+        if (!$ext) throw new DomainException('Solo se admiten imágenes PNG o JPG.');
+        $path = 'public/images/jewels/' . hash_file('sha256', $tmp) . '.' . $ext;
+        $photos[] = $path;
+        $pending[$path] = $tmp;
+    }
+    if (count($photos) > 6) throw new DomainException('Puedes guardar hasta seis imágenes.');
+    $keys = array_map('articlePhotoKey', $photos);
+    if (count(array_unique($keys)) !== count($keys)) throw new DomainException('Hay imágenes repetidas.');
+    foreach ($photos as $path) {
+        if (!in_array($path, $existing, true) && articlePhotoTaken($path, $id)) {
+            throw new DomainException('La foto ya pertenece a otra joya.');
+        }
+    }
+    foreach ($pending as $path => $tmp) {
+        $target = dirname(__DIR__, 2) . '/' . $path;
+        if (is_file($target)) continue;
+        if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0755, true)) throw new RuntimeException('Directorio de imágenes no disponible');
+        if (!move_uploaded_file($tmp, $target)) throw new RuntimeException('No se pudo guardar la imagen');
+        $created[] = $target;
+    }
+    return $photos;
+}

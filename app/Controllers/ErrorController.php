@@ -1,4 +1,5 @@
 <?php
+// Responde con una página completa y termina la petición para evitar que se renderice otra vista.
 
 function renderSiteError(int $status): never
 {
@@ -10,6 +11,8 @@ function renderSiteError(int $status): never
         503 => ['Servei no disponible', 'Ara mateix no podem processar la teva sol·licitud. Torna-ho a provar més tard.'],
         default => ['Error del servidor', 'No hem pogut carregar la pàgina. Torna-ho a provar d’aquí a uns instants.'],
     };
-    require __DIR__ . '/../../view/public/error.php';
+    \App\Helpers\View::render('public/error', compact(
+        'status', 'pageTitle', 'description'
+    ));
     exit;
 }

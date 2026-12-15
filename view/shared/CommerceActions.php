@@ -5,7 +5,7 @@ $actions = [
     ['cart', 'cart', 'La meva cistella', 'cart', $cartCount ?? 0],
 ];
 foreach ($actions as [$key, $icon, $label, $destination, $count]):
-    $dialog = $key === 'wishlist' && empty($_SESSION['user_id']) ? 'auth-modal' : $key . '-drawer';
+    $dialog = $key === 'wishlist' && empty($viewer['id']) ? 'auth-modal' : $key . '-drawer';
 ?>
     <?php if ($useDrawers): ?>
         <button type="button" class="commerce-action" id="<?= $key ?>-button"

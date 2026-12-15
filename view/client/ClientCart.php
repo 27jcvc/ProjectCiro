@@ -5,7 +5,7 @@
     aria-label="Benvinguda">
     <div class="flex items-center gap-4">
         <span
-            class="flex size-11 items-center justify-center rounded-full bg-colorFons text-sm font-bold text-colorPrimary"><?= strtoupper(substr($userName, 0, 2)) ?></span>
+            class="flex size-11 items-center justify-center rounded-full bg-colorFons text-sm font-bold text-colorPrimary"><?= htmlspecialchars(\App\Helpers\Format::initials($userName)) ?></span>
         <div>
             <p class="text-2xl font-medium italic">Hola, <?= htmlspecialchars($userName) ?></p>
             <p class="text-[11px] text-colorFons/80">Tens <?= count($cartItems) ?> articles al carret</p>

@@ -1,55 +1,63 @@
 <?php
 $currentPage = 'products';
-$adminPageTitle = 'Joyas';
-$adminPageSubtitle = 'Catálogo';
+$adminBackUrl = $listUrl;
+$adminPageTitle = $product['titol'];
+$adminPageSubtitle = sprintf('Ref. JOY-%04d', $productId);
+$esc = static fn($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$editUrl = $listUrl . '&admin_action=edit&id=' . $productId;
+$available = (bool) $product['disponible'];
+$info = [
+    'Categoría' => $categories[$product['categoria'] ?? ''] ?? ($product['categoria'] ?? ''),
+    'Material' => $product['material'] ?? '',
+    'Piedra' => $product['pedra'] ?? '',
+    'Precio' => number_format($product['preu'], 2, ',', '.') . ' €',
+    'Stock' => $product['stock'] . ($product['stock'] == 1 ? ' unidad' : ' unidades'),
+    'Creada el' => empty($product['creada_el']) ? 'Sin registrar' : date('d/m/Y', strtotime($product['creada_el'])),
+];
 ob_start();
 ?>
-<div class="max-w-4xl mx-auto">
-    <div class="mb-4 flex items-center justify-between">
-        <h2 class="text-[26px] font-medium italic leading-tight"> <?= htmlspecialchars($product['titol']) ?> </h2>
-        <div class="flex gap-2">
-            <a href="?action=admin&admin_page=products&admin_action=edit&id=<?= $productId ?>"
-                class="rounded-lg border border-field-line bg-white px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-panel">Editar</a>
-            <a href="?action=admin&admin_page=products&admin_action=delete&id=<?= $productId ?>"
-                class="rounded-lg border border-field-line bg-white px-4 py-2 text-sm font-medium text-colorPrimary transition-colors hover:bg-panel"
-                >Eliminar</a>
+<a class="jd-btn" href="<?= $esc($editUrl) ?>">Editar</a>
+<a class="jd-btn jd-primary" href="<?= $esc($listUrl) ?>&amp;admin_action=delete&amp;from=detail&amp;id=<?= $productId ?>">Eliminar joya</a>
+<?php
+$adminHeaderActions = ob_get_clean();
+ob_start();
+?>
+<div class="jd-detail">
+    <section aria-label="Imágenes">
+        <div class="jd-cover">
+            <span>Sin imagen disponible</span>
+            <?php if ($gallery): ?><img id="jd-photo" src="<?= $esc($gallery[0]) ?>" alt="<?= $esc($adminPageTitle) ?>"><?php endif ?>
         </div>
-    </div>
-
-    <div class="grid gap-6 lg:grid-cols-2">
-        <div>
-            <?php if ($product['imatge']): ?>
-                <img src="<?= htmlspecialchars($product['imatge']) ?>" alt="<?= htmlspecialchars($product['titol']) ?>"
-                    class="w-full h-[400px] object-cover rounded-xl">
-            <?php else: ?>
-                <div class="w-full h-[400px] rounded-xl bg-colorPrimary flex items-center justify-center text-colorFons/50">
-                    <i class="fa-solid fa-gem text-6xl"></i>
-                </div>
-            <?php endif; ?>
+        <div class="jd-thumbs">
+            <?php foreach ($gallery as $index => $src): ?>
+                <button type="button" aria-label="Ver imagen <?= $index + 1 ?>" aria-pressed="<?= $index === 0 ? 'true' : 'false' ?>">
+                    <img src="<?= $esc($src) ?>" alt="">
+                </button>
+            <?php endforeach ?>
+            <a href="<?= $esc($editUrl) ?>#imagenes" aria-label="Gestionar imágenes en el editor">
+                <?= count($gallery) < 6 ? '<b>+</b>Añadir' : 'Editar' ?>
+            </a>
         </div>
-
-        <div class="space-y-6">
-            <div>
-                <h3 class="text-lg font-semibold mb-2">Descripció</h3>
-                <p class="text-muted whitespace-pre-wrap"><?= htmlspecialchars($product['cos']) ?></p>
-            </div>
-
-            <dl class="space-y-4 text-sm">
-                <div class="flex justify-between">
-                    <dt class="text-muted">ID</dt>
-                    <dd class="font-medium">#<?= (int) $product['id'] ?></dd>
-                </div>
-                <div class="flex justify-between">
-                    <dt class="text-muted">Preu</dt>
-                    <dd class="font-medium text-colorPrimary"><?= number_format($product['preu'], 2, ',', '.') ?> €</dd>
-                </div>
-                <div class="flex justify-between">
-                    <dt class="text-muted">Creació</dt>
-                    <dd><?= $product['created_at'] ?? '—' ?></dd>
-                </div>
-            </dl>
+    </section>
+    <section>
+        <h2>Información</h2>
+        <dl>
+            <?php foreach ($info as $label => $value): ?>
+                <div><dt><?= $label ?></dt><dd><?= $esc($value === '' ? 'Sin especificar' : $value) ?></dd></div>
+            <?php endforeach ?>
+        </dl>
+        <h3>Descripción</h3>
+        <p class="jd-description"><?= $esc($product['cos']) ?></p>
+        <div class="jd-state">
+            <h3>Estado</h3>
+            <span data-switch-label aria-live="polite"><?= $available ? 'Disponible' : 'No disponible' ?></span>
         </div>
-    </div>
+        <label class="jd-toggle">
+            Visible para los usuarios
+            <input type="checkbox" role="switch" data-switch data-id="<?= $productId ?>" data-field="disponible" <?= $available ? 'checked' : '' ?>>
+        </label>
+        <small>Si se desactiva, no aparecerá en la tienda.</small>
+    </section>
 </div>
 <?php
 $adminContent = ob_get_clean();

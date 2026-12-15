@@ -18,7 +18,9 @@ class OrdersController {
         $totalPages = max(1, (int)ceil($total / $perPage));
         $statuses = ['pendent', 'confirmat', 'enviat', 'entregat', 'cancel·lat'];
 
-        require_once __DIR__ . '/../../../view/admin/AdminOrders.php';
+        \App\Helpers\View::render('admin/AdminOrders', compact(
+            'orders', 'total', 'page', 'totalPages', 'search', 'statuses', 'status'
+        ));
     }
 
     public function updateStatus(): void {

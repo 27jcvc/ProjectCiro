@@ -2,37 +2,18 @@
 
 require_once __DIR__ . '/../../../model/FavoritesModel.php';
 require_once __DIR__ . '/../../../model/CatalogModel.php';
-/**
- * Afegeix un article real a la cistella de la sessió.
- */
-if (!function_exists('clientPanelAddArticleToCart')) {
-    function clientPanelAddArticleToCart(int $articleId): bool
-    {
-        $article = getArticleByIdApi($articleId);
-        if (!$article) {
-            return false;
-        }
-
-        $cart = $_SESSION['cart'] ?? [];
-        if (isset($cart[$articleId]) && is_array($cart[$articleId])) {
-            $cart[$articleId]['quantity'] = (int) ($cart[$articleId]['quantity'] ?? 0) + 1;
-        } else {
-            $cart[$articleId] = [
-                'id' => $articleId,
-                'titol' => $article['titol'],
-                'preu' => $article['preu'],
-                'imatge' => $article['imatge'],
-                'quantity' => 1,
-            ];
-        }
-        $_SESSION['cart'] = $cart;
-
+// Una joya agotada no impide añadir las demás al pulsar «Afegir totes».
+$addFavorite = static function (int $id): bool {
+    try {
+        \App\Services\Cart::add($id);
         return true;
+    } catch (DomainException $e) {
+        return false;
     }
-}
+};
 
 $userId = (int) $_SESSION['user_id'];
-$sessionIds = array_values(array_unique(array_filter(array_map('intval', $_SESSION['wishlist'] ?? []))));
+$sessionIds = clientFavoriteIds($userId);
 
 
 // Accions reals del panell (el CSRF ja es valida a ClientController)
@@ -54,19 +35,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($favAction, ['remove', 'ad
 
     if ($favAction === 'add') {
         $articleId = (int) ($_POST['article_id'] ?? 0);
-        if (clientPanelAddArticleToCart($articleId)) {
+        if ($addFavorite($articleId)) {
             $_SESSION['client_flash'] = ['type' => 'success', 'message' => 'Article afegit a la cistella.'];
+        } else {
+            $_SESSION['client_flash'] = ['type'=>'error', 'message'=>'No hi ha prou estoc.'];
         }
         header('Location: index.php?action=client&client_page=favorites');
         exit;
     }
 
     if ($favAction === 'add_all') {
-        $dbIds = clientFavoriteIds($userId);
-        $allIds = array_values(array_unique(array_merge($dbIds, $sessionIds)));
+        $allIds = $sessionIds;
         $added = 0;
         foreach ($allIds as $articleId) {
-            if (clientPanelAddArticleToCart((int) $articleId)) {
+            if ($addFavorite((int) $articleId)) {
                 $added++;
             }
         }
@@ -80,5 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($favAction, ['remove', 'ad
         exit;
     }
 }
-[$favorites, $_SESSION['wishlist']] = loadClientFavorites($userId, $sessionIds);
+$favorites = wishlistArticles($sessionIds);
 $favoritesCount = count($favorites);
+
+return compact('favorites', 'favoritesCount');

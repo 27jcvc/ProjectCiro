@@ -7,13 +7,13 @@
  * @package ProjectCiro\View\Admin
  */
 
-// FIX: las vistas hacen require_once del layout al principio y require al final. La primera inclusión emitía un HTML vacío y la segunda el completo, duplicando la página. Solo se renderiza cuando ya existe contenido que mostrar.
+// El layout se muestra cuando la sección ha terminado de preparar su HTML.
 if (!isset($adminContent)) {
   return;
 }
 
 $currentPage = $currentPage ?? 'dashboard';
-$userName = htmlspecialchars($_SESSION['user_nom'] ?? 'Admin');
+$userName = htmlspecialchars($viewer['name'] ?? 'Admin');
 
 // Capçalera de la pàgina. Cada vista pot definir el títol, el subtítol i les accions
 // abans de construir $adminContent; si no ho fa, es mostra la capçalera genèrica.
@@ -46,6 +46,7 @@ $navItem = static function (string $page, string $label) use ($currentPage): str
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap"
     rel="stylesheet">
     <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
+  <?php if ($currentPage === 'products'): ?><link rel="stylesheet" href="./public/css/admin-jewel.css"><link rel="stylesheet" href="./public/css/admin-detail.css"><?php endif ?>
 </head>
 
 <body class="min-h-screen bg-colorFons font-inter text-ink antialiased">
@@ -97,6 +98,7 @@ $navItem = static function (string $page, string $label) use ($currentPage): str
       <main class="flex flex-1 flex-col gap-[25px] px-5 py-7 md:px-8">
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="flex flex-col gap-[5px]">
+            <?php if (isset($adminBackUrl)): ?><a class="jd-back" href="<?= htmlspecialchars($adminBackUrl) ?>">← Volver a joyas</a><?php endif ?>
             <h1 class="text-[26px] font-medium italic leading-[31px] text-ink"><?= htmlspecialchars($adminPageTitle) ?></h1>
             <p class="text-sm leading-[17px] text-muted"><?= htmlspecialchars($adminPageSubtitle) ?></p>
           </div>
@@ -106,7 +108,11 @@ $navItem = static function (string $page, string $label) use ($currentPage): str
         </div>
 
         <!-- CONTENT WILL BE INJECTED HERE -->
+        <?php if ($currentPage === 'products' && isset($jewelNotice)): ?>
+          <p role="status" class="jewel-note"><?= htmlspecialchars($jewelNotice) ?></p>
+        <?php endif ?>
         <?= $adminContent ?>
+        <?php if (isset($deleteTarget)) require __DIR__ . '/AdminProductsDelete.php'; ?>
       </main>
     </div>
   </div>

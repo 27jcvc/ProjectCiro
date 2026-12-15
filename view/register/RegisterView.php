@@ -17,49 +17,7 @@
     <script src="./public/js/forms.js?v=<?= filemtime(__DIR__ . '/../../public/js/forms.js') ?>" defer></script>
 
     <!-- Estils dels missatges de validació (no depenen de recompilar Tailwind) -->
-    <style>
-        .form-message {
-            margin-top: 0.75rem;
-            padding: 0.5rem 0.75rem;
-            border: 1px solid;
-            border-radius: 0.25rem;
-            font-size: 0.75rem;
-            line-height: 1.4;
-        }
-
-        .form-message[data-state="error"] {
-            color: #7a1c1c;
-            border-color: #7a1c1c;
-            background: #fbecec;
-        }
-
-        .form-message[data-state="success"] {
-            color: #1d5c2a;
-            border-color: #1d5c2a;
-            background: #edf7ef;
-        }
-
-        .form-message[hidden] {
-            display: none;
-        }
-
-        .form-help {
-            margin-top: 0.25rem;
-            font-size: 0.6875rem;
-            color: #3C3734;
-        }
-
-        .form-error {
-            margin-top: 0.25rem;
-            font-size: 0.6875rem;
-            font-weight: 600;
-            color: #7a1c1c;
-        }
-
-        .form-error[hidden] {
-            display: none;
-        }
-    </style>
+    <link rel="stylesheet" href="./public/css/auth.css?v=<?= filemtime(__DIR__ . '/../../public/css/auth.css') ?>">
     <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
 </head>
 
@@ -79,7 +37,7 @@
         <nav aria-label="Navegació principal" class="flex items-center gap-4 md:gap-6 text-xs md:text-sm font-medium">
             <a href="index.php?action=contacto" class="text-colorTitol hover:text-colorPrimary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Contacte</a>
             <a href="index.php?action=home" class="text-colorTitol hover:text-colorPrimary underline underline-offset-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Tornar al inici</a>
-        <?php if (!empty($_SESSION['user_id'])) require __DIR__ . '/../shared/AccountMenu.php'; ?>
+        <?php if (!empty($viewer['id'])) require __DIR__ . '/../shared/AccountMenu.php'; ?>
         </nav>
     </header>
 
@@ -107,7 +65,7 @@
 
                 <form action="index.php?action=register" method="post" class="space-y-3.5" id="formulari" novalidate>
                     <!-- CSRF Token -->
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? bin2hex(random_bytes(32))) ?>">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
 
                     <!-- Nom -->
                     <div>

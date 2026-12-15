@@ -13,7 +13,6 @@
 
 // Procesar TODO antes de cualquier output
 require_once __DIR__ . '/../../../model/UserModel.php';
-require_once __DIR__ . '/../../../view/Utils.php';
 
 // Si s'arriba des del modal de preferits, tornar a la botiga després del registre.
 if (($_GET['redirect'] ?? '') === 'shop') {
@@ -90,16 +89,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 'email' => htmlspecialchars($email),
             ];
         } else {
-            // REGISTRO EXITOSO - Auto-login
-            session_regenerate_id(true);
-            
-            unset($_SESSION['loginTries']);
-            $_SESSION['user_id'] = $userId;
-            $_SESSION['user_nom'] = $nom;
-            $_SESSION['user_email'] = $email;
-            $_SESSION['user_rol'] = 'user';
-            $_SESSION['login_time'] = time();
-            $_SESSION['last_activity'] = time();
+            \App\Services\UserSession::start(['id' => $userId, 'nom' => $nom, 'email' => $email]);
             \App\Services\RememberMe::issue($userId);
 
             $redirectUrl = $_SESSION['redirect_after_register'] ?? 'index.php?action=shop';
@@ -116,4 +106,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 $registerErrors = $registerErrors ?? [];
 $registerData = $registerData ?? ['nom' => '', 'email' => ''];
 
-require_once __DIR__ . '/../../../view/register/RegisterView.php';
+\App\Helpers\View::render('register/RegisterView', compact(
+    'registerErrors', 'registerData'
+));

@@ -20,7 +20,7 @@
         <h1 class="text-xl font-serif font-normal text-colorTitol">Panell d'Administració</h1>
         <nav class="flex items-center gap-4">
             <span class="text-sm text-colorSubtitol">
-                Benvingut, <?= htmlspecialchars($_SESSION['user_nom'] ?? 'Admin') ?>
+                Benvingut, <?= htmlspecialchars($viewer['name'] ?? 'Admin') ?>
             </span>
             <a href="index.php?action=logout"
                 class="bg-colorPrimary hover:bg-colorPrimary-hover text-white px-4 py-2 rounded-md text-sm transition-colors">

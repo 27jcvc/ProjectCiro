@@ -1,10 +1,7 @@
 <?php
-$accountName = trim((string) ($_SESSION['user_nom'] ?? '')) ?: 'Usuari';
-$accountEmail = (string) ($_SESSION['user_email'] ?? '');
-$parts = preg_split('/\s+/u', $accountName);
-$initials = mb_strtoupper(count($parts) > 1
-    ? mb_substr($parts[0], 0, 1) . mb_substr(end($parts), 0, 1)
-    : mb_substr($accountName, 0, 2));
+$accountName = trim((string) ($viewer['name'] ?? '')) ?: 'Usuari';
+$accountEmail = (string) ($viewer['email'] ?? '');
+$initials = \App\Helpers\Format::initials($accountName);
 ?>
 <button type="button" class="account-trigger" popovertarget="account-panel"
     aria-label="Compte de <?= htmlspecialchars($accountName) ?>">
@@ -21,7 +18,7 @@ $initials = mb_strtoupper(count($parts) > 1
         </div>
     </div>
     <hr>
-    <?php if (($_SESSION['user_rol'] ?? '') === 'admin'): ?>
+    <?php if (($viewer['role'] ?? '') === 'admin'): ?>
     <a href="index.php?action=admin"><img src="./public/images/account/profile.svg" alt="">Panell</a>
     <a href="index.php?action=admin&amp;admin_page=orders"><img src="./public/images/account/tracking.svg" alt="">Comandes</a>
     <?php else: ?>
