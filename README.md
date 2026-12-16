@@ -2,7 +2,7 @@
 
 Tienda de joyería en PHP y MariaDB. Incluye catálogo, cuenta de cliente, administración y API JSON. La interfaz está en catalán y castellano.
 
-Demo: [Enllaç](https://projectciro-production-c5423edf.up.railway.app/)
+Demo: [Enllaç](https://projectciro.up.railway.app/index.php?action=home)
 
 ## Credenciales de acceso
 
@@ -43,8 +43,10 @@ Desde la raíz, en PowerShell con XAMPP y Node.js 22 o posterior instalado, ejec
 C:\xampp\php\php.exe tests/mvc.php
 C:\xampp\php\php.exe tests/assets.php
 C:\xampp\php\php.exe tests/rules.php
+
 node tests/auth-form.mjs
 node tests/http.mjs
+```
 
 ## Arquitectura y mantenimiento
 
@@ -75,5 +77,3 @@ ProjectCiro es una tienda de joyas con catálogo público, cuenta de cliente, pa
 | initAuthForm y syncCart | Registro y acceso cargan antes auth-form.js. La cesta actualiza estado y contador tras cada operación. |
 
 Las pruebas de reglas y formularios funcionan sin servidor. La prueba HTTP necesita una instalación local y admite la URL base con barra final como argumento. Usa una base de pruebas para validar altas, pedidos y cambios de contraseña.
-
-Consulta la [auditoría](docs/AUDITORIA-MVC.md) y el [inventario inicial](docs/INVENTARIO-MVC.md).
