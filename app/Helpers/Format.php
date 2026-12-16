@@ -13,16 +13,17 @@ final class Format
      */
     public static function price(float|int|string|null $amount): string
     {
+        // El redondeo y los separadores se aplican al presentar el precio. El resultado es texto y no
+        // sirve para sumar importes.
         return number_format((float) $amount, 2, ',', '.') . ' €';
     }
 
-    /** Combina nombre y último apellido. Con una sola palabra toma dos letras. */
-    // Método estático que permite calcular las iniciales sin crear un objeto Format.
     /**
-     * Extrae las iniciales del nombre.
+     * El avatar usa la primera letra del nombre y la del último apellido.
+     * Si solo hay una palabra, toma sus dos primeras letras.
      *
      * @param string $name Nombre completo, por ejemplo Ana Puig.
-     * @return string Iniciales para el avatar.
+     * @return string Por ejemplo, «AP» para Ana Puig y «AN» para Ana.
      */
     public static function initials(string $name): string
     {
@@ -33,5 +34,43 @@ final class Format
         return mb_strtoupper(count($parts) > 1
             ? mb_substr($parts[0], 0, 1) . mb_substr(end($parts), 0, 1)
             : mb_substr($name, 0, 2));
+    }
+
+    /**
+     * La tabla y la cuadrícula deben mostrar el mismo precio y la misma categoría para cada joya.
+     *
+     * @param array $product Fila de la consulta administrativa.
+     * @return array ID, textos escapados, precio, foto, disponibilidad, unidades y categoría.
+     */
+    public static function adminProduct(array $product): array
+    {
+        $id = (int)($product['id'] ?? 0);
+        $name = htmlspecialchars($product['titol'] ?? '');
+        $description = htmlspecialchars($product['cos'] ?? '');
+        $price = \App\Helpers\Format::price(($product['preu'] ?? 0));
+        $image = htmlspecialchars($product['imatge'] ?? '');
+        $available = !empty($product['disponible']);
+        $stock = (int)($product['stock'] ?? 0);
+        $category = 'Joya';
+        // Buscamos la categoría en nombre y descripción sin distinguir mayúsculas ASCII. Usamos !==
+        // false porque una coincidencia al inicio vale 0.
+        if (stripos($description, 'anillo') !== false || stripos($name, 'anillo') !== false) $category = 'Anillos';
+        elseif (stripos($description, 'collar') !== false || stripos($name, 'collar') !== false) $category = 'Collares';
+        elseif (stripos($description, 'pendiente') !== false || stripos($name, 'pendiente') !== false) $category = 'Pendientes';
+        elseif (stripos($description, 'pulsera') !== false || stripos($name, 'pulsera') !== false) $category = 'Pulseras';
+        elseif (stripos($description, 'reloj') !== false || stripos($name, 'reloj') !== false) $category = 'Relojes';
+        return [$id, $name, $description, $price, $image, $available, $stock, $category];
+    }
+
+    /**
+     * Las vistas antiguas conservan los dos primeros bytes del nombre.
+     * El panel actual calcula las iniciales con Format::initials().
+     *
+     * @param array $viewer Datos del visitante con name opcional.
+     * @return array Nombre escapado y prefijo en mayúsculas.
+     */
+    public static function legacyViewer(array $viewer): array
+    {
+        return [htmlspecialchars($viewer['name'] ?? 'Usuari'), strtoupper(substr($viewer['name'] ?? 'U', 0, 2))];
     }
 }

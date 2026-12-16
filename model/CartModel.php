@@ -12,6 +12,8 @@ function clientCartSummary(array $cart): array
     $cartItems = [];
     $subtotal = 0.0;
     if (!empty($cart)) {
+        // Las claves son los ID de artículos y los valores son cantidades. Solo las claves forman parte de
+        // la búsqueda SQL.
         $ids = array_keys($cart);
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $pdo = Database::getConnection();

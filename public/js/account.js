@@ -5,8 +5,14 @@
     if (!panel || !trigger) return;
 
     // El navegador abre y cierra el desplegable. Aquí solo ajustamos su posición al botón y al espacio visible.
+    /**
+     * El menú se abre junto al botón de cuenta. Si no cabe, se ajusta al espacio libre de la ventana.
+     * @returns {void}
+     */
     function positionPanel() {
         if (!panel.matches(':popover-open')) return;
+        // Las coordenadas se miden respecto a la ventana para poder limitar la posición del menú al
+        // espacio visible.
         const rect = trigger.getBoundingClientRect();
         const margin = 12;
         const maxLeft = document.documentElement.clientWidth - panel.offsetWidth - margin;

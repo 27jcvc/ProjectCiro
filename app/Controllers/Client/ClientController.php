@@ -7,17 +7,17 @@
  * @package ProjectCiro\Controllers\Client
  */
 
-// Carga las consultas para las cuentas, las credenciales y los accesos persistentes. require_once
-// evita repetir la carga.
+// Consultas de usuarios y sesiones recordadas.
 require_once __DIR__ . '/../../../model/UserModel.php';
-// Carga las consultas para la lectura y escritura de artículos por ID.
+// Operaciones sobre una joya por su ID.
 require_once __DIR__ . '/../../../model/ArticleModel.php';
 
 // Verificar que el usuario ha iniciado sesión
 if (empty($_SESSION['user_id'])) {
+    // Guardar la URI completa conserva la sección y sus parámetros cuando el visitante vuelve tras
+    // identificarse.
     $_SESSION['redirect_after_login'] = $_SERVER['REQUEST_URI'] ?? 'index.php?action=client&client_page=orders';
-    header('Location: index.php?action=login');
-    exit;
+    redirect('index.php?action=login');
 }
 
 // Todos los formularios del panel pasan por esta comprobación antes de cargar su controlador.
@@ -31,14 +31,12 @@ $clientPage = $_GET['client_page'] ?? 'orders';
 
 // La pàgina d'inici del compte és "Les meves comandes" (disseny de Figma). El dashboard antic es redirigeix.
 if ($clientPage === 'dashboard') {
-    header('Location: index.php?action=client&client_page=orders');
-    exit;
+    redirect('index.php?action=client&client_page=orders');
 }
 
 // La vista de botiga del client és la botiga real, no una maqueta dins del panell.
 if ($clientPage === 'shop') {
-    header('Location: index.php?action=shop');
-    exit;
+    redirect('index.php?action=shop');
 }
 
 // Las rutas resuelven nombres de archivo solo desde este mapa.
@@ -53,8 +51,7 @@ $pages = [
     'preferences' => 'Preferences',
 ];
 if ($clientPage === 'settings' && in_array($_GET['settings_action'] ?? '', ['notifications', 'privacy'], true)) {
-    header('Location: index.php?action=client&client_page=preferences');
-    exit;
+    redirect('index.php?action=client&client_page=preferences');
 }
 $currentPage = $clientPage;
 $userName = $_SESSION['user_nom'] ?? 'Usuari';
@@ -78,7 +75,7 @@ require_once __DIR__ . '/../../../model/FavoritesModel.php';
 $_SESSION['wishlist'] = clientFavoriteIds((int) $_SESSION['user_id']);
 $wishlistCount = count($_SESSION['wishlist']);
 
-// El aviso se muestra una sola vez, incluso si se recarga la página.
+// Al consumir el aviso se borra de la sesión para que no reaparezca al recargar.
 $clientFlash = $_SESSION['client_flash'] ?? null;
 unset($_SESSION['client_flash']);
 

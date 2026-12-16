@@ -1,4 +1,6 @@
-<?php /* Resumen de la cuenta dentro del panel. ClientLayout mantiene la navegación al cambiar de sección. */ ?>
+<?php /* El resumen recibe los totales calculados por el modelo para que los pedidos de otras páginas
+   también cuenten. */
+/* Resumen de la cuenta dentro del panel. ClientLayout mantiene la navegación al cambiar de sección. */ ?>
 
 <!-- WELCOME SECTION -->
 <section
@@ -36,7 +38,7 @@
     </div>
     <div class="bg-white border border-colorBorderDark rounded-xl p-6 shadow-sm">
         <h3 class="text-sm text-colorSubtitol mb-1">Total gastat</h3>
-        <p class="text-3xl font-bold text-colorTitol"><?= number_format($totalSpent, 2, ',', '.') ?> €</p>
+        <p class="text-3xl font-bold text-colorTitol"><?= \App\Helpers\Format::price($totalSpent) ?></p>
     </div>
 </div>
 

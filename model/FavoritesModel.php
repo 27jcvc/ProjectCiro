@@ -1,14 +1,13 @@
 <?php
 // Relaciona una cuenta con los artículos guardados. La lista de ID sirve para marcar corazones y la consulta de artículos aporta los datos para las tarjetas.
-// Carga las consultas para las joyas visibles, los filtros y la disponibilidad. require_once evita
-// repetir la carga.
+// El catálogo público filtra las joyas por disponibilidad.
 require_once __DIR__ . '/CatalogModel.php';
 
 // La sesión es una copia para la cabecera. Nunca se reinsertan favoritos desde una copia antigua.
 /**
  * Consulta los favoritos guardados.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @return array Lista de identificadores de joyas.
  */
 function clientFavoriteIds(int $userId): array
@@ -17,16 +16,17 @@ function clientFavoriteIds(int $userId): array
         JOIN articles a ON a.id=f.article_id WHERE f.usuari_id=? AND a.disponible=1
         ORDER BY f.created_at DESC, f.id DESC');
     $stmt->execute([$userId]);
+    // Normalizar los ID a enteros evita que una comparación estricta distinga entre 7 y la cadena "7".
     return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
 }
 
 /**
  * El estado final se puede repetir sin duplicar la pareja de usuario y artículo.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
- * @param int $articleId ID de la joya, por ejemplo 12.
+ * @param int $userId ID de la cuenta.
+ * @param int $articleId ID de la joya.
  * @param bool $add true para añadir y false para retirar.
- * @return void No devuelve ningún valor.
+ * @return void
  */
 function persistWishlistItem(int $userId, int $articleId, bool $add): void
 {

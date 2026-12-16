@@ -9,21 +9,24 @@ require_once __DIR__ . '/../../../model/AdminOrdersModel.php';
  * @package ProjectCiro\Controllers\Admin
  */
 
+/** Gestiona los filtros y cambios de estado de pedidos. */
 class OrdersController {
     /**
      * Prepara la vista de pedidos con los filtros actuales.
      *
-     * @return void No devuelve ningún valor.
+     * @return void
      */
     public function index(): void {
         $page = max(1, (int)($_GET['page'] ?? 1));
         $perPage = 20;
         $status = $_GET['status'] ?? '';
+        // Al recortar los espacios del filtro, una búsqueda en blanco equivale a mostrar los pedidos sin
+        // ese filtro.
         $search = trim($_GET['search'] ?? '');
 
         [$orders, $total] = listAdminOrders($page, $perPage, $search, $status);
 
-        $totalPages = max(1, (int)ceil($total / $perPage));
+        $totalPages = pageCount($total, $perPage);
         $statuses = ['pendent', 'confirmat', 'enviat', 'entregat', 'cancel·lat'];
 
         \App\Helpers\View::render('admin/AdminOrders', compact(
@@ -34,12 +37,11 @@ class OrdersController {
     /**
      * Procesa el cambio de estado de un pedido.
      *
-     * @return void No devuelve ningún valor.
+     * @return void
      */
     public function updateStatus(): void {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: index.php?action=admin&admin_page=orders');
-            exit;
+            redirect('index.php?action=admin&admin_page=orders');
         }
 
         $id = (int)($_POST['id'] ?? 0);
@@ -47,13 +49,11 @@ class OrdersController {
 
         $validStatuses = ['pendent', 'confirmat', 'enviat', 'entregat', 'cancel·lat'];
         if ($id <= 0 || !in_array($status, $validStatuses)) {
-            header('Location: index.php?action=admin&admin_page=orders');
-            exit;
+            redirect('index.php?action=admin&admin_page=orders');
         }
 
         updateOrderStatus($id, $status);
 
-        header('Location: index.php?action=admin&admin_page=orders');
-        exit;
+        redirect('index.php?action=admin&admin_page=orders');
     }
 }

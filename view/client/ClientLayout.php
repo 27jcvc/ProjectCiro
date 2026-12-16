@@ -1,4 +1,6 @@
 <?php
+/* El título por defecto mantiene la cabecera legible si una nueva sección todavía no figura en
+   pageTitles. */
 // Estructura común del área personal. Centraliza la navegación y los recursos que comparten las distintas secciones de la cuenta.
 /**
  * ClientLayout.php - Layout base per a les vistes de client
@@ -43,25 +45,23 @@ $navIdle = $navBase . ' text-muted hover:bg-thead hover:text-colorPrimary';
 <html lang="ca" class="scroll-smooth motion-reduce:scroll-auto">
 
 <head>
-<?php /* Incluye el enlace al icono de la pestaña. Cambiarlo en Favicon.php actualiza todas las páginas. */ ?>
+<?php /* El favicon es común a la tienda y a los paneles. */ ?>
     <?php require __DIR__ . '/../shared/Favicon.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($pageTitle) ?> | Ciro</title>
 
-<?php /* filemtime lee la última modificación del archivo en el servidor. Al cambiar el valor de ?v=,
-   el navegador solicita la versión nueva. */ ?>
-    <link href="./public/src/output.css?v=<?= filemtime(__DIR__ . '/../../public/src/output.css') ?>" rel="stylesheet">
+    <link href="./public/src/output.css?v=<?= assetVersion('src/output.css') ?>" rel="stylesheet">
     <link rel="stylesheet" href="./public/css/icons.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap"
         rel="stylesheet">
-<?php /* Carga los estilos y el script del menú de cuenta que se mostrará en la cabecera. */ ?>
+<?php /* Estilos y posición del menú de cuenta. */ ?>
     <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
-    <link rel="stylesheet" href="./public/css/commerce.css?v=<?= filemtime(__DIR__ . '/../../public/css/commerce.css') ?>">
+    <link rel="stylesheet" href="./public/css/commerce.css?v=<?= assetVersion('css/commerce.css') ?>">
     <?php if ($currentPage === 'settings'): ?>
-        <link rel="stylesheet" href="./public/css/settings.css?v=<?= filemtime(__DIR__ . '/../../public/css/settings.css') ?>">
+        <link rel="stylesheet" href="./public/css/settings.css?v=<?= assetVersion('css/settings.css') ?>">
     <?php endif ?>
 </head>
 
@@ -86,7 +86,7 @@ $navIdle = $navBase . ' text-muted hover:bg-thead hover:text-colorPrimary';
                             class="text-ink transition-colors hover:text-colorPrimary">Contacte</a>
                     </span>
 
-<?php /* Inserta el menú de la cuenta en la cabecera que está usando el visitante. */ ?>
+<?php /* Menú de cuenta de esta cabecera. */ ?>
                     <?php require __DIR__ . '/../shared/AccountMenu.php'; ?>
 
 <?php /* Dibuja los accesos a cesta y favoritos. $useDrawers indica si deben abrir paneles laterales. */ ?>
@@ -261,9 +261,7 @@ $navIdle = $navBase . ' text-muted hover:bg-thead hover:text-colorPrimary';
         </footer>
     </div>
 
-<?php /* filemtime lee la última modificación del archivo en el servidor. Al cambiar el valor de ?v=,
-   el navegador solicita la versión nueva. */ ?>
-    <script src="./public/js/pages.js?v=<?= filemtime(__DIR__ . '/../../public/js/pages.js') ?>" defer></script>
+    <script src="./public/js/pages.js?v=<?= assetVersion('js/pages.js') ?>" defer></script>
 </body>
 
 </html>

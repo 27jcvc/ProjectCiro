@@ -1,15 +1,19 @@
 "use strict"; // Gestiona los paneles de cesta y favoritos, sus botones y el foco.
+/**
+ * Conecta la cesta y los favoritos con el estado compartido.
+ * @param {Object} dependencies Estado, ajax, formato, avisos, contadores y diálogo de acceso.
+ * @returns {Object} Controles de los dos paneles.
+ */
 function createShopDrawers({
     state, ajax, escapeHtml, formatPrice, updateWishlistButtons, showToast,
     updateCartBadge, updateWishlistBadge, openAuthModal
 }) {
 
-    // ============================================================
     // CALAIX DEL CARRET (DRAWER) - Estil Figma
-    // ============================================================
 
     /**
-     * Obri el calaix del carret
+     * Abre el panel de la cesta y solicita su contenido.
+     * @returns {void}
      */
     function openCart() {
         if (document.querySelector('#wishlist-drawer:not(.invisible)')) closeWishlist();
@@ -23,11 +27,14 @@ function createShopDrawers({
         document.body.classList.add('overflow-hidden');
         renderCartDrawer();
         const closeBtn = document.getElementById('cart-close');
+        // Mover el foco al botón de cierre permite salir del panel con el teclado sin recorrer antes la
+        // página de fondo.
         if (closeBtn) closeBtn.focus();
     }
 
     /**
-     * Tanca el calaix del carret
+     * Cierra el panel de la cesta.
+     * @returns {void}
      */
     function closeCart() {
         const overlay = document.getElementById('cart-overlay');
@@ -45,6 +52,10 @@ function createShopDrawers({
      * Renderitza el contingut del calaix del carret des de la sessió (AJAX)
      */
     // Al abrir el panel se recupera el contenido de la cesta para mostrar cantidades y precios actualizados.
+    /**
+     * Consulta la cesta y actualiza sus líneas e importes.
+     * @returns {Promise<void>} Finaliza tras actualizar el panel.
+     */
     async function renderCartDrawer() {
         const body = document.getElementById('cart-drawer-body');
         const foot = document.getElementById('cart-drawer-foot');
@@ -120,7 +131,8 @@ function createShopDrawers({
     }
 
     /**
-     * Gestiona clics dins del calaix (inc/dec/remove/checkout/close)
+     * Conecta las acciones de las líneas de la cesta.
+     * @returns {void}
      */
     function initCartDrawerActions() {
         const drawer = document.getElementById('cart-drawer');
@@ -148,6 +160,10 @@ function createShopDrawers({
                 return;
             }
 
+            /**
+             * Vuelve a consultar la cesta tras una modificación para mostrar las cantidades que aceptó el servidor.
+             * @returns {Promise<void>} Fin de la actualización.
+             */
             async function refresh() {
                 const res = await ajax('cart_get', {}, 'GET');
                 if (res.success) {
@@ -198,6 +214,10 @@ function createShopDrawers({
     }
 
     // Inicialització del calaix del carret
+    /**
+     * Conecta los controles de apertura y cierre de la cesta.
+     * @returns {void}
+     */
     function initCartDrawer() {
         if (document.getElementById('cart-drawer')) {
             initCartDrawerActions();
@@ -211,10 +231,12 @@ function createShopDrawers({
         }
     }
 
-    // ============================================================
     // CALAIX DELS PREFERITS (DRAWER)
-    // ============================================================
 
+    /**
+     * Abre los favoritos y solicita su contenido.
+     * @returns {void}
+     */
     function openWishlist() {
         if (document.querySelector('#cart-drawer:not(.invisible)')) closeCart();
         const overlay = document.getElementById('wishlist-overlay');
@@ -230,6 +252,10 @@ function createShopDrawers({
         if (closeBtn) closeBtn.focus();
     }
 
+    /**
+     * Cierra el panel de favoritos.
+     * @returns {void}
+     */
     function closeWishlist() {
         const overlay = document.getElementById('wishlist-overlay');
         const drawer = document.getElementById('wishlist-drawer');
@@ -244,6 +270,10 @@ function createShopDrawers({
         document.body.classList.remove('overflow-hidden');
     }
 
+    /**
+     * Recupera y presenta las joyas guardadas.
+     * @returns {Promise<void>} Finaliza al procesar los favoritos.
+     */
     async function renderWishlistDrawer() {
         const body = document.getElementById('wishlist-drawer-body');
         const foot = document.getElementById('wishlist-drawer-foot');
@@ -320,6 +350,10 @@ function createShopDrawers({
         }
     }
 
+    /**
+     * Conecta las acciones de cada favorito.
+     * @returns {void}
+     */
     function initWishlistDrawerActions() {
         const drawer = document.getElementById('wishlist-drawer');
         if (!drawer) return;
@@ -392,6 +426,10 @@ function createShopDrawers({
         });
     }
 
+    /**
+     * Conecta los controles del panel de favoritos.
+     * @returns {void}
+     */
     function initWishlistDrawer() {
         if (document.getElementById('wishlist-drawer')) {
             initWishlistDrawerActions();

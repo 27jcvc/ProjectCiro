@@ -1,4 +1,6 @@
-<?php /* Una fila por joya. La cantidad indica unidades y el precio unitario permite calcular el importe de esa fila. */ ?>
+<?php /* El número de líneas de la cesta y el de unidades pueden diferir cuando se compran varias piezas
+   del mismo artículo. */
+/* Una fila por joya. La cantidad indica unidades y el precio unitario permite calcular el importe de esa fila. */ ?>
 
 <!-- WELCOME SECTION -->
 <section
@@ -87,9 +89,9 @@
                                         aria-label="Més">+</button>
                                 </div>
                             </td>
-                            <td class="pr-4 text-[13px] font-medium"><?= number_format($item['preu'], 2, ',', '.') ?> €</td>
+                            <td class="pr-4 text-[13px] font-medium"><?= \App\Helpers\Format::price($item['preu']) ?></td>
                             <td class="pr-4 text-right text-[13px] font-medium">
-                                <?= number_format($item['subtotal'], 2, ',', '.') ?> €</td>
+                                <?= \App\Helpers\Format::price($item['subtotal']) ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -104,7 +106,7 @@
         <dl class="mt-4 space-y-2.5 text-xs">
             <div class="flex justify-between text-muted">
                 <dt>Subtotal</dt>
-                <dd class="text-ink"><?= number_format($subtotal, 2, ',', '.') ?> €</dd>
+                <dd class="text-ink"><?= \App\Helpers\Format::price($subtotal) ?></dd>
             </div>
             <div class="flex justify-between text-muted">
                 <dt>Enviament</dt>
@@ -113,7 +115,7 @@
         </dl>
         <div class="mt-3 flex items-center justify-between border-t border-line pt-3 text-sm font-semibold">
             <span>Total</span>
-            <span class="text-base"><?= number_format($subtotal, 2, ',', '.') ?> €</span>
+            <span class="text-base"><?= \App\Helpers\Format::price($subtotal) ?></span>
         </div>
         <button type="button"
             class="inline-flex items-center justify-center gap-2 rounded-[10px] bg-colorPrimary px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-colorPrimary-hover mt-4 w-full"

@@ -4,6 +4,7 @@
 
 namespace App\Services;
 
+/** Relaciona la cookie persistente con la credencial de cada dispositivo. */
 final class RememberMe
 {
     private const LIFETIME = 30 * 24 * 60 * 60;
@@ -30,14 +31,17 @@ final class RememberMe
      * El selector localiza el registro. Solo el hash del validador se guarda en la BD.
      *
      * @param mixed $cookie Contenido de la cookie de sesión persistente.
-     * @return void No devuelve ningún valor.
+     * @return void
      */
     public static function restore(mixed $cookie): void
     {
         if (!is_string($cookie) || !str_contains($cookie, ':')) return;
+        // Separar las partes de la cookie permite buscar el registro y comprobar el secreto por separado.
         [$selector, $validator] = explode(':', $cookie, 2);
         $token = findRememberToken($selector);
         if (!$token || !hash_equals($token['validator_hash'], hash('sha256', $validator))) return;
+        // Recuperamos el perfil actual para que la sesión refleje los cambios de rol
+        // realizados desde que se emitió la cookie.
         $user = getUserById((int) $token['user_id']);
         if (!$user) return;
         UserSession::start($user);
@@ -47,8 +51,8 @@ final class RememberMe
     /**
      * Genera una credencial persistente para el dispositivo.
      *
-     * @param int $userId ID de la cuenta, por ejemplo 7.
-     * @return void No devuelve ningún valor.
+     * @param int $userId ID de la cuenta.
+     * @return void
      */
     public static function issue(int $userId): void
     {
@@ -60,6 +64,8 @@ final class RememberMe
         if (!saveRememberToken($userId, $selector, hash('sha256', $validator), $expires)) {
             return;
         }
+        // Si PHP no puede enviar la cabecera, retiramos el registro recién creado.
+        // El navegador no dispondría del validador para utilizarlo.
         if (!self::cookie($selector . ':' . $validator, $expires)) {
             deleteRememberToken($selector);
         }
@@ -68,7 +74,7 @@ final class RememberMe
     /**
      * Revoca el acceso recordado en este dispositivo.
      *
-     * @return void No devuelve ningún valor.
+     * @return void
      */
     public static function forgetDevice(): void
     {
@@ -82,13 +88,15 @@ final class RememberMe
     /**
      * Indica al navegador que elimine la cookie.
      *
-     * @return void No devuelve ningún valor.
+     * @return void
      */
     public static function clearCookie(): void
     {
         if (isset($_COOKIE['remember_me'])) {
             self::cookie('', time() - 3600);
         }
+        // La cabecera de caducidad afecta a las próximas peticiones. unset también retira
+        // el valor que PHP recibió al comenzar la petición actual.
         unset($_COOKIE['remember_me'], $_SESSION['remember_me']);
     }
 }

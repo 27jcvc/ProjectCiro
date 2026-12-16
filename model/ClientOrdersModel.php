@@ -4,9 +4,9 @@
 /**
  * Reúne el listado filtrado y los indicadores de cuenta usados por ClientOrders. Los filtros del listado no cambian la identidad de la cuenta.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
- * @param int $page Página solicitada, por ejemplo 2.
- * @param int $perPage Registros por página, por ejemplo 10.
+ * @param int $userId ID de la cuenta.
+ * @param int $page Página solicitada.
+ * @param int $perPage Registros por página.
  * @param string $search Texto de búsqueda, vacío para omitir el filtro.
  * @param string $statusFilter Estado por el que se filtran los pedidos.
  * @return array Pedidos y datos del resumen del cliente.
@@ -27,7 +27,9 @@ function clientOrderSummary(int $userId, int $page, int $perPage, string $search
 
     if ($pdo) {
         try {
-            $hasOrders = $pdo->query("SHOW TABLES LIKE 'pedidos'")->fetchColumn();
+            // La comprobación evita consultar una tabla ausente al cargar el historial de una instalación
+            // incompleta.
+            $hasOrders = Database::hasTable($pdo, 'pedidos');
 
             if ($hasOrders) {
                 $stmt = $pdo->prepare("SELECT COUNT(*) FROM pedidos WHERE usuari_id = :uid");
@@ -90,7 +92,7 @@ function clientOrderSummary(int $userId, int $page, int $perPage, string $search
                 $stmt->execute();
                 $total = (int) $stmt->fetchColumn();
 
-                $totalPages = max(1, (int) ceil($total / $perPage));
+                $totalPages = pageCount($total, $perPage);
                 $page = min($page, $totalPages);
                 $offset = ($page - 1) * $perPage;
 
@@ -117,14 +119,14 @@ function clientOrderSummary(int $userId, int $page, int $perPage, string $search
                 $orders = $stmt->fetchAll();
             }
 
-            if ($pdo->query("SHOW TABLES LIKE 'adreces'")->fetchColumn()) {
+            if (Database::hasTable($pdo, 'adreces')) {
                 $stmt = $pdo->prepare("SELECT * FROM adreces WHERE usuari_id = :uid ORDER BY es_principal DESC, created_at DESC LIMIT 1");
                 $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
                 $stmt->execute();
                 $primaryAddress = $stmt->fetch() ?: null;
             }
 
-            if ($pdo->query("SHOW TABLES LIKE 'metodes_pagament'")->fetchColumn()) {
+            if (Database::hasTable($pdo, 'metodes_pagament')) {
                 $stmt = $pdo->prepare("SELECT * FROM metodes_pagament WHERE usuari_id = :uid ORDER BY es_principal DESC, created_at DESC LIMIT 1");
                 $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
                 $stmt->execute();
@@ -140,8 +142,8 @@ function clientOrderSummary(int $userId, int $page, int $perPage, string $search
 /**
  * Consulta un pedido del cliente y sus líneas.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
- * @param int $orderId ID del pedido, por ejemplo 42.
+ * @param int $userId ID de la cuenta.
+ * @param int $orderId ID del pedido.
  * @return array{0:array|false|null,1:array} Par [pedido, artículos].
  */
 function clientOrderDetail(int $userId, int $orderId): array
@@ -164,6 +166,9 @@ function clientOrderDetail(int $userId, int $orderId): array
                 $stmt->bindValue(':pid', $orderId, PDO::PARAM_INT);
                 $stmt->execute();
                 $items = $stmt->fetchAll();
+                foreach ($items as $index => $item) {
+                    $items[$index]['lineTotal'] = ($item['preu_unitari'] ?? 0) * ($item['quantitat'] ?? 1);
+                }
             }
         }
     }
@@ -173,7 +178,7 @@ function clientOrderDetail(int $userId, int $orderId): array
 /**
  * Calcula los indicadores de la cuenta.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @return array Totales del panel del cliente.
  */
 function clientDashboardTotals(int $userId): array
@@ -187,8 +192,8 @@ function clientDashboardTotals(int $userId): array
         $pdo = Database::getConnection();
         if ($pdo) {
             // Verificar taules
-            $hasOrders = $pdo->query("SHOW TABLES LIKE 'pedidos'")->fetchColumn();
-            $hasFavorites = $pdo->query("SHOW TABLES LIKE 'favoritos'")->fetchColumn();
+            $hasOrders = Database::hasTable($pdo, 'pedidos');
+            $hasFavorites = Database::hasTable($pdo, 'favoritos');
 
             if ($hasOrders) {
                 $stmt = $pdo->prepare("SELECT COUNT(*) FROM pedidos WHERE usuari_id = :uid");

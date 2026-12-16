@@ -10,14 +10,15 @@
  * - Limpieza de token remember-me en BD
  */
 
-// Carga las consultas para las cuentas, las credenciales y los accesos persistentes. require_once
-// evita repetir la carga.
+// Consultas de usuarios y sesiones recordadas.
 require_once __DIR__ . '/../../../model/UserModel.php';
 
 \App\Services\RememberMe::forgetDevice();
 
 // 3. Obtener y borrar cookie de sesión actual
 $sessionName = session_name(); // Normalmente 'PHPSESSID'
+// El navegador identifica la cookie por nombre, ruta y dominio. Hay que reutilizar esos datos al
+// caducarla.
 $sessionCookieParams = session_get_cookie_params();
 
 // 4. Destruir datos de sesión en el servidor
@@ -37,5 +38,4 @@ setcookie($sessionName, '', [
 ]);
 
 // 6. Redirigir a home
-header('Location: index.php?action=home');
-exit;
+redirect('index.php?action=home');

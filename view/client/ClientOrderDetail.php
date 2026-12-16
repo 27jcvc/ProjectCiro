@@ -1,4 +1,6 @@
 <?php
+/* El mapa de estados distingue entre un pedido sin estado, que se trata como pendiente, y un
+   código desconocido. */
 // Desglose de una sola compra. Relaciona los datos del pedido con sus artículos para explicar el importe al cliente.
 if (!$order) {
     echo '<div class="text-center py-12 text-muted">Comanda no trobada</div>';
@@ -16,7 +18,6 @@ $statusLabels = [
 $statusInfo = $statusLabels[$order['estat'] ?? 'pendent'] ?? ['label' => 'Desconegut', 'class' => 'bg-gray-100 text-gray-700'];
 ?>
 
-<!-- HEADER -->
 <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-col gap-1">
         <h1 class="text-[26px] font-medium italic leading-tight">Comanda #<?= (int) $order['id'] ?></h1>
@@ -110,10 +111,10 @@ $statusInfo = $statusLabels[$order['estat'] ?? 'pendent'] ?? ['label' => 'Descon
                             </div>
                         </td>
                         <td class="px-3 py-4 text-[13px] font-medium">
-                            <?= number_format($item['preu_unitari'] ?? 0, 2, ',', '.') ?> €</td>
+                            <?= \App\Helpers\Format::price($item['preu_unitari'] ?? 0) ?></td>
                         <td class="px-3 py-4 text-[13px] text-muted"><?= (int) ($item['quantitat'] ?? 1) ?></td>
                         <td class="px-3 py-4 text-[13px] font-medium">
-                            <?= number_format(($item['preu_unitari'] ?? 0) * ($item['quantitat'] ?? 1), 2, ',', '.') ?> €</td>
+                            <?= \App\Helpers\Format::price($item['lineTotal']) ?></td>
                     </tr>
                 <?php endforeach; ?>
             <?php endif; ?>
@@ -127,22 +128,22 @@ $statusInfo = $statusLabels[$order['estat'] ?? 'pendent'] ?? ['label' => 'Descon
     <dl class="space-y-3 text-sm">
         <div class="flex justify-between">
             <dt class="text-muted">Subtotal</dt>
-            <dd class="font-medium"><?= number_format($order['subtotal'] ?? $order['total'], 2, ',', '.') ?> €</dd>
+            <dd class="font-medium"><?= \App\Helpers\Format::price($order['subtotal'] ?? $order['total']) ?></dd>
         </div>
         <div class="flex justify-between">
             <dt class="text-muted">Enviament</dt>
-            <dd class="font-medium text-colorPrimary"><?= number_format($order['cost_enviament'] ?? 0, 2, ',', '.') ?> €
+            <dd class="font-medium text-colorPrimary"><?= \App\Helpers\Format::price($order['cost_enviament'] ?? 0) ?>
             </dd>
         </div>
         <?php if (($order['descompte'] ?? 0) > 0): ?>
             <div class="flex justify-between">
                 <dt class="text-muted">Descompte</dt>
-                <dd class="font-medium text-green-600">-<?= number_format($order['descompte'], 2, ',', '.') ?> €</dd>
+                <dd class="font-medium text-green-600">-<?= \App\Helpers\Format::price($order['descompte']) ?></dd>
             </div>
         <?php endif; ?>
         <div class="flex justify-between border-t border-line pt-3 text-base font-semibold">
             <dt>Total</dt>
-            <dd><?= number_format($order['total'] ?? 0, 2, ',', '.') ?> €</dd>
+            <dd><?= \App\Helpers\Format::price($order['total'] ?? 0) ?></dd>
         </div>
     </dl>
 </section>

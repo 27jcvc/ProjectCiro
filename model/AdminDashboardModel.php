@@ -1,10 +1,11 @@
 <?php
 // Consultas del resumen administrativo. getStats devuelve cifras generales y getRecentUsers aporta las cuentas recientes que se muestran en el panel.
 
+/** Obtiene los indicadores y las altas recientes del panel. */
 final class AdminDashboardModel
 {
     /**
-     * Reúne los indicadores del panel de administración.
+     * Resume las cifras de clientes, joyas, pedidos e ingresos que muestra el panel.
      *
      * @return array Estadísticas del panel.
      */
@@ -24,7 +25,8 @@ final class AdminDashboardModel
             ];
 
             // Verificar si existe tabla pedidos
-            $hasOrders = $pdo->query("SHOW TABLES LIKE 'pedidos'")->fetchColumn();
+            // La comprobación permite calcular las estadísticas disponibles aunque falte una tabla opcional.
+            $hasOrders = Database::hasTable($pdo, 'pedidos');
             if ($hasOrders) {
                 $stats['orders'] = (int)$pdo->query("SELECT COUNT(*) FROM pedidos")->fetchColumn();
                 $stats['revenue'] = (float)$pdo->query("SELECT COALESCE(SUM(total), 0) FROM pedidos WHERE estat != 'cancel·lat'")->fetchColumn();
@@ -43,7 +45,7 @@ final class AdminDashboardModel
     /**
      * Consulta las últimas altas.
      *
-     * @param int $limit Máximo de registros, por ejemplo 6.
+     * @param int $limit Máximo de registros.
      * @return array Usuarios recientes hasta el límite solicitado.
      */
     public function getRecentUsers(int $limit = 5): array {

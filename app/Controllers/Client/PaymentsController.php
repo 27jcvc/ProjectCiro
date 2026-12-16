@@ -2,7 +2,7 @@
 // Gestiona los métodos de pago del panel. La vista ClientPayments.php presenta las opciones y los formularios de la cuenta.
 // Recibe formularios del panel. El modelo filtra por cuenta y solo conserva el número enmascarado.
 
-// Carga las consultas para los métodos de pago de la cuenta. require_once evita repetir la carga.
+// Carga las consultas para los métodos de pago de la cuenta.
 require_once __DIR__ . '/../../../model/PaymentsModel.php';
 $userId = (int) $_SESSION['user_id'];
 $action = $_GET['pay_action'] ?? 'list';
@@ -10,13 +10,13 @@ $action = $_GET['pay_action'] ?? 'list';
 if ($action === 'delete' && isset($_GET['id'])) {
     // La eliminación solo se procesa por POST, después de la validación común del panel.
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        header('Location: index.php?action=client&client_page=payments');
-        exit;
+        redirect('index.php?action=client&client_page=payments');
     }
     $id = (int) $_GET['id'];
+    // La operación recibe la cuenta de la sesión para limitar el borrado a los métodos de pago de su
+    // titular.
     deleteClientPayment($userId, $id);
-    header('Location: index.php?action=client&client_page=payments');
-    exit;
+    redirect('index.php?action=client&client_page=payments');
 }
 
 // Processar afegir/actualitzar
@@ -34,8 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($action === 'create' || $action ==
         if ($action === 'create' || isset($_GET['id'])) {
             saveClientPayment($userId, $action === 'create' ? null : (int) $_GET['id'], [$tipus, $titular, $numeroMasked, $expiracio, $es_principal]);
         }
-        header('Location: index.php?action=client&client_page=payments');
-        exit;
+        redirect('index.php?action=client&client_page=payments');
     }
 }
 

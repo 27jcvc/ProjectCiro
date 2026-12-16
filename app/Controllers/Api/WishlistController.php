@@ -1,6 +1,8 @@
 <?php
 // Gestiona los favoritos de la cuenta activa. La interfaz utiliza los identificadores devueltos para actualizar los corazones.
 if (empty($_SESSION['user_id'])) {
+    // El estado 401 permite que la interfaz pida iniciar sesión sin tener que interpretar el texto
+    // traducido del aviso.
     ajaxError('Inicia sessió per guardar els teus preferits.', 401, ['code' => 'auth_required']);
 }
 $userId = (int) $_SESSION['user_id'];

@@ -5,11 +5,13 @@
  * Comprueba si otra cuenta utiliza el correo.
  *
  * @param string $email Correo de la cuenta, por ejemplo ana@example.com.
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @return bool true si el correo pertenece a otro usuario.
  */
 function emailUsedByAnotherAccount(string $email, int $userId): bool
 {
+    // Al editar el perfil, conservar el correo actual es válido. Por eso la búsqueda de duplicados
+    // excluye la propia cuenta.
     $pdo = Database::getConnection();
     $stmt = $pdo->prepare("SELECT id FROM usuaris WHERE email = :email AND id != :id");
     $stmt->bindValue(':email', $email, PDO::PARAM_STR);
@@ -21,7 +23,7 @@ function emailUsedByAnotherAccount(string $email, int $userId): bool
 /**
  * Devuelve los datos de contacto y las preferencias editables. El hash se carga aparte.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @return array Datos personales y preferencias del cliente.
  */
 function clientProfile(int $userId): array
@@ -36,9 +38,9 @@ function clientProfile(int $userId): array
  *
  * @param string $nom Nombre del cliente, por ejemplo Ana.
  * @param string $email Correo de la cuenta, por ejemplo ana@example.com.
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @param string $phone Teléfono de contacto.
- * @return void No devuelve ningún valor.
+ * @return void
  */
 function updateClientProfile(string $nom, string $email, int $userId, string $phone): void
 {
@@ -50,11 +52,11 @@ function updateClientProfile(string $nom, string $email, int $userId, string $ph
 /**
  * Un diámetro vacío significa que el cliente no ha indicado una talla.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @param string $order Criterio de ordenación preferido de la tienda.
  * @param int $quantity Joyas por página, por ejemplo 6.
  * @param string $diameter Diámetro preferido del anillo.
- * @return void No devuelve ningún valor.
+ * @return void
  */
 function saveShoppingPreferences(int $userId, string $order, int $quantity, string $diameter): void
 {
@@ -65,7 +67,7 @@ function saveShoppingPreferences(int $userId, string $order, int $quantity, stri
 /**
  * Consulta la contraseña almacenada para comprobar la actual.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @return string Hash de la contraseña.
  */
 function clientPasswordHash(int $userId): string
@@ -82,7 +84,7 @@ function clientPasswordHash(int $userId): string
  * El enlace de recuperación y el hash previo son dos vías de autorización distintas. La escritura y la revocación se confirman juntas.
  *
  * @param string $newHash Hash de la nueva contraseña.
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @param string|null $resetHash Hash del token de recuperación, si procede.
  * @param string|null $expectedHash Hash anterior esperado para evitar sobrescribir un cambio posterior.
  * @return bool true si se pudo actualizar.
@@ -100,8 +102,10 @@ function updateClientPassword(string $newHash, int $userId, ?string $resetHash =
             $lock = $pdo->prepare('SELECT id FROM usuaris WHERE id = ? FOR UPDATE');
             $lock->execute([$userId]);
             $lock->closeCursor();
+            // El enlace pudo caducar o usarse en otra pestaña. Solo continuamos si este DELETE elimina exactamente una fila.
             $consume = $pdo->prepare('DELETE FROM password_resets WHERE user_id = ? AND token_hash = ? AND expires > ?');
             $consume->execute([$userId, $resetHash, time()]);
+            // rowCount cuenta las filas borradas. Si otra petición ya consumió el enlace, devuelve cero.
             if ($consume->rowCount() !== 1) {
                 $pdo->rollBack();
                 return false;
@@ -122,6 +126,7 @@ function updateClientPassword(string $newHash, int $userId, ?string $resetHash =
         }
         $pdo->prepare('DELETE FROM remember_tokens WHERE user_id = :id')->execute([':id' => $userId]);
         $pdo->prepare('DELETE FROM password_resets WHERE user_id = :id')->execute([':id' => $userId]);
+        // El cambio de contraseña y la retirada de los enlaces y accesos recordados se confirman a la vez.
         return $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -132,8 +137,8 @@ function updateClientPassword(string $newHash, int $userId, ?string $resetHash =
 /**
  * Elimina la cuenta del cliente identificado.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
- * @return void No devuelve ningún valor.
+ * @param int $userId ID de la cuenta.
+ * @return void
  */
 function deleteClientAccount(int $userId): void
 {

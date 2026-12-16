@@ -4,13 +4,15 @@
 /**
  * Filtra y pagina los clientes del panel.
  *
- * @param int $page Página solicitada, por ejemplo 2.
- * @param int $perPage Registros por página, por ejemplo 10.
+ * @param int $page Página solicitada.
+ * @param int $perPage Registros por página.
  * @param string $search Texto de búsqueda, vacío para omitir el filtro.
  * @return array{0:array,1:int} Par [clientes de la página, total de coincidencias].
  */
 function listAdminClients(int $page, int $perPage, string $search): array
 {
+    // Excluir el rol admin en la condición común mantiene esas cuentas fuera del listado y de su
+    // recuento.
     $where = "WHERE rol <> 'admin'";
     $params = [];
     if ($search !== '') {
@@ -44,8 +46,8 @@ function listAdminClients(int $page, int $perPage, string $search): array
 /**
  * Elimina el cliente seleccionado en administración.
  *
- * @param int|string $id Identificador del registro, por ejemplo 12.
- * @return void No devuelve ningún valor.
+ * @param int|string $id Identificador del registro.
+ * @return void
  */
 function deleteClient($id): void
 {

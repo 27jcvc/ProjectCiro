@@ -4,6 +4,8 @@
 -- Ejecutar DESPUÉS de 01_crear_bbdd.sql
 -- ============================================================================
 
+-- La conexión usa utf8mb4 para interpretar las tildes y otros caracteres de los datos iniciales
+-- durante la importación.
 SET NAMES utf8mb4;
 
 -- ============================================================================

@@ -1,10 +1,9 @@
 <?php
 // Atiende operaciones de la interfaz sin recargar la página. ajax_action identifica la operación solicitada.
 // La respuesta JSON permite al JavaScript distinguir un resultado correcto de un error y actualizar solo la parte afectada.
-// Carga las consultas para la relación entre usuarios y joyas favoritas. require_once evita repetir
-// la carga.
+// Carga las consultas para la relación entre usuarios y joyas favoritas.
 require_once __DIR__ . '/../../../model/FavoritesModel.php';
-// Carga las consultas para las joyas visibles, los filtros y la disponibilidad.
+// El catálogo público filtra las joyas por disponibilidad.
 require_once __DIR__ . '/../../../model/CatalogModel.php';
 /**
  * AjaxController.php - Endpoints AJAX per peticions asíncrones
@@ -12,9 +11,9 @@ require_once __DIR__ . '/../../../model/CatalogModel.php';
  * @package ProjectCiro\Controllers\Api
  */
 
-// Carga las consultas para la lectura y escritura de artículos por ID.
+// Operaciones sobre una joya por su ID.
 require_once __DIR__ . '/../../../model/ArticleModel.php';
-// Carga las consultas para las cuentas, las credenciales y los accesos persistentes.
+// Consultas de usuarios y sesiones recordadas.
 require_once __DIR__ . '/../../../model/UserModel.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -29,6 +28,8 @@ header('X-Content-Type-Options: nosniff');
  * @return never Finaliza la petición tras emitir JSON.
  */
 function ajaxSuccess(mixed $data = null, string $message = ''): never {
+    // Codificar la respuesta completa conserva los tipos de los campos y escapa las comillas que
+    // puedan contener los mensajes.
     echo json_encode([
         'success' => true,
         'message' => $message,

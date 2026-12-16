@@ -1,4 +1,6 @@
 <?php
+/* Guardar listUrl como destino de vuelta conserva el contexto del listado desde el que se abrió la
+   ficha. */
 $currentPage = 'products';
 // La ficha recibe los datos validados y la URL del listado con sus filtros activos.
 $adminBackUrl = $listUrl;
@@ -13,7 +15,7 @@ $info = [
     'Categoría' => $categories[$product['categoria'] ?? ''] ?? ($product['categoria'] ?? ''),
     'Material' => $product['material'] ?? '',
     'Piedra' => $product['pedra'] ?? '',
-    'Precio' => number_format($product['preu'], 2, ',', '.') . ' €',
+    'Precio' => \App\Helpers\Format::price($product['preu']),
     'Stock' => $product['stock'] . ($product['stock'] == 1 ? ' unidad' : ' unidades'),
     // Solo convertimos la fecha si existe. Las joyas antiguas sin fecha de alta muestran «Sin
     // registrar».
@@ -70,10 +72,8 @@ ob_start();
     </section>
 </div>
 <?php
-// Recuperamos el HTML y cerramos el búfer. AdminLayout inserta esa cadena en su zona de
-// contenido.
+// El contenido queda listo para AdminLayout.
 $adminContent = ob_get_clean();
 // La plantilla incluida puede leer las variables locales $adminContent y $adminHeaderActions.
-// Coloca el contenido de esta sección en el marco común con el menú y la cabecera de
-// administración.
+// AdminLayout añade la navegación del panel.
 require __DIR__ . '/AdminLayout.php';

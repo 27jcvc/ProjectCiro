@@ -3,9 +3,10 @@
 // Carga las consultas para las fichas de joyas, incluidas las ocultas. require_once evita repetir la
 // carga.
 require_once __DIR__ . '/../../../model/AdminProductsModel.php';
-// Carga las consultas para la lectura y escritura de artículos por ID.
+// Operaciones sobre una joya por su ID.
 require_once __DIR__ . '/../../../model/ArticleModel.php';
 
+/** Coordina el listado, la edición y la baja de joyas. */
 final class ProductsController
 {
     private const LIST_URL = 'index.php?action=admin&admin_page=products';
@@ -18,7 +19,7 @@ final class ProductsController
      * el token de sesión. Tras guardar se redirige al listado para que recargar
      * la página no vuelva a enviar el formulario.
      *
-     * @return void No devuelve ningún valor.
+     * @return void
      */
     public function index(): void
     {
@@ -27,6 +28,8 @@ final class ProductsController
         $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
         // El rol permite gestionar joyas. El token CSRF comprueba que el formulario
         // lleva el valor de esta sesión. Dos cadenas vacías nunca deben contar como coincidencia.
+        // La comparación del token CSRF evita revelar por el tiempo de respuesta cuántos caracteres
+        // coinciden.
         if ($isPost && ($csrfToken === '' || !hash_equals($csrfToken, (string) ($_POST['csrf_token'] ?? '')))) {
             renderSiteError(403);
         }
@@ -50,37 +53,10 @@ final class ProductsController
         $sizes = require __DIR__ . '/../../../config/ring_sizes.php';
         // La base de datos separa la portada de las fotos adicionales.
         // El editor trabaja con una sola lista y reserva la posición cero para la portada.
-        $gallery = json_decode($product['galeria'] ?? '[]', true) ?: [];
-        if ($product['imatge']) array_unshift($gallery, $product['imatge']);
+        $gallery = \App\Services\Jewel::gallery($product);
         $errors = [];
         if ($isPost && in_array($action, ['store', 'update'], true)) {
-            $product['titol'] = trim($_POST['titol'] ?? '');
-            $product['cos'] = trim($_POST['cos'] ?? '');
-            foreach (['material', 'pedra'] as $field) {
-                $product[$field] = trim($_POST[$field] ?? $product[$field] ?? '');
-                if (mb_strlen($product[$field]) > 120) $errors[] = 'Material y piedra admiten hasta 120 caracteres cada uno.';
-            }
-            $category = $_POST['categoria'] ?? '';
-            if ((!$productId || $category !== '') && !isset($categories[$category])) $errors[] = 'Categoría no válida.';
-            $product['categoria'] = $category;
-            // Conservamos solo las medidas del catálogo oficial, en su orden original.
-            // Si la joya deja de ser un anillo, vaciamos las medidas anteriores.
-            $product['diametres'] = $category === 'anells' ? implode(',', array_intersect($sizes, (array) ($_POST['diametres'] ?? []))) : '';
-            // Cero unidades es un valor válido. La comparación estricta con false
-            // distingue una joya agotada de una cantidad que no es un número entero.
-            $stock = filter_var($_POST['stock'] ?? $product['stock'], FILTER_VALIDATE_INT);
-            if ($stock === false || $stock < 0 || $stock > 2147483647) $errors[] = 'Estoc no vàlid.';
-            else $product['stock'] = $stock;
-            $price = filter_var($_POST['preu'] ?? '', FILTER_VALIDATE_FLOAT);
-            if ($product['titol'] === '' || $product['cos'] === '') {
-                $errors[] = 'Títol i descripció són obligatoris.';
-            }
-            // DECIMAL(10,2) reserva dos de sus diez dígitos para los céntimos.
-            if ($price === false || $price < 0 || $price > 99999999.99 || !is_finite($price)) {
-                $errors[] = 'Preu no vàlid.';
-            } else {
-                $product['preu'] = $price;
-            }
+            [$product, $errors] = \App\Services\Jewel::edit($_POST, $product, $productId, $categories, $sizes);
             // Solo redirigimos después de guardar. Si hay errores, la vista recibe los valores introducidos y puede mostrarlos de nuevo.
             if (!$errors) {
                 $created = [];
@@ -150,7 +126,7 @@ final class ProductsController
             default:
                 $perPage = 20;
                 [$products, $total] = listAdminProducts($page, $perPage, $search);
-                $totalPages = max(1, (int) ceil($total / $perPage));
+                $totalPages = pageCount($total, $perPage);
                 // Al borrar la última joya de una página, mostramos la última página que aún existe.
                 if ($page > $totalPages) {
                     $page = $totalPages;

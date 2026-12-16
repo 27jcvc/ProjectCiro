@@ -7,11 +7,12 @@ namespace App\Helpers;
 final class View
 {
     /**
-     * La plantilla y las claves de datos siempre las elige el controlador.
+     * El controlador elige la plantilla y las variables que podrá leer.
      *
      * @param string $template Ruta de la plantilla que se va a cargar.
      * @param array $data Variables de la vista, por ejemplo ['nom' => 'Ana'].
-     * @return void No devuelve ningún valor.
+     * @return void
+     * @throws \InvalidArgumentException Si la ruta de plantilla no es válida.
      */
     public static function render(string $template, array $data = []): void
     {
@@ -26,6 +27,8 @@ final class View
         ];
         $csrfToken = $_SESSION['csrf_token'] ?? '';
         $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php'), '/\\') . '/';
+        // EXTR_SKIP conserva las variables locales si una clave de los datos coincide con ellas, por
+        // ejemplo template.
         extract($data, EXTR_SKIP);
         // dirname(__DIR__, 2) sube desde app/Helpers hasta la raíz. La plantilla usa las variables preparadas
         // aquí para generar el HTML.
@@ -38,6 +41,7 @@ final class View
      * @param string $template Ruta de la plantilla que se va a cargar.
      * @param array $data Variables de la vista, por ejemplo ['nom' => 'Ana'].
      * @return string HTML generado sin imprimirlo directamente.
+     * @throws \InvalidArgumentException Si la plantilla no es válida.
      */
     public static function capture(string $template, array $data): string
     {

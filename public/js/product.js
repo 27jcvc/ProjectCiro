@@ -2,6 +2,8 @@
 (() => {
     const page = document.querySelector('.product-page');
     // PHP deja el ID de la joya en data-product. Lo convertimos a número para las acciones de tienda.
+    // dataset entrega texto. Convertir el ID aquí evita comparar una cadena con los identificadores
+    // numéricos de la tienda.
     const id = Number(page.dataset.product);
     const thumbs = page.querySelectorAll('.product-gallery button');
     thumbs.forEach(button => button.onclick = () => {

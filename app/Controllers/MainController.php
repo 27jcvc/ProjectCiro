@@ -4,6 +4,8 @@
 // El archivo devuelve el mapa de acciones y alias. La asignación guarda ese array en $routes.
 $routes = require __DIR__ . '/../../config/routes.php';
 $action = $_GET['action'] ?? 'home';
+// Una URL con action[] produce un array. Comprobar el tipo antes de consultar el mapa evita usarlo
+// como clave.
 if (!is_string($action)) renderSiteError(404);
 
 // Compatibilidad con formularios antiguos que enviaban action dos veces.

@@ -1,4 +1,5 @@
 /* Presentación de las secciones de configuración del cliente y sus controles de edición. */
+/* Las consultas de contenedor responden al ancho del panel, que también depende del espacio ocupado por la navegación lateral. */
 .settings-panel { container-type: inline-size; }
 .settings-tabs {
     display: grid;

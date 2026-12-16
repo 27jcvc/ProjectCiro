@@ -1,4 +1,6 @@
-<?php /* Cierra las páginas públicas e incluye Drawers.php para compartir los paneles y el aviso de favoritos. */ ?>
+<?php /* date toma el año del servidor en cada renderizado y evita actualizar manualmente todas las
+   páginas en enero. */
+/* Cierra las páginas públicas e incluye Drawers.php para compartir los paneles y el aviso de favoritos. */ ?>
 <footer class="site-footer">
     <div class="footer-columns">
         <section>

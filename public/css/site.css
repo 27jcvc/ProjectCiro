@@ -3,6 +3,7 @@
     background: #ded4ca;
     color: #1f1f1f;
     font: 400 16px/1.2 Inter, sans-serif;
+    /* La altura dinámica se adapta a las barras del navegador móvil. Usar un mínimo permite que las páginas largas sigan creciendo. */
     min-height: 100dvh;
     display: flex;
     flex-direction: column;

@@ -1,8 +1,10 @@
-<?php /* Contenido de contacto. El comportamiento de los controles de esta página se encuentra en contact.js. */ ?>
+<?php /* Los fragmentos de los enlaces del pie permiten abrir una opción de contacto. contact.js
+   interpreta esa selección en el navegador. */
+/* Contenido de contacto. El comportamiento de los controles de esta página se encuentra en contact.js. */ ?>
 <?php
 $sitePage = 'contacto';
 $pageTitle = 'Contacte';
-// Abre el documento HTML y carga los estilos, los scripts y la cabecera compartida.
+// Cabecera y recursos de las páginas públicas.
 require __DIR__ . '/../shared/Start.php';
 ?>
     <main id="contingut-principal" class="contact-page">
@@ -72,8 +74,6 @@ require __DIR__ . '/../shared/Start.php';
             </form>
         </div>
     </main>
-<?php /* filemtime lee la última modificación del archivo en el servidor. Al cambiar el valor de ?v=,
-   el navegador solicita la versión nueva. */ ?>
-    <script src="./public/js/contact.js?v=<?= filemtime(__DIR__ . '/../../public/js/contact.js') ?>" defer></script>
-<?php /* Añade el pie y los paneles compartidos y cierra el documento HTML. */ ?>
+    <script src="./public/js/contact.js?v=<?= assetVersion('js/contact.js') ?>" defer></script>
+<?php /* El pie incluye los paneles de cesta y favoritos. */ ?>
 <?php require __DIR__ . '/../shared/End.php'; ?>

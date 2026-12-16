@@ -11,6 +11,7 @@
  * @version 1.0
  */
 
+/** Firma y valida las credenciales JWT de la API. */
 class JwtHandler {
     // FIX: la clave secreta estaba hardcodeada en el repositorio, así que cualquiera podía firmar tokens válidos. Ahora se lee de JWT_SECRET (entorno) o de config/.jwt_secret, que se genera aleatoriamente y no se versiona.
     private static ?string $secretKey = null;
@@ -19,12 +20,15 @@ class JwtHandler {
      * Obtiene la clave para firmar los tokens.
      *
      * @return string Clave privada de la aplicación.
+     * @throws \RuntimeException Si no hay clave de firma ni se puede crear.
      */
     private static function getSecretKey(): string {
         if (self::$secretKey !== null) {
             return self::$secretKey;
         }
 
+        // Leer la clave del entorno permite que cada despliegue use su propio secreto sin incluirlo en el
+        // repositorio.
         $envSecret = getenv('JWT_SECRET');
         if ($envSecret === false || $envSecret === '') {
             $envSecret = $_ENV['JWT_SECRET'] ?? $_SERVER['JWT_SECRET'] ?? '';
@@ -74,7 +78,8 @@ class JwtHandler {
             'alg' => self::ALGORITHM
         ];
         
-        // Claims estándar + payload personalizado
+        // array_merge da prioridad al segundo array si se repite una clave de texto.
+        // Los controladores eligen los campos que pasan para evitar sobrescribir exp, iss o aud.
         $claims = array_merge([
             'iss' => self::ISSUER,           // Issuer
             'aud' => self::AUDIENCE,         // Audience
@@ -84,7 +89,8 @@ class JwtHandler {
             'jti' => bin2hex(random_bytes(16)) // JWT ID único
         ], $payload);
         
-        // Codificar header y payload en Base64URL
+        // Base64URL permite transportar JSON dentro del token. Quien lo recibe puede leer
+        // los datos, así que aquí no deben incluirse contraseñas ni secretos.
         $headerEncoded = self::base64UrlEncode(json_encode($header));
         $claimsEncoded = self::base64UrlEncode(json_encode($claims));
         
@@ -110,7 +116,8 @@ class JwtHandler {
         
         [$headerEncoded, $claimsEncoded, $signatureEncoded] = $parts;
         
-        // Verificar firma
+        // La firma se calcula sobre los segmentos originales. Volver a serializar el JSON
+        // podría cambiar sus bytes aunque los datos fueran equivalentes.
         $expectedSignature = self::sign("$headerEncoded.$claimsEncoded");
         $expectedSignatureEncoded = self::base64UrlEncode($expectedSignature);
         
@@ -129,7 +136,7 @@ class JwtHandler {
             return null;
         }
         
-        // Verificar claims de tiempo
+        // Cada comprobación usa isset. Si falta un campo, se omite su comprobación.
         $now = time();
         
         // exp (expiration)
@@ -168,7 +175,8 @@ class JwtHandler {
             return null;
         }
         
-        // Eliminar claims de tiempo para regenerarlos
+        // generate conserva las claves recibidas. Quitamos las fechas y el identificador
+        // para que el nuevo token tenga su propio periodo de validez y un jti distinto.
         unset($claims['iat'], $claims['nbf'], $claims['exp'], $claims['jti']);
         
         return self::generate($claims, $ttl);
@@ -195,6 +203,8 @@ class JwtHandler {
      * @return string Firma codificada.
      */
     private static function sign(string $data): string {
+        // El último argumento pide los bytes de la firma para codificarlos directamente
+        // en Base64URL sin pasar por una representación hexadecimal.
         return hash_hmac('sha256', $data, self::getSecretKey(), true);
     }
 
@@ -215,33 +225,15 @@ class JwtHandler {
      * @return string|false Datos originales o false si falla.
      */
     private static function base64UrlDecode(string $data): string|false {
+        // La codificación quitó el relleno. El resto indica cuántas posiciones del último
+        // grupo de cuatro están ocupadas y permite calcular cuántos signos igual faltan.
         $padding = strlen($data) % 4;
         if ($padding) {
             $data .= str_repeat('=', 4 - $padding);
         }
         $data = strtr($data, '-_', '+/');
+        // El modo estricto devuelve false ante caracteres ajenos al alfabeto Base64.
+        // validate comprueba ese resultado antes de interpretar el JSON.
         return base64_decode($data, true);
     }
 }
-
-/**
- * EJEMPLO DE USO:
- * 
- * // Generar token
- * $token = JwtHandler::generate([
- *     'user_id' => 123,
- *     'email' => 'user@example.com',
- *     'rol' => 'user'
- * ], 3600); // 1 hora
- * 
- * // Validar token
- * $payload = JwtHandler::validate($token);
- * if ($payload) {
- *     echo "Usuario: {$payload['email']} (Rol: {$payload['rol']})";
- * } else {
- *     echo "Token inválido o expirado";
- * }
- * 
- * // Refrescar token
- * $newToken = JwtHandler::refresh($token, 7200); // 2 horas más
- */

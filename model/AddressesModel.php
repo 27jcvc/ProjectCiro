@@ -4,7 +4,7 @@
 /**
  * Consulta las direcciones de la cuenta.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @return array Lista de direcciones guardadas.
  */
 function listClientAddresses(int $userId): array
@@ -13,7 +13,9 @@ function listClientAddresses(int $userId): array
     $addresses = [];
 
     if ($pdo) {
-        $hasAddresses = $pdo->query("SHOW TABLES LIKE 'adreces'")->fetchColumn();
+        // Comprobar la tabla permite devolver la lista inicial vacía en instalaciones que aún no tienen
+        // direcciones.
+        $hasAddresses = Database::hasTable($pdo, 'adreces');
 
         if ($hasAddresses) {
             $stmt = $pdo->prepare("SELECT * FROM adreces WHERE usuari_id = :uid ORDER BY es_principal DESC, created_at DESC");
@@ -28,9 +30,9 @@ function listClientAddresses(int $userId): array
 /**
  * Borra la dirección solo si pertenece al cliente.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @param int $addressId ID de la dirección.
- * @return void No devuelve ningún valor.
+ * @return void
  */
 function deleteClientAddress(int $userId, int $addressId): void
 {
@@ -42,10 +44,10 @@ function deleteClientAddress(int $userId, int $addressId): void
 /**
  * Un ID nulo crea una dirección. Al editar se exige también el ID del propietario.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @param int|null $addressId ID de la dirección o null para crearla.
  * @param array $values En orden, nombre, apellidos, dirección, ciudad, código postal, provincia, país, teléfono y marca de principal.
- * @return void No devuelve ningún valor.
+ * @return void
  */
 function saveClientAddress(int $userId, ?int $addressId, array $values): void
 {

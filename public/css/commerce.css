@@ -1,6 +1,7 @@
 /* Elementos compartidos de compra y favoritos. Drawers.php contiene los paneles y el aviso para visitantes. */
 .commerce-action {
     display: inline-flex;
+    /* La posición relativa proporciona una referencia local para colocar el contador sobre su propio botón. */
     position: relative;
     flex: none;
     align-items: center;

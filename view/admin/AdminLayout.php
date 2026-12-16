@@ -1,4 +1,6 @@
 <?php
+/* El operador ?? da una sección por defecto a las páginas que no declaran currentPage antes de
+   incluir el layout. */
 /**
  * AdminLayout.php - Layout base per a les vistes d'administració
  * 
@@ -34,7 +36,7 @@ $navItem = static function (string $page, string $label) use ($currentPage): str
 <html lang="es" class="scroll-smooth">
 
 <head>
-<?php /* Incluye el enlace al icono de la pestaña. Cambiarlo en Favicon.php actualiza todas las páginas. */ ?>
+<?php /* El favicon es común a la tienda y a los paneles. */ ?>
     <?php require __DIR__ . '/../shared/Favicon.php'; ?>
   <meta charset="UTF-8">
   <meta name="csrf-token" content="<?= htmlspecialchars($csrfToken ?? '') ?>">
@@ -49,7 +51,7 @@ $navItem = static function (string $page, string $label) use ($currentPage): str
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap"
     rel="stylesheet">
-<?php /* Carga los estilos y el script del menú de cuenta que se mostrará en la cabecera. */ ?>
+<?php /* Estilos y posición del menú de cuenta. */ ?>
     <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
   <?php if (isset($jewelForm) || isset($jewelNotice)): ?>
     <link rel="stylesheet" href="./public/css/admin-jewel.css">
@@ -89,7 +91,6 @@ $navItem = static function (string $page, string $label) use ($currentPage): str
         sesión</a>
     </aside>
 
-    <!-- MAIN CONTENT -->
     <div class="flex min-w-0 flex-1 flex-col">
       <!-- TOP BAR -->
       <header class="flex h-[74px] shrink-0 items-center justify-between gap-4 border-b border-l border-sand px-5 md:px-8">
@@ -100,7 +101,7 @@ $navItem = static function (string $page, string $label) use ($currentPage): str
         </label>
         <div class="flex shrink-0 items-center gap-5">
           <div class="flex items-center gap-3">
-<?php /* Inserta el menú de la cuenta en la cabecera que está usando el visitante. */ ?>
+<?php /* Menú de cuenta de esta cabecera. */ ?>
             <?php require __DIR__ . '/../shared/AccountMenu.php'; ?>
           </div>
         </div>
@@ -132,9 +133,7 @@ $navItem = static function (string $page, string $label) use ($currentPage): str
   <?php if (isset($adminBackUrl) || isset($deleteTarget)): ?>
     <script defer src="./public/js/admin-detail.js"></script>
   <?php endif ?>
-<?php /* filemtime lee la última modificación del archivo en el servidor. Al cambiar el valor de ?v=,
-   el navegador solicita la versión nueva. */ ?>
-  <script src="./public/js/pages.js?v=<?= filemtime(__DIR__ . '/../../public/js/pages.js') ?>"></script>
+  <script src="./public/js/pages.js?v=<?= assetVersion('js/pages.js') ?>"></script>
 </body>
 
 </html>

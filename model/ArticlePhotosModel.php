@@ -1,18 +1,19 @@
 <?php
 // Consultas relativas a las imágenes de los artículos. La selección de fotos que se conservan al editar se prepara en JewelPhotos.php.
-// Carga la clase Database, que proporciona la conexión PDO a los modelos. require_once evita repetir
-// la carga.
+// Conexión PDO compartida por los modelos.
 require_once __DIR__ . '/../config/Database.php';
 
 // Los parámetros de recorte de Unsplash no identifican una foto distinta.
 /**
- * Normaliza la referencia de una foto para comparar imágenes.
+ * Dos referencias a la misma foto deben producir la misma clave al comprobar duplicados.
  *
  * @param string $url Dirección de la imagen.
  * @return string Clave de comparación.
  */
 function articlePhotoKey(string $url): string
 {
+    // El fragmento que sigue a # solo lo usa el navegador. Se descarta para reconocer dos referencias
+    // a la misma foto.
     $url = explode('#', trim($url), 2)[0];
     return strtolower((string) parse_url($url, PHP_URL_HOST)) === 'images.unsplash.com'
         ? (string) parse_url($url, PHP_URL_PATH) : $url;

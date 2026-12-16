@@ -1,14 +1,15 @@
 <?php
 // Prepara las joyas guardadas por el cliente. Los cambios desde el corazón de la tienda pasan por Api/WishlistController.php.
 
-// Carga las consultas para la relación entre usuarios y joyas favoritas. require_once evita repetir
-// la carga.
+// Carga las consultas para la relación entre usuarios y joyas favoritas.
 require_once __DIR__ . '/../../../model/FavoritesModel.php';
-// Carga las consultas para las joyas visibles, los filtros y la disponibilidad.
+// El catálogo público filtra las joyas por disponibilidad.
 require_once __DIR__ . '/../../../model/CatalogModel.php';
 // Una joya agotada no impide añadir las demás al pulsar «Afegir totes».
 $addFavorite = static function (int $id): bool {
     try {
+        // Reutilizar la operación de la cesta aplica las mismas reglas de cantidad al comprar desde
+        // favoritos.
         \App\Services\Cart::add($id);
         return true;
     } catch (DomainException $e) {
@@ -33,8 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($favAction, ['remove', 'ad
             ));
             $_SESSION['client_flash'] = ['type' => 'success', 'message' => 'Article eliminat de la llista de preferits.'];
         }
-        header('Location: index.php?action=client&client_page=favorites');
-        exit;
+        redirect('index.php?action=client&client_page=favorites');
     }
 
     if ($favAction === 'add') {
@@ -44,8 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($favAction, ['remove', 'ad
         } else {
             $_SESSION['client_flash'] = ['type'=>'error', 'message'=>'No hi ha prou estoc.'];
         }
-        header('Location: index.php?action=client&client_page=favorites');
-        exit;
+        redirect('index.php?action=client&client_page=favorites');
     }
 
     if ($favAction === 'add_all') {
@@ -62,8 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($favAction, ['remove', 'ad
                 ? $added . ' article' . ($added === 1 ? '' : 's') . ' afegit' . ($added === 1 ? '' : 's') . ' a la cistella.'
                 : 'No hi havia cap article per afegir a la cistella.',
         ];
-        header('Location: index.php?action=client&client_page=' . ($added > 0 ? 'cart' : 'favorites'));
-        exit;
+        redirect('index.php?action=client&client_page=' . ($added > 0 ? 'cart' : 'favorites'));
     }
 }
 $favorites = wishlistArticles($sessionIds);

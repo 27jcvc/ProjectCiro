@@ -1,16 +1,14 @@
 <?php
+/* legacyViewer adapta los datos de sesión a la plantilla antigua de la cesta lateral. El array
+   vacío permite calcular el nombre y las iniciales aunque falte viewer. */
 // Versión lateral de la cesta del panel. Cart.php corresponde a la página completa.
 /**
  * Client CartSidebar - Cistella lateral (drawer)
  */
-// Carga la estructura compartida del panel de cliente para reutilizar su navegación y presentación.
-// require_once evita repetir la carga.
+// ClientLayout muestra la cesta lateral junto al menú de la cuenta.
 require_once __DIR__ . '/ClientLayout.php';
 
-$userName = htmlspecialchars($viewer['name'] ?? 'Usuari');
-// substr toma los dos primeros bytes y strtoupper convierte las letras ASCII a mayúsculas. Por
-// ejemplo, Julia da JU.
-$userInitials = strtoupper(substr($viewer['name'] ?? 'U', 0, 2));
+[$userName, $userInitials] = \App\Helpers\Format::legacyViewer($viewer ?? []);
 $currentPage = 'cart_sidebar';
 ?>
 <?php $clientContent = <<<'HTML'
@@ -69,5 +67,5 @@ $currentPage = 'cart_sidebar';
   <a href="#" class="inline-flex items-center gap-2 rounded-md bg-colorPrimary px-4 py-1.5 text-sm text-white transition-colors hover:bg-colorPrimary-hover">Següent <i class="fa-solid fa-arrow-right text-xs"></i></a></div></nav>
 </div>
 HTML;
-// Carga la estructura compartida del panel de cliente para reutilizar su navegación y presentación.
+// ClientLayout muestra la cesta lateral junto al menú de la cuenta.
 require __DIR__ . '/ClientLayout.php';

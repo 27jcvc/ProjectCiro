@@ -1,4 +1,6 @@
-<?php /* Los bloques de cifras y usuarios recientes se alimentan de las consultas de AdminDashboardModel. */ ?>
+<?php /* number_format agrupa las cifras de los contadores. Los importes se formatean aparte porque
+   necesitan decimales y moneda. */
+/* Los bloques de cifras y usuarios recientes se alimentan de las consultas de AdminDashboardModel. */ ?>
 
 <!-- STATS CARDS -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -16,7 +18,7 @@
     </div>
     <div class="bg-white border border-colorBorderDark rounded-xl p-6 shadow-sm">
         <h3 class="text-sm text-colorSubtitol mb-1">Ingressos totals</h3>
-        <p class="text-3xl font-bold text-colorTitol"><?= number_format($stats['revenue'], 2, ',', '.') ?> €</p>
+        <p class="text-3xl font-bold text-colorTitol"><?= \App\Helpers\Format::price($stats['revenue']) ?></p>
     </div>
 </div>
 

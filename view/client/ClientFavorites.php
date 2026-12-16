@@ -1,9 +1,10 @@
 <?php
+/* La comparación estricta con 1 selecciona el singular. El controlador debe entregar el contador
+   como entero. */
 // Presenta las joyas que la cuenta ha guardado para consultar más adelante. Guardar una joya no reserva unidades de stock.
 use App\Helpers\Format;
 ?>
 
-<!-- HEADER -->
 <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
     <div class="flex flex-col gap-1">
         <h1 class="text-[26px] font-medium italic leading-tight">Llista de preferits</h1>

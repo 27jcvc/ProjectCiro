@@ -2,6 +2,7 @@
 // Gestiona la solicitud de recuperación. Para seguir el recorrido desde el formulario, empieza en ForgotPasswordController y busca la llamada a request.
 namespace App\Services;
 
+/** Coordina la emisión y entrega del enlace de recuperación. */
 final class PasswordRecovery
 {
     // El dominio del enlace procede de la configuración, nunca de la cabecera Host.
@@ -15,6 +16,8 @@ final class PasswordRecovery
     {
         $path = dirname(__DIR__, 2) . '/config/.env';
         $config = is_file($path) ? parse_ini_file($path, false, INI_SCANNER_RAW) : [];
+        // Quitar la barra final permite concatenar /index.php tanto si APP_URL incluye esa barra como si
+        // la omite.
         $base = rtrim($config['APP_URL'] ?? '', '/');
         $from = $config['MAIL_FROM'] ?? '';
         $loopback = ['127.0.0.1', '::1'];
@@ -49,6 +52,8 @@ final class PasswordRecovery
                     }
                     $file = $dir . '/reset-' . bin2hex(random_bytes(12)) . '.eml';
                     $message = "To: $email\r\nSubject: $subject\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n$body";
+                    // file_put_contents devuelve los bytes escritos. Compararlos con strlen permite detectar
+                    // una escritura parcial incluso si el mensaje contiene caracteres de varios bytes.
                     $sent = file_put_contents($file, $message, LOCK_EX) === strlen($message);
                 }
             } else {
@@ -60,6 +65,7 @@ final class PasswordRecovery
         } catch (\Throwable $e) {
             $sent = false;
         }
+        // Si falla la entrega, invalidamos el enlace y registramos el fallo sin revelar al visitante si existe la cuenta.
         if (!$sent) {
             deletePasswordResetToken($token);
             error_log('Ciro: no se pudo entregar el mensaje de recuperación.');

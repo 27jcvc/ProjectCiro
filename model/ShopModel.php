@@ -4,7 +4,7 @@
 /**
  * Resume el seguimiento de pedidos en la tienda.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @return array{0:int,1:array|null} Par [pedidos en curso, último pedido].
  */
 function shopOrderSummary(int $userId): array
@@ -13,7 +13,8 @@ function shopOrderSummary(int $userId): array
     $shopLatestOrder = null;
     try {
         $shopPdo = Database::getConnection();
-        if ($shopPdo && $shopPdo->query("SHOW TABLES LIKE 'pedidos'")->fetchColumn()) {
+        // El resumen de pedidos es opcional. Esta comprobación permite cargar la tienda sin esa tabla.
+        if ($shopPdo && Database::hasTable($shopPdo, 'pedidos')) {
             $stmt = $shopPdo->prepare("SELECT COUNT(*) FROM pedidos WHERE usuari_id = :uid AND estat IN ('pendent','confirmat','enviat')");
             $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
             $stmt->execute();

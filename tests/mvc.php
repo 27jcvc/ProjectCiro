@@ -2,6 +2,7 @@
 // Ejecutar con php tests/mvc.php. No requiere servidor web ni modifica cuentas.
 if (PHP_SAPI !== 'cli') exit;
 $root = dirname(__DIR__);
+require_once $root . '/app/Helpers/FunctionsHelper.php';
 // Carga el ayudante que convierte una plantilla PHP y sus datos en HTML.
 require_once $root . '/app/Helpers/View.php';
 // Carga el ayudante de formato para comprobar la presentación de los datos.
@@ -22,13 +23,16 @@ use App\Services\LoginAttempts;
  *
  * @param bool $ok true si la comprobación se cumple.
  * @param string $message Descripción de la condición comprobada.
- * @return void No devuelve ningún valor.
+ * @return void
+ * @throws \RuntimeException Si no se cumple la condición.
  */
 function check(bool $ok, string $message): void
 {
     if (!$ok) throw new RuntimeException($message);
 }
 
+// Convertir avisos en excepciones hace fallar la prueba si una vista usa una variable ausente
+// aunque llegue a generar HTML.
 set_error_handler(static function ($level, $message, $file, $line) {
     throw new ErrorException($message, 0, $level, $file, $line);
 });

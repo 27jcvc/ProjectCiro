@@ -34,4 +34,5 @@
 #jd-warning {font-size:14px;line-height:1.5}
 #jd-delete form {display:flex;justify-content:flex-end;gap:10px;margin-top:28px;flex-wrap:wrap}
 #jd-delete .jd-btn {min-width:0}
+/* La consulta de medios adapta la ficha al ancho disponible sin tener que medir la ventana desde JavaScript. */
 @media(max-width:950px){.jd-detail{grid-template-columns:minmax(0,1fr)}.jd-detail section{padding:16px}}

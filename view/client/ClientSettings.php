@@ -1,4 +1,6 @@
 <?php
+/* Cada clave de tabs identifica la sección en la URL. El texto y el icono pueden cambiar sin
+   romper los enlaces. */
 // Configuración de cuenta. Las secciones separan la edición del perfil, el cambio de contraseña y la eliminación de la cuenta.
 $tabs = [
     'profile' => ['Perfil', 'fa-regular fa-user'],
@@ -7,7 +9,6 @@ $tabs = [
 ];
 ?>
 
-<!-- HEADER -->
 <header class="max-w-xl mx-auto text-left">
     <h1 class="text-[26px] font-medium italic leading-tight mb-2">Configuració del compte</h1>
     <p class="text-sm text-muted mb-6">Gestiona les dades personals i la seguretat del compte</p>

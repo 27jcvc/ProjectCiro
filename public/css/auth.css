@@ -8,6 +8,7 @@
     line-height: 1.4;
 }
 
+/* El selector de atributo permite cambiar el aspecto del aviso desde JavaScript actualizando solo el estado. */
 .form-message[data-state="error"] {
     color: #7a1c1c;
     border-color: #7a1c1c;

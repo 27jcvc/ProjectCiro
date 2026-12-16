@@ -1,8 +1,7 @@
 <?php
 // Prepara la lista de imágenes al crear o editar una joya. El orden importa porque la primera imagen será la portada.
 // El controlador conserva la lista de archivos recién creados para poder retirarlos si falla el guardado.
-// Carga las consultas para las imágenes que ya pertenecen a otras joyas. require_once evita repetir
-// la carga.
+// Carga las consultas para las imágenes que ya pertenecen a otras joyas.
 require_once __DIR__ . '/../../model/ArticlePhotosModel.php';
 // Solo conserva referencias ya guardadas para esta joya. El navegador envía sus índices.
 /**
@@ -14,7 +13,7 @@ require_once __DIR__ . '/../../model/ArticlePhotosModel.php';
  * @param array $keep Selección de fotos que se conservarán.
  * @param array $files Archivos de la subida con campos de $_FILES como name y tmp_name.
  * @param string $url Dirección de la imagen.
- * @param int $id Identificador del registro, por ejemplo 12.
+ * @param int $id Identificador del registro.
  * @param array $created Rutas creadas durante la operación, por referencia para poder limpiarlas.
  * @return array Lista resultante de fotos.
  */
@@ -34,6 +33,8 @@ function jewelPhotos(array $existing, array $keep, array $files, string $url, in
     foreach ($files['error'] ?? [] as $i => $error) {
         if ($error === UPLOAD_ERR_NO_FILE) continue;
         $tmp = $files['tmp_name'][$i];
+        // PHP comprueba que la ruta temporal corresponde a una subida HTTP de esta petición antes de
+        // procesar la foto.
         if ($error !== UPLOAD_ERR_OK || !is_uploaded_file($tmp) || filesize($tmp) > 5 * 1024 * 1024) {
             throw new DomainException('Cada imagen debe ocupar como máximo 5 MB.');
         }

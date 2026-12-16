@@ -1,7 +1,8 @@
 <?php
+/* El mapa de estados permite traducir el código del último pedido sin modificar el valor que
+   emplea el modelo. */
 // Página del catálogo. PHP entrega los resultados iniciales y JavaScript actualiza el listado cuando cambian los filtros.
-// Reutiliza las funciones que dibujan las tarjetas de joyas y los enlaces de paginación. require_once
-// evita repetir la carga.
+// Reutiliza las funciones que dibujan las tarjetas de joyas y los enlaces de paginación.
 require_once __DIR__ . '/ArticlesPage.php';
 // App\Helpers\Format identifica la clase que prepara el avatar. ::initials llama a su método
 // estático sin crear un objeto. Por ejemplo, Ana Ruiz da AR.
@@ -29,26 +30,23 @@ if ($shopInProgress > 0) {
 <html lang="ca" class="scroll-smooth motion-reduce:scroll-auto">
 
 <head>
-<?php /* Incluye el enlace al icono de la pestaña. Cambiarlo en Favicon.php actualiza todas las páginas. */ ?>
+<?php /* El favicon es común a la tienda y a los paneles. */ ?>
     <?php require __DIR__ . '/../shared/Favicon.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ciro - Joieria</title>
 
-<?php /* filemtime lee la última modificación del archivo en el servidor. Al cambiar el valor de ?v=,
-   el navegador solicita la versión nueva. */ ?>
-    <script src="./public/js/shop-drawers.js?v=<?= filemtime(__DIR__ . '/../../public/js/shop-drawers.js') ?>" defer></script>
-    <script src="./public/js/shop-catalog.js?v=<?= filemtime(__DIR__ . '/../../public/js/shop-catalog.js') ?>" defer></script>
-    <script src="./public/js/shop.js?v=<?= filemtime(__DIR__ . '/../../public/js/shop.js') ?>" defer></script>
-    <link href="./public/src/output.css?v=<?= filemtime(__DIR__ . '/../../public/src/output.css') ?>" rel="stylesheet">
-    <link rel="stylesheet" href="./public/css/site.css?v=<?= filemtime(__DIR__ . '/../../public/css/site.css') ?>">
-<?php /* Carga los estilos y el script del menú de cuenta que se mostrará en la cabecera. */ ?>
+    <script src="./public/js/shop-drawers.js?v=<?= assetVersion('js/shop-drawers.js') ?>" defer></script>
+    <script src="./public/js/shop-catalog.js?v=<?= assetVersion('js/shop-catalog.js') ?>" defer></script>
+    <script src="./public/js/shop.js?v=<?= assetVersion('js/shop.js') ?>" defer></script>
+    <link href="./public/src/output.css?v=<?= assetVersion('src/output.css') ?>" rel="stylesheet">
+    <link rel="stylesheet" href="./public/css/site.css?v=<?= assetVersion('css/site.css') ?>">
+<?php /* Estilos y posición del menú de cuenta. */ ?>
     <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="./public/css/icons.css">
 
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -56,8 +54,8 @@ if ($shopInProgress > 0) {
         rel="stylesheet">
 
     <!-- Accessibilitat: estils que no depenen de recompilar Tailwind -->
-    <link rel="stylesheet" href="./public/css/shop.css?v=<?= filemtime(__DIR__ . '/../../public/css/shop.css') ?>">
-    <link rel="stylesheet" href="./public/css/commerce.css?v=<?= filemtime(__DIR__ . '/../../public/css/commerce.css') ?>">
+    <link rel="stylesheet" href="./public/css/shop.css?v=<?= assetVersion('css/shop.css') ?>">
+    <link rel="stylesheet" href="./public/css/commerce.css?v=<?= assetVersion('css/commerce.css') ?>">
 </head>
 
 <body class="bg-colorFons min-h-screen flex flex-col justify-between overflow-x-hidden"
@@ -67,7 +65,6 @@ if ($shopInProgress > 0) {
         Saltar al contingut principal
     </a>
 
-    <!-- HEADER / NAVIGATION -->
 <?php /* Inserta la navegación común de la tienda en este punto de la página. */ ?>
     <?php $sitePage = 'shop'; require __DIR__ . '/../shared/Header.php'; ?>
 
@@ -186,7 +183,6 @@ if ($shopInProgress > 0) {
         <?php imprimirPaginacionCompleta($aPerPagina, $currentPage, $totalPages, [6, 12, 24], $paginationParams); ?>
     </main>
 
-    <!-- FOOTER -->
     <footer class="w-full border-t border-colorBorder mt-12 pt-12 pb-8 px-6 md:px-12">
         <div class="max-w-7xl mx-auto">
 

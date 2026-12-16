@@ -1,10 +1,11 @@
 <?php
+/* ob_start permite preparar el listado antes de incluir el layout, que debe imprimir la cabecera
+   por delante de la tabla. */
 // Tabla de clientes del administrador. Esta plantilla presenta los datos preparados por ClientsController y el layout aporta la navegación.
 $currentPage = 'clients';
 $adminPageTitle = 'Clientes';
 $adminPageSubtitle = 'Total · ' . $total;
-// Guardamos temporalmente el HTML de esta sección. AdminLayout decidirá en qué parte de la
-// página mostrarlo.
+// El panel necesita el HTML de el listado de clientes antes de montar la página.
 ob_start();
 ?>
 <section class="rounded-xl border border-card-line bg-white shadow-card p-6">
@@ -39,9 +40,7 @@ ob_start();
 <?php
 // Dibuja los enlaces de página con los filtros y el total calculados para este listado.
 require __DIR__ . '/AdminPagination.php';
-// Recuperamos el HTML y cerramos el búfer. AdminLayout inserta esa cadena en su zona de
-// contenido.
+// El contenido queda listo para AdminLayout.
 $adminContent = ob_get_clean();
-// Coloca el contenido de esta sección en el marco común con el menú y la cabecera de
-// administración.
+// AdminLayout añade la navegación del panel.
 require __DIR__ . '/AdminLayout.php';

@@ -1,5 +1,6 @@
 /* Estilos específicos del catálogo que complementan las utilidades compiladas de Tailwind. */
 /* Text només per a lectors de pantalla */
+/* Recortar visualmente el texto permite conservarlo para lectores de pantalla, que suelen omitir elementos con display none. */
 .visually-hidden {
     position: absolute;
     width: 1px;

@@ -1,4 +1,6 @@
-<?php // El aviso de favoritos empieza oculto. shop.js lo muestra y gestiona el cierre. ?>
+<?php /* Los botones de cierre usan type="button" para que cerrar un panel nunca provoque el envío de un
+   formulario asociado. */
+// El aviso de favoritos empieza oculto. shop.js lo muestra y gestiona el cierre. ?>
     <div id="auth-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
         <div id="auth-modal-overlay"></div>
         <section>

@@ -1,5 +1,4 @@
 
-<!-- HEADER -->
 <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-col gap-1">
         <h1 class="text-[26px] font-medium italic leading-tight">Mètodes de pagament</h1>
@@ -11,7 +10,9 @@
     </a>
 </div>
 
-<?php if ($action === 'create' || $action === 'edit'): ?>
+<?php /* substr con un índice negativo toma las cuatro últimas cifras. str_repeat completa la máscara sin
+   depender de la longitud original. */
+if ($action === 'create' || $action === 'edit'): ?>
     <!-- PAYMENT METHOD FORM -->
     <div class="max-w-xl mx-auto">
         <h2 class="text-[26px] font-medium italic leading-tight mb-6">

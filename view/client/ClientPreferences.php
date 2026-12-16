@@ -1,4 +1,6 @@
-<?php /* Separa las preferencias de catálogo de la medida del anillo, que puede quedar sin especificar. */ ?>
+<?php /* Escapar el mensaje antes de insertarlo en la alerta evita interpretar como HTML los valores que
+   pueda citar. */
+/* Separa las preferencias de catálogo de la medida del anillo, que puede quedar sin especificar. */ ?>
 <div class="max-w-xl mx-auto">
     <h1 class="text-[26px] font-medium italic leading-tight mb-2">Preferències de compra</h1>
     <p class="text-sm text-muted mb-6">Personalitza com veus la botiga quan inicies sessió.</p>

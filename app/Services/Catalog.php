@@ -2,8 +2,7 @@
 // Prepara una página de resultados. El controlador solicita la página y CatalogModel se encarga de consultar los artículos que cumplen los filtros.
 namespace App\Services;
 
-// Carga las consultas para las joyas visibles, los filtros y la disponibilidad. require_once evita
-// repetir la carga.
+// El catálogo público filtra las joyas por disponibilidad.
 require_once __DIR__ . '/../../model/CatalogModel.php';
 
 /** La página inicial y las búsquedas AJAX comparten el cálculo de límites y filtros. */
@@ -17,6 +16,8 @@ final class Catalog
      */
     public static function page(array $input): array
     {
+        // Los límites mantienen el tamaño de página entre 1 y 50 incluso cuando se pide el catálogo
+        // directamente por URL.
         $limit = min(50, max(1, (int) ($input['limit'] ?? 12)));
         $text = static fn(string $key, string $fallback): string =>
             is_string($input[$key] ?? null) ? $input[$key] : $fallback;
@@ -27,7 +28,7 @@ final class Catalog
         if ($max <= 0) $max = PHP_FLOAT_MAX;
 
         $total = getTotalArticlesFiltered($search, $min, $max, $category);
-        $pages = (int) ceil($total / $limit);
+        $pages = pageCount($total, $limit, 0);
         $page = max(1, min((int) ($input['page'] ?? 1), $pages));
         $articles = $total ? getArticlesFiltered(
             $limit, ($page - 1) * $limit, $search, $text('sort', 'id'),

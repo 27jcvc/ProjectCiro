@@ -1,17 +1,20 @@
 <?php
 // Autenticación para consumidores de la API REST. La pantalla de acceso de la tienda sigue otro recorrido por Auth/LoginController.php.
 // Respuestas JSON para /auth. La web utiliza los controladores de Auth y sesiones PHP.
-// Carga las consultas para las cuentas, las credenciales y los accesos persistentes. require_once
-// evita repetir la carga.
+// Consultas de usuarios y sesiones recordadas.
 require_once __DIR__ . '/../../../model/UserModel.php';
 
 // AUTH
 if ($path === '/auth/login') {
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') apiError('Mètode no permès', 405);
+    // Comprobar el método antes de leer el cuerpo impide tratar una visita por GET como un intento de
+    // acceso.
+    requireApiPost();
 
-    $input = json_decode(file_get_contents('php://input'), true) ?? [];
+    $input = apiRequestBody();
     $email = trim($input['email'] ?? '');
     $password = $input['password'] ?? '';
+    // El cliente debe enviar un booleano JSON. Al convertir a bool, PHP considera
+    // verdadera incluso la cadena "false" porque contiene texto.
     $remember = (bool)($input['remember_me'] ?? false);
 
     if (!$email || !$password) {
@@ -31,6 +34,8 @@ if ($path === '/auth/login') {
     ], $remember ? (30 * 24 * 60 * 60) : (24 * 60 * 60));
 
     $response = ['token' => $token, 'user' => $user];
+    // Además de ampliar la duración del JWT, la API entrega otra credencial en el JSON.
+    // La web gestiona su propia cookie en RememberMe::issue.
     if ($remember) {
         $selector = bin2hex(random_bytes(16));
         $validator = bin2hex(random_bytes(32));
@@ -43,9 +48,9 @@ if ($path === '/auth/login') {
     apiSuccess($response, 'Login exitós');
 
 } elseif ($path === '/auth/register') {
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') apiError('Mètode no permès', 405);
+    requireApiPost();
 
-    $input = json_decode(file_get_contents('php://input'), true) ?? [];
+    $input = apiRequestBody();
     $nom = trim($input['nom'] ?? '');
     $email = trim($input['email'] ?? '');
     $password = $input['password'] ?? '';
@@ -81,22 +86,28 @@ if ($path === '/auth/login') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') apiError('Mètode no permès', 405);
 
     $payload = requireAuth();
+    // Consultar la cuenta permite devolver los datos actuales del perfil aunque hayan
+    // cambiado desde la emisión del JWT.
     $user = getUserById((int)$payload['user_id']);
     if (!$user) apiError('Usuari no trobat', 404);
 
     apiSuccess($user);
 
 } elseif ($path === '/auth/logout') {
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') apiError('Mètode no permès', 405);
+    requireApiPost();
 
+    // Esta ruta confirma la salida sin revocar el JWT. El cliente debe descartar su copia.
+    // Una copia conservada sigue siendo válida hasta que caduque.
     apiSuccess(null, 'Logout exitós');
 
 } elseif ($path === '/auth/refresh') {
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') apiError('Mètode no permès', 405);
+    requireApiPost();
 
     $payload = getJwtPayload();
     if (!$payload) apiError('Token invàlid', 401);
 
+    // A diferencia de /auth/me, esta ruta reutiliza el perfil y el rol del JWT anterior.
+    // Al omitir el segundo argumento, generate aplica la duración predeterminada de un día.
     $newToken = JwtHandler::generate([
         'user_id' => $payload['user_id'],
         'email' => $payload['email'],
@@ -107,9 +118,9 @@ if ($path === '/auth/login') {
     apiSuccess(['token' => $newToken], 'Token renovat');
 
 } elseif ($path === '/auth/forgot-password') {
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') apiError('Mètode no permès', 405);
+    requireApiPost();
 
-    $input = json_decode(file_get_contents('php://input'), true) ?? [];
+    $input = apiRequestBody();
     $email = trim($input['email'] ?? '');
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -123,9 +134,9 @@ if ($path === '/auth/login') {
     apiSuccess(null, 'Si l\'email existeix, rebran les instruccions');
 
 } elseif ($path === '/auth/reset-password') {
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') apiError('Mètode no permès', 405);
+    requireApiPost();
 
-    $input = json_decode(file_get_contents('php://input'), true) ?? [];
+    $input = apiRequestBody();
     $token = $input['token'] ?? '';
     $password = $input['password'] ?? '';
     $confirm = $input['confirm_password'] ?? '';
@@ -147,6 +158,8 @@ if ($path === '/auth/login') {
         apiError('Token invàlid o expirat', 400);
     }
 
+    // El enlace puede caducar entre la consulta y el guardado. Solo el modelo confirma
+    // que pudo consumirlo y cambiar la contraseña en la misma transacción.
     if (resetUserPassword((int)$user['id'], $password, $token)) {
         apiSuccess(null, 'Contrasenya actualitzada correctament');
     }

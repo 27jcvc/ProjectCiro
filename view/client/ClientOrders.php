@@ -1,4 +1,6 @@
 <?php
+/* function_exists permite volver a cargar la vista en la misma petición sin declarar de nuevo las
+   funciones de formato. */
 // Historial de compras. El enlace de cada pedido permite abrir su desglose sin mostrar todas las líneas en este listado.
 use App\Helpers\Format;
 
@@ -9,7 +11,7 @@ if (!function_exists('clientPanelOrderCode')) {
     /**
      * Formatea el identificador del pedido para el cliente.
      *
-     * @param int $orderId ID del pedido, por ejemplo 42.
+     * @param int $orderId ID del pedido.
      * @return string Código visible del pedido.
      */
     function clientPanelOrderCode(int $orderId): string
@@ -159,7 +161,6 @@ if ($primaryPayment) {
 }
 ?>
 
-<!-- HEADER -->
 <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
     <div class="flex flex-col gap-1">
         <h1 class="text-[26px] font-medium italic leading-tight">Les meves comandes</h1>

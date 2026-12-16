@@ -1,11 +1,12 @@
 <?php
+/* La función local de escape convierte también los números en texto. ENT_QUOTES permite usar el
+   resultado en atributos con ambos tipos de comillas. */
 // Ficha de una joya. Los atributos data-* pasan al JavaScript el ID y las acciones disponibles sin insertar código ejecutable en la plantilla.
-// Reutiliza las funciones que dibujan las tarjetas de joyas y los enlaces de paginación. require_once
-// evita repetir la carga.
+// Reutiliza las funciones que dibujan las tarjetas de joyas y los enlaces de paginación.
 require_once __DIR__ . '/ArticlesPage.php';
 $escape = static fn($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $stock = (int) $product['stock'];
-// Abre el documento HTML y carga los estilos, los scripts y la cabecera compartida.
+// Cabecera y recursos de las páginas públicas.
 require __DIR__ . '/../shared/Start.php';
 ?>
 <main id="contingut-principal" class="product-page" data-product="<?= $id ?>">
@@ -81,8 +82,6 @@ require __DIR__ . '/../shared/Start.php';
         </section>
     <?php endif ?>
 </main>
-<?php /* filemtime lee la última modificación del archivo en el servidor. Al cambiar el valor de ?v=,
-   el navegador solicita la versión nueva. */ ?>
-<script src="./public/js/product.js?v=<?= filemtime(__DIR__ . '/../../public/js/product.js') ?>" defer></script>
-<?php /* Añade el pie y los paneles compartidos y cierra el documento HTML. */ ?>
+<script src="./public/js/product.js?v=<?= assetVersion('js/product.js') ?>" defer></script>
+<?php /* El pie incluye los paneles de cesta y favoritos. */ ?>
 <?php require __DIR__ . '/../shared/End.php'; ?>

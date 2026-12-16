@@ -4,7 +4,7 @@
 /**
  * Consulta los métodos de pago del cliente.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @return array Lista de métodos guardados.
  */
 function listClientPayments(int $userId): array
@@ -13,7 +13,8 @@ function listClientPayments(int $userId): array
     $paymentMethods = [];
 
     if ($pdo) {
-        $hasPayments = $pdo->query("SHOW TABLES LIKE 'metodes_pagament'")->fetchColumn();
+        // Si todavía no existe la tabla de pagos, la vista puede seguir mostrando el estado vacío.
+        $hasPayments = Database::hasTable($pdo, 'metodes_pagament');
 
         if ($hasPayments) {
             $stmt = $pdo->prepare("SELECT * FROM metodes_pagament WHERE usuari_id = :uid ORDER BY es_principal DESC, created_at DESC");
@@ -28,9 +29,9 @@ function listClientPayments(int $userId): array
 /**
  * Retira un método de pago de la cuenta.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
- * @param int $id Identificador del registro, por ejemplo 12.
- * @return void No devuelve ningún valor.
+ * @param int $userId ID de la cuenta.
+ * @param int $id Identificador del registro.
+ * @return void
  */
 function deleteClientPayment(int $userId, int $id): void
 {
@@ -42,10 +43,10 @@ function deleteClientPayment(int $userId, int $id): void
 /**
  * El controlador ya ha enmascarado el número antes de llegar al modelo.
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @param int|null $id ID del método o null para crear uno.
  * @param array $values En orden, tipo, titular, número enmascarado, caducidad y marca de principal.
- * @return void No devuelve ningún valor.
+ * @return void
  */
 function saveClientPayment(int $userId, ?int $id, array $values): void
 {

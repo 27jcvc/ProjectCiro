@@ -7,6 +7,8 @@ AddDefaultCharset UTF-8
 DirectoryIndex index.php
 
 # Desactivar listado de directorios y negociación de contenido (MultiViews)
+# Desactivar MultiViews evita que Apache intente resolver una ruta por similitud de nombre antes
+# de aplicar la reescritura.
 Options -Indexes -MultiViews
 
 # ------------------------------------------------------------------------------

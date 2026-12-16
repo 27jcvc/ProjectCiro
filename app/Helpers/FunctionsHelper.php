@@ -28,3 +28,30 @@ function redirect(string $url, int $statusCode = 302): never
     header('Location: ' . $url, true, $statusCode);
     exit;
 }
+
+/**
+ * La fecha del archivo cambia al publicar una versión nueva. Se añade a la URL para que el navegador actualice su copia.
+ *
+ * @param string $path Ruta relativa a public, por ejemplo css/site.css.
+ * @return int|false Fecha Unix o false si el archivo no se puede consultar.
+ */
+function assetVersion(string $path): int|false
+{
+    // La fecha de modificación cambia la URL del recurso al editarlo y permite reutilizar la caché
+    // entre cambios.
+    return filemtime(dirname(__DIR__, 2) . '/public/' . $path);
+}
+
+/**
+ * Un listado vacío conserva la página 1 en el panel. La API pide un mínimo de 0 para indicar que no hay resultados.
+ *
+ * @param int $total Número de resultados.
+ * @param int $perPage Resultados por página, siempre positivo.
+ * @param int $minimum Mínimo de páginas que admite el consumidor.
+ * @return int Páginas necesarias para el listado.
+ * @throws DivisionByZeroError Si el tamaño de página es cero.
+ */
+function pageCount(int $total, int $perPage, int $minimum = 1): int
+{
+    return max($minimum, (int) ceil($total / $perPage));
+}

@@ -1,4 +1,6 @@
-<?php /* Cabecera de navegación. Reúne accesos comunes para que las páginas compartan la misma entrada a la tienda. */ ?>
+<?php /* aria-current comunica la página activa a los lectores de pantalla sin depender del color del
+   enlace. */
+/* Cabecera de navegación. Reúne accesos comunes para que las páginas compartan la misma entrada a la tienda. */ ?>
 <header class="site-header">
     <a href="index.php?action=home" aria-label="Ciro, inici"><img src="./public/logo/logoNegre.png" alt="Ciro"
             class="site-logo"></a>
@@ -13,7 +15,7 @@
     </nav>
     <div class="site-actions">
         <?php if (!empty($viewer['id'])): ?>
-            <?php /* Inserta el menú de la cuenta en la cabecera que está usando el visitante. */ ?>
+            <?php /* Menú de cuenta de esta cabecera. */ ?>
             <?php require __DIR__ . '/AccountMenu.php'; ?>
         <?php else: ?>
             <a class="site-button" href="index.php?action=login">Iniciar sessió</a>

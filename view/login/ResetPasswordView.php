@@ -1,9 +1,11 @@
-<?php /* Presentación del cambio de contraseña en el flujo de recuperación. La edición desde una sesión activa está en ClientSettings. */ ?>
+<?php /* El token del enlace identifica la solicitud de cambio. El campo CSRF vincula el envío con la
+   sesión del navegador. */
+/* Presentación del cambio de contraseña en el flujo de recuperación. La edición desde una sesión activa está en ClientSettings. */ ?>
 <!DOCTYPE html>
 <html lang="ca" class="h-full">
 
 <head>
-<?php /* Incluye el enlace al icono de la pestaña. Cambiarlo en Favicon.php actualiza todas las páginas. */ ?>
+<?php /* El favicon es común a la tienda y a los paneles. */ ?>
     <?php require __DIR__ . '/../shared/Favicon.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,20 +13,18 @@
 
     <link href="./public/src/output.css" rel="stylesheet">
 
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
         rel="stylesheet">
 
-<?php /* Carga los estilos y el script del menú de cuenta que se mostrará en la cabecera. */ ?>
+<?php /* Estilos y posición del menú de cuenta. */ ?>
     <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
 </head>
 
 <body class="min-h-screen flex flex-col justify-between bg-fons">
 
-    <!-- HEADER / NAVIGATION -->
     <header
         class="w-full px-6 py-6 md:px-12 flex justify-end items-center gap-4 md:gap-6 text-xs md:text-sm font-medium border-b border-colorBorderDark/50">
 
@@ -32,7 +32,7 @@
             class="text-colorTitol hover:text-colorPrimary-hover font-medium text-base underline underline-offset-4 transition-colors">
             Tornar al inici
         </a>
-<?php /* Inserta el menú de la cuenta en la cabecera que está usando el visitante. */ ?>
+<?php /* Menú de cuenta de esta cabecera. */ ?>
         <?php if (!empty($viewer['id'])) require __DIR__ . '/../shared/AccountMenu.php'; ?>
     </header>
 
@@ -60,7 +60,6 @@
                     </div>
                 <?php else: ?>
 
-                    <!-- MOSTRAR ERRORES SI LOS HAY -->
                     <?php if (!empty($resetErrors)): ?>
                         <div class="mb-4 p-3 bg-red-50 border border-red-200 rounded-md text-red-700 text-sm" role="alert">
                             <ul class="list-disc list-inside space-y-1">

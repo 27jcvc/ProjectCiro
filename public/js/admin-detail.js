@@ -4,6 +4,8 @@
   if (dialog && dialog.showModal) {
     // El HTML ya incluye open. Hay que cerrar el diálogo antes de activar el modo modal.
     dialog.close();
+    // showModal coloca el diálogo por encima del contenido e impide interactuar con el resto de la
+    // página mientras se confirma el borrado.
     dialog.showModal();
     dialog.addEventListener('cancel', event => {
       event.preventDefault();

@@ -10,6 +10,8 @@
  */
 function renderSiteError(int $status): never
 {
+    // El navegador recibe la plantilla incluso en un error. El estado HTTP permite a los clientes
+    // distinguir un 404 de una página correcta.
     http_response_code($status);
     header('Content-Type: text/html; charset=UTF-8');
     [$pageTitle, $description] = match ($status) {

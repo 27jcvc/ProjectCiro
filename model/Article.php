@@ -14,16 +14,18 @@ class Article
     /**
      * Inicializa el artículo con los datos de la joya.
      *
-     * @param int|string $id Identificador del registro, por ejemplo 12.
+     * @param int|string $id Identificador del registro.
      * @param string $title Nombre de la joya, por ejemplo Anell.
      * @param string $cos Descripción de la joya.
      * @param float|string $preu Precio unitario en euros, por ejemplo 49.90.
      * @param string|null $imatge Ruta de la foto principal.
      * @param int|bool $disponible Indicador de disponibilidad, 1 para disponible y 0 para oculta.
-     * @param int|string $stock Existencias en unidades, por ejemplo 4.
+     * @param int|string $stock Existencias en unidades.
      */
     public function __construct($id, $title, $cos, $preu, $imatge, $disponible = 1, $stock = 0)
     {
+        // El constructor reúne los datos de una fila para que la plantilla acceda a ellos mediante métodos
+        // del artículo.
         $this->id = $id;
         $this->title = $title;
         $this->cos = $cos;
@@ -84,7 +86,7 @@ class Article
     }
 
     /**
-     * Lee el indicador de disponibilidad.
+     * La visibilidad de una joya es independiente de las unidades que quedan.
      *
      * @return bool true si la joya está disponible.
      */

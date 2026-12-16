@@ -1,16 +1,24 @@
 "use strict"; // Actualiza filtros, resultados y paginación sin recargar la tienda.
+/**
+ * Conecta el listado con los filtros y el transporte de la tienda.
+ * @param {Object} dependencies Estado, ajax, funciones de formato, favoritos y avisos.
+ * @returns {Object} Interfaz con loadArticles.
+ */
 function createShopCatalog({
     state, ajax, escapeHtml, formatPrice, updateWishlistButtons, showToast, announce
 }) {
 
-    // ============================================================
     // FILTRAT, CERCA I PAGINACIÓ D'ARTICLES
-    // ============================================================
 
     /**
      * Actualiza las tarjetas y la paginación con la misma respuesta del servidor.
      */
     // append permite añadir resultados al final o sustituir los actuales al cambiar de filtro.
+    /**
+     * Carga una página con los filtros vigentes.
+     * @param {boolean} [append=false] Añade al listado en lugar de sustituirlo.
+     * @returns {Promise<void>} Termina cuando se procesa la respuesta.
+     */
     async function loadArticles(append = false) {
         const container = document.getElementById('articles-grid');
         const loader = document.getElementById('articles-loader');
@@ -33,6 +41,8 @@ function createShopCatalog({
                 category: state.currentFilters.category
             };
 
+            // Esperar la respuesta permite usar los resultados y el número de páginas de la misma consulta sin
+            // bloquear la interfaz.
             const result = await ajax('articles_filter', params, 'GET');
 
             if (result.success) {
@@ -56,7 +66,10 @@ function createShopCatalog({
     }
 
     /**
-     * Renderitza articles al grid - Estil Figma
+     * Crea las tarjetas de las joyas recibidas.
+     * @param {Object[]} articles Fichas devueltas por la tienda.
+     * @param {boolean} [append=false] Conserva las tarjetas anteriores.
+     * @returns {void}
      */
     function renderArticles(articles, append = false) {
         const container = document.getElementById('articles-grid');
@@ -112,7 +125,9 @@ function createShopCatalog({
     }
 
     /**
-     * Renderitza paginació accessible via AJAX (sense recarregar la pàgina) - Estil Figma
+     * Representa los controles para cambiar de página.
+     * @param {Object} pagination Página, límite, total y número de páginas.
+     * @returns {void}
      */
     function renderPagination(pagination) {
         const navContainer = document.getElementById('pagination-nav');
@@ -183,7 +198,9 @@ function createShopCatalog({
     }
 
     /**
-     * Al cambiar un filtro volvemos a la primera página porque la anterior puede haber dejado de existir.
+     * Al cambiar un filtro volvemos a la primera página porque la anterior puede quedar fuera de los nuevos resultados.
+     * @param {Object} filters Campos que sustituyen a los actuales.
+     * @returns {void}
      */
     window.applyFilters = function(filters) {
         state.currentFilters = { ...state.currentFilters, ...filters };

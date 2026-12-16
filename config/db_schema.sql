@@ -11,6 +11,8 @@ SET NAMES utf8mb4;
 -- ============================================================================
 -- TABLA: articles (artículos / joyas)
 -- ============================================================================
+-- IF NOT EXISTS permite repetir la creación sin borrar datos. Los cambios en columnas de tablas
+-- existentes requieren una migración.
 CREATE TABLE IF NOT EXISTS `articles` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,
     `titol` VARCHAR(255) NOT NULL,

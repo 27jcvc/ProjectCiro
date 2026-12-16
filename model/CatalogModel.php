@@ -1,7 +1,7 @@
 <?php
 // Consultas de la tienda pública. La disponibilidad decide si una joya se muestra y el stock indica las unidades que quedan.
 // El panel de administración necesita ver también las joyas ocultas y utiliza AdminProductsModel.
-// Carga las consultas para la lectura y escritura de artículos por ID. require_once evita repetir la
+// Operaciones sobre una joya por su ID. require_once evita repetir la
 // carga.
 require_once __DIR__ . '/ArticleModel.php';
 
@@ -62,6 +62,7 @@ function catalogConditions(string $search, float $priceMin, float $priceMax, str
         $params[':price_max'] = $priceMax;
     }
 
+    // Unir las condiciones al final evita dejar un AND suelto cuando el comprador omite algún filtro.
     $where = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
     return [$where, $params];
 }
@@ -92,7 +93,7 @@ function catalogPhotos(array $rows): array
 /**
  * El desplazamiento cuenta filas desde cero. El controlador y el servicio trabajan con páginas desde uno.
  *
- * @param int $limit Máximo de registros, por ejemplo 6.
+ * @param int $limit Máximo de registros.
  * @param int $offset Filas que se omiten, por ejemplo 6 para la segunda página de seis.
  * @param string $search Texto de búsqueda, vacío para omitir el filtro.
  * @param string $sort Campo de ordenación, por ejemplo id.
@@ -107,10 +108,7 @@ function getArticlesFiltered(int $limit, int $offset, string $search = '', strin
     if (!$db) return [];
 
     // El nombre de una columna no se puede enlazar como un valor. Solo admitimos los campos de esta lista.
-    $allowedSort = ['id', 'titol', 'preu'];
-    $sort = in_array($sort, $allowedSort) ? $sort : 'id';
-    // Normalizamos el orden a mayúsculas para comparar asc y ASC del mismo modo.
-    $order = strtoupper($order) === 'ASC' ? 'ASC' : 'DESC';
+    [$sort, $order] = articleOrdering($sort, $order);
 
     [$where, $params] = catalogConditions($search, $priceMin, $priceMax, $category);
     $sql = "SELECT id, titol, cos, preu, imatge, stock FROM articles $where ORDER BY $sort $order, id ASC LIMIT :limit OFFSET :offset";
@@ -154,7 +152,7 @@ function getTotalArticlesFiltered(string $search = '', float $priceMin = 0, floa
 /**
  * La tienda, el carrito y la ficha pública solo reciben artículos disponibles.
  *
- * @param int $id Identificador del registro, por ejemplo 12.
+ * @param int $id Identificador del registro.
  * @return array|false Datos de la joya o false si no existe.
  */
 function getArticleByIdApi(int $id): array|false {
@@ -172,9 +170,10 @@ function getArticleByIdApi(int $id): array|false {
 /**
  * Cambia la disponibilidad de la joya.
  *
- * @param int $articleId ID de la joya, por ejemplo 12.
+ * @param int $articleId ID de la joya.
  * @param bool $available true para mostrar la joya.
  * @return bool true si se ejecutó el cambio.
+ * @throws \RuntimeException Si no se puede conectar a la base de datos.
  */
 function setArticleAvailability(int $articleId, bool $available): bool
 {

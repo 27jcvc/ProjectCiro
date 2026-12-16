@@ -14,8 +14,7 @@
  * @version 1.0
  */
 
-// Carga la clase Database, que proporciona la conexión PDO a los modelos. require_once evita repetir
-// la carga.
+// Conexión PDO compartida por los modelos.
 require_once __DIR__ . '/../config/Database.php';
 
 /**
@@ -51,6 +50,8 @@ function verifyUserCredentials(string $email, string $password): array|false
     Database::close($connexio);
 
     // Verificar password con password_verify()
+    // El hash guardado contiene el algoritmo y la sal. Generar otro hash con una sal nueva impediría
+    // compararlos directamente.
     if ($user && password_verify($password, $user['password'])) {
         // No devolver el hash de la contraseña
         unset($user['password']);
@@ -131,7 +132,7 @@ function emailExists(string $email): bool
 /**
  * Obtiene usuario por ID (para remember-me / sesión)
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @return array|false Datos del usuario o false si falta.
  */
 function getUserById(int $userId): array|false
@@ -160,7 +161,7 @@ function getUserById(int $userId): array|false
 /**
  * Guarda/actualiza token de remember-me para un usuario
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @param string $selector Parte de la credencial que identifica el registro.
  * @param string $validatorHash Hash del valor que se compara al restaurar la sesión.
  * @param int $expires Fecha de caducidad en segundos Unix.
@@ -211,6 +212,8 @@ function findRememberToken(string $selector): array|false
     }
 
     $stmt = $connexio->prepare(
+        // La consulta descarta las credenciales caducadas aunque sigan en la tabla.
+        // RememberMe::restore compara después el hash del validador con el de la cookie.
         'SELECT selector, user_id, validator_hash, expires 
          FROM remember_tokens 
          WHERE selector = :selector AND expires > :now'
@@ -309,20 +312,26 @@ function createPasswordResetToken(string $email): string|false
     try {
         $stmt = $connexio->prepare('SELECT id FROM usuaris WHERE email = ? FOR UPDATE');
         $stmt->execute([$email]);
+        // Solo necesitamos el ID. fetchColumn devuelve ese valor directamente y false si no hay fila.
         $id = $stmt->fetchColumn();
         if (!$id) {
             $connexio->rollBack();
             return false;
         }
         $stmt = $connexio->prepare('SELECT 1 FROM password_resets WHERE user_id = ? AND expires > ?');
+        // El enlace dura 3600 segundos. Si quedan más de 3540, se pidió hace menos de un minuto
+        // y conservamos el enlace anterior para que el primer correo siga siendo útil.
         $stmt->execute([$id, time() + 3540]);
         if ($stmt->fetchColumn()) {
             $connexio->rollBack();
             return false;
         }
+        // random_bytes genera 32 bytes impredecibles. bin2hex los convierte en los 64 caracteres
+        // hexadecimales que admite el controlador en la URL.
         $token = bin2hex(random_bytes(32));
         $connexio->prepare('DELETE FROM password_resets WHERE user_id = ?')->execute([$id]);
         $stmt = $connexio->prepare('INSERT INTO password_resets (token_hash, user_id, expires) VALUES (?, ?, ?)');
+        // Guardamos el resumen SHA-256 para poder buscar el token sin almacenar el enlace en claro.
         $stmt->execute([hash('sha256', $token), $id, time() + 3600]);
         $connexio->commit();
         return $token;
@@ -336,7 +345,7 @@ function createPasswordResetToken(string $email): string|false
  * Invalida el enlace de recuperación.
  *
  * @param string $token Token que se debe comprobar.
- * @return void No devuelve ningún valor.
+ * @return void
  */
 function deletePasswordResetToken(string $token): void
 {
@@ -382,14 +391,17 @@ function verifyPasswordResetToken(string $token): array|false
 /**
  * Actualiza contraseña y limpia token de recuperación
  *
- * @param int $userId ID de la cuenta, por ejemplo 7.
+ * @param int $userId ID de la cuenta.
  * @param string $newPassword Nueva contraseña antes de calcular el hash.
  * @param string $token Token que se debe comprobar.
  * @return bool true si se completó el cambio.
  */
 function resetUserPassword(int $userId, string $newPassword, string $token): bool
 {
-    // Carga las consultas para el perfil y los datos de la cuenta.
+    // Datos del perfil del cliente.
     require_once __DIR__ . '/AccountModel.php';
+    // AccountModel recibe el hash de la nueva contraseña y el SHA-256 que identifica el enlace en password_resets.
+    // Para la contraseña usamos password_hash porque añade una sal aleatoria y aplica un algoritmo
+    // costoso que dificulta probar muchas contraseñas. PASSWORD_DEFAULT deja la elección a PHP.
     return updateClientPassword(password_hash($newPassword, PASSWORD_DEFAULT), $userId, hash('sha256', $token));
 }

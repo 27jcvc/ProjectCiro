@@ -1,5 +1,6 @@
 /* Aspecto del menú de la cuenta. La posición que depende del botón se calcula en account.js. */
 .account-trigger {
+    /* Flex mantiene el icono y el nombre alineados aunque el texto cambie de longitud. */
     display: flex;
     align-items: center;
     gap: 8px;

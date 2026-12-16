@@ -1,6 +1,7 @@
-<?php /* Las acciones de cada formulario identifican la dirección. pages.js pide confirmación antes de enviar el borrado. */ ?>
+<?php /* Alta y edición comparten formulario. La acción decide qué título mostrar y si hay datos
+   anteriores que recuperar. */
+/* Las acciones de cada formulario identifican la dirección. pages.js pide confirmación antes de enviar el borrado. */ ?>
 
-<!-- HEADER -->
 <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-col gap-1">
         <h1 class="text-[26px] font-medium italic leading-tight">Les meves adreces</h1>

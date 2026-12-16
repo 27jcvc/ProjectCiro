@@ -4,8 +4,8 @@
 /**
  * Filtra los pedidos por búsqueda y estado.
  *
- * @param int $page Página solicitada, por ejemplo 2.
- * @param int $perPage Registros por página, por ejemplo 10.
+ * @param int $page Página solicitada.
+ * @param int $perPage Registros por página.
  * @param string $search Texto de búsqueda, vacío para omitir el filtro.
  * @param string $status Estado del pedido, por ejemplo enviat.
  * @return array{0:array,1:int} Par [pedidos de la página, total de coincidencias].
@@ -22,6 +22,8 @@ function listAdminOrders(int $page, int $perPage, string $search, string $status
 
     if ($search !== '') {
         $where .= " AND (id = :search_id OR usuari_email LIKE :search_email)";
+        // Una búsqueda numérica puede identificar un pedido. La comprobación evita convertir cualquier
+        // texto en el ID cero.
         $params[':search_id'] = is_numeric($search) ? (int)$search : 0;
         $params[':search_email'] = "%{$search}%";
     }
@@ -31,7 +33,7 @@ function listAdminOrders(int $page, int $perPage, string $search, string $status
     $orders = [];
 
     if ($pdo) {
-        $tableExists = $pdo->query("SHOW TABLES LIKE 'pedidos'")->fetchColumn();
+        $tableExists = Database::hasTable($pdo, 'pedidos');
 
         if ($tableExists) {
             $stmt = $pdo->prepare("SELECT COUNT(*) FROM pedidos {$where}");
@@ -54,9 +56,9 @@ function listAdminOrders(int $page, int $perPage, string $search, string $status
 /**
  * Guarda el nuevo estado del pedido.
  *
- * @param int|string $id Identificador del registro, por ejemplo 12.
+ * @param int|string $id Identificador del registro.
  * @param string $status Estado del pedido, por ejemplo enviat.
- * @return void No devuelve ningún valor.
+ * @return void
  */
 function updateOrderStatus($id, $status): void
 {

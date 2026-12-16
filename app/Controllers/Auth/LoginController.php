@@ -15,14 +15,15 @@ use App\Services\RememberMe;
  */
 
 // Procesar TODO antes de cualquier output
-// Carga las consultas para las cuentas, las credenciales y los accesos persistentes. require_once
-// evita repetir la carga.
+// Consultas de usuarios y sesiones recordadas.
 require_once __DIR__ . '/../../../model/UserModel.php';
 
 $rememberMe = true;
 $loginErrors = [];
 $loginEmail = '';
 $captchaError = '';
+// Consultar la configuración permite saber si está disponible el desafío antes de pedir al usuario
+// que lo resuelva.
 $captcha = Recaptcha::configured();
 
 if (empty($_SESSION['user_id']) && ($_GET['redirect'] ?? '') === 'shop') {
@@ -71,8 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $redirectUrl = 'index.php?action=admin';
             }
 
-            header('Location: ' . $redirectUrl);
-            exit;
+            redirect($redirectUrl);
         }
     }
 }

@@ -7,6 +7,8 @@ $views = new RecursiveDirectoryIterator(__DIR__ . '/../view', FilesystemIterator
 foreach (new RecursiveIteratorIterator($views) as $file) {
     if ($file->getExtension() !== 'php') continue;
     $html = '';
+    // El analizador de PHP distingue los comentarios del HTML que se imprime. Así los ejemplos de
+    // etiquetas en la documentación no cuentan como recursos.
     foreach (token_get_all(file_get_contents($file->getPathname())) as $token) {
         // Incluye los fragmentos HTML construidos con echo y heredoc en ArticlesPage.
         $html .= is_array($token) && in_array($token[0], [

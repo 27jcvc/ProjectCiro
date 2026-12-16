@@ -1,10 +1,11 @@
 <?php
+/* El subtítulo usa total porque contar las filas de esta página solo daría el tamaño del bloque
+   visible. */
 // Listado administrativo de pedidos. El filtro de estado afecta tanto a las filas visibles como al número de páginas.
 $currentPage = 'orders';
 $adminPageTitle = 'Gestión de pedidos';
 $adminPageSubtitle = 'Total · ' . $total;
-// Guardamos temporalmente el HTML de esta sección. AdminLayout decidirá en qué parte de la
-// página mostrarlo.
+// El panel necesita el HTML de los pedidos antes de montar la página.
 ob_start();
 ?>
 <section class="rounded-xl border border-card-line bg-white shadow-card p-6">
@@ -35,7 +36,7 @@ ob_start();
                     <td class="p-3"><?= htmlspecialchars((string) ($row['id'] ?? '—')) ?></td>
                     <td class="p-3"><?= htmlspecialchars((string) ($row['usuari_nom'] ?? '—')) ?></td>
                     <td class="p-3"><?= htmlspecialchars((string) ($row['created_at'] ?? '—')) ?></td>
-                    <td class="p-3"><?= number_format((float) $row['total'], 2, ',', '.') . ' €' ?></td>
+                    <td class="p-3"><?= \App\Helpers\Format::price($row['total']) ?></td>
                     <td class="p-3"><?= htmlspecialchars((string) ($row['estat'] ?? '—')) ?></td>
                 </tr>
             <?php endforeach; ?>
@@ -49,9 +50,7 @@ ob_start();
 <?php
 // Dibuja los enlaces de página con los filtros y el total calculados para este listado.
 require __DIR__ . '/AdminPagination.php';
-// Recuperamos el HTML y cerramos el búfer. AdminLayout inserta esa cadena en su zona de
-// contenido.
+// El contenido queda listo para AdminLayout.
 $adminContent = ob_get_clean();
-// Coloca el contenido de esta sección en el marco común con el menú y la cabecera de
-// administración.
+// AdminLayout añade la navegación del panel.
 require __DIR__ . '/AdminLayout.php';

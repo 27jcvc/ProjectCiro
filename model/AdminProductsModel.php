@@ -1,5 +1,5 @@
 <?php
-// Carga las consultas para la lectura y escritura de artículos por ID. require_once evita repetir la
+// Operaciones sobre una joya por su ID. require_once evita repetir la
 // carga.
 require_once __DIR__ . '/ArticleModel.php';
 
@@ -8,8 +8,8 @@ require_once __DIR__ . '/ArticleModel.php';
  * El recuento y el listado usan el mismo filtro. Solo el listado lleva LIMIT,
  * de modo que el controlador puede calcular cuántas páginas ofrecer.
  *
- * @param int $page Página solicitada, por ejemplo 2.
- * @param int $perPage Registros por página, por ejemplo 10.
+ * @param int $page Página solicitada.
+ * @param int $perPage Registros por página.
  * @param string $search Texto de búsqueda, vacío para omitir el filtro.
  * @return array{0:array,1:int} Par [joyas de la página, total de coincidencias].
  */
@@ -32,6 +32,8 @@ function listAdminProducts(int $page, int $perPage, string $search): array
         $stmt = $pdo->prepare("SELECT COUNT(*) FROM articles {$where}");
         foreach ($params as $k => $v) $stmt->bindValue($k, $v);
         $stmt->execute();
+        // El recuento solo devuelve un dato. Leer la primera columna permite paginar sin recuperar todas
+        // las fichas.
         $total = (int)$stmt->fetchColumn();
 
         // OFFSET indica cuántas filas saltar. Con 20 por página, la página 3 empieza tras 40 filas.
@@ -49,7 +51,7 @@ function listAdminProducts(int $page, int $perPage, string $search): array
 /**
  * Devuelve la ficha completa para editarla o false si no se pudo recuperar.
  *
- * @param int $id Identificador del registro, por ejemplo 12.
+ * @param int $id Identificador del registro.
  * @return array|false Ficha o false si no se encuentra.
  */
 function adminProductById(int $id): array|false
@@ -70,7 +72,7 @@ function adminProductById(int $id): array|false
  * @param int $id ID de la joya o 0 para crear una nueva.
  * @param array $product Datos de la ficha, como titol, cos, preu, stock, categoria, diametres, material y pedra.
  * @param array $photos Fotos en orden, por ejemplo ['portada.jpg', 'detalle.jpg'].
- * @return void No devuelve ningún valor.
+ * @return void
  */
 function saveAdminJewel(int $id, array $product, array $photos): void
 {

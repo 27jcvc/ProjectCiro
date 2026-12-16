@@ -1,12 +1,14 @@
 <?php
 // Operaciones de la API REST sobre artículos. Para seguir una petición empieza por ApiController y después localiza aquí el método HTTP correspondiente.
 // Los cambios de catálogo requieren el rol de administración validado por la API.
-// Carga las consultas para los artículos expuestos por la API. require_once evita repetir la carga.
+// Carga las consultas para los artículos expuestos por la API.
 require_once __DIR__ . '/../../../model/ApiArticleModel.php';
-// Carga las consultas para las joyas visibles, los filtros y la disponibilidad.
+// El catálogo público filtra las joyas por disponibilidad.
 require_once __DIR__ . '/../../../model/CatalogModel.php';
 
 // ARTICLES
+// Los anclajes delimitan la ruta completa para que una petición con ID no entre en el listado. La
+// última barra es opcional.
 if (preg_match('~^/articles/?$~', $path)) {
     switch ($_SERVER['REQUEST_METHOD']) {
         case 'GET':
@@ -15,7 +17,6 @@ if (preg_match('~^/articles/?$~', $path)) {
             $offset = ($page - 1) * $limit;
             $search = $_GET['search'] ?? '';
             $sort = $_GET['sort'] ?? 'id';
-            // Normalizamos el orden a mayúsculas para comparar asc y ASC del mismo modo.
             $order = strtoupper($_GET['order'] ?? 'DESC');
 
             $articles = getArticlesApi($limit, $offset, $search, $sort, $order);
@@ -27,14 +28,14 @@ if (preg_match('~^/articles/?$~', $path)) {
                     'page' => $page,
                     'limit' => $limit,
                     'total' => $total,
-                    'pages' => (int)ceil($total / $limit)
+                    'pages' => pageCount($total, $limit, 0)
                 ]
             ]);
             break;
 
         case 'POST':
             requireAdmin();
-            $input = json_decode(file_get_contents('php://input'), true) ?? [];
+            $input = apiRequestBody();
             $data = validateArticleInput($input);
             $id = addArticle($data['titol'], $data['cos'], $data['preu'], $data['imatge']);
             if ($id) {
@@ -62,7 +63,7 @@ elseif (preg_match('~^/articles/(\d+)/?$~', $path, $matches)) {
 
         case 'PUT':
             requireAdmin();
-            $input = json_decode(file_get_contents('php://input'), true) ?? [];
+            $input = apiRequestBody();
             $data = validateArticleInput($input);
             $data['id'] = $id;
             if (modifyArticleApi($data)) {

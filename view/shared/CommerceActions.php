@@ -1,4 +1,6 @@
-<?php /* Accesos a favoritos y cesta. El destino de favoritos depende de si hay una cuenta identificada. */ ?>
+<?php /* Los valores por defecto a cero permiten reutilizar los botones en páginas donde el controlador
+   no ha calculado ambos contadores. */
+/* Accesos a favoritos y cesta. El destino de favoritos depende de si hay una cuenta identificada. */ ?>
 <?php
 // En la tienda se abren los paneles laterales. El área de cliente usa enlaces.
 $actions = [

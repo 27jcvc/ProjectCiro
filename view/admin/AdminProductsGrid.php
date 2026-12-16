@@ -1,4 +1,6 @@
 <?php
+/* viewMode identifica la presentación y currentPage la sección. Cambiar a tabla mantiene activa la
+   sección de joyas. */
 // Cada iteración representa una joya como tarjeta. Su ID conecta los enlaces de detalle y borrado con el registro correspondiente.
 /**
  * Admin Products Grid - Vista de cuadrícula
@@ -16,8 +18,7 @@ $adminHeaderActions = '<div class="inline-flex overflow-hidden rounded-lg border
     <a href="index.php?action=admin&admin_page=products&view=table" class="px-4 py-2.5 bg-white text-ink hover:bg-panel">Tabla</a>
   </div><a href="index.php?action=admin&admin_page=products&admin_action=create" class="inline-flex items-center justify-center gap-2 rounded-[10px] bg-colorPrimary px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-colorPrimary-hover px-6">+ Nueva joya</a>';
 
-// Guardamos temporalmente el HTML de esta sección. AdminLayout decidirá en qué parte de la
-// página mostrarlo.
+// El panel necesita el HTML de esta sección antes de montar la página.
 ob_start();
 ?>
 <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Catálogo">
@@ -26,22 +27,7 @@ ob_start();
   <?php else: ?>
     <?php foreach ($products as $product): ?>
       <?php
-        $id = (int)($product['id'] ?? 0);
-        $name = htmlspecialchars($product['titol'] ?? '');
-        $description = htmlspecialchars($product['cos'] ?? '');
-        $price = number_format((float)($product['preu'] ?? 0), 2, ',', '.') . ' €';
-        $image = htmlspecialchars($product['imatge'] ?? '');
-        $available = !empty($product['disponible']);
-        $stock = (int)($product['stock'] ?? 0);
-        // Categoría simple basada en descripción o nombre
-        $category = 'Joya';
-        // Buscamos la categoría en nombre y descripción sin distinguir mayúsculas ASCII. Usamos !==
-        // false porque una coincidencia al inicio vale 0.
-        if (stripos($description, 'anillo') !== false || stripos($name, 'anillo') !== false) $category = 'Anillos';
-        elseif (stripos($description, 'collar') !== false || stripos($name, 'collar') !== false) $category = 'Collares';
-        elseif (stripos($description, 'pendiente') !== false || stripos($name, 'pendiente') !== false) $category = 'Pendientes';
-        elseif (stripos($description, 'pulsera') !== false || stripos($name, 'pulsera') !== false) $category = 'Pulseras';
-        elseif (stripos($description, 'reloj') !== false || stripos($name, 'reloj') !== false) $category = 'Relojes';
+        [$id, $name, $description, $price, $image, $available, $stock, $category] = \App\Helpers\Format::adminProduct($product);
       ?>
       <article class="rounded-xl border border-card-line bg-white shadow-card p-2.5">
         <div class="relative flex h-[148px] items-center justify-center rounded-lg border border-card-line bg-panel text-xs text-muted">

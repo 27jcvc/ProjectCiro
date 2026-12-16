@@ -1,4 +1,6 @@
-<?php /* El navegador de páginas solo es útil si los resultados ocupan más de una página. */ ?>
+<?php /* Calcular ambos destinos a partir de page permite reutilizar los enlaces en listados con
+   distintos tamaños de página. */
+/* El navegador de páginas solo es útil si los resultados ocupan más de una página. */ ?>
 <?php if ($totalPages > 1): ?>
 <nav aria-label="Paginación" class="flex gap-4 mt-4">
     <?php foreach (['Anterior' => $page - 1, 'Siguiente' => $page + 1] as $label => $target): ?>

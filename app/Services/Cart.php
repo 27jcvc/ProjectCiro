@@ -3,8 +3,7 @@
 // Por ejemplo, si hay dos unidades, añadir tres deja cinco y fijar tres deja tres.
 namespace App\Services;
 
-// Carga las consultas para las joyas visibles, los filtros y la disponibilidad. require_once evita
-// repetir la carga.
+// El catálogo público filtra las joyas por disponibilidad.
 require_once __DIR__ . '/../../model/CatalogModel.php';
 
 /** Carrito de sesión compartido por la tienda, los favoritos y el panel. */
@@ -18,6 +17,8 @@ final class Cart
      */
     public static function quantity(mixed $line): int
     {
+        // La sesión puede contener una cantidad directa o una línea con el campo quantity. Aquí se
+        // unifican ambos formatos.
         return (int) (is_array($line) ? ($line['quantity'] ?? 0) : $line);
     }
 
@@ -50,9 +51,10 @@ final class Cart
     /**
      * Incrementa las unidades del artículo en el carrito.
      *
-     * @param int $articleId ID de la joya, por ejemplo 12.
+     * @param int $articleId ID de la joya.
      * @param int $amount Unidades de la joya, por ejemplo 2.
-     * @return void No devuelve ningún valor.
+     * @return void
+     * @throws \DomainException Si no se puede añadir la cantidad solicitada.
      */
     public static function add(int $articleId, int $amount = 1): void
     {
@@ -64,9 +66,10 @@ final class Cart
     /**
      * Una cantidad cero permite quitar incluso una joya que ya no se vende.
      *
-     * @param int $articleId ID de la joya, por ejemplo 12.
+     * @param int $articleId ID de la joya.
      * @param int $amount Unidades de la joya, por ejemplo 2.
-     * @return void No devuelve ningún valor.
+     * @return void
+     * @throws \DomainException Si la cantidad, el artículo o las existencias no lo permiten.
      */
     public static function setQuantity(int $articleId, int $amount): void
     {

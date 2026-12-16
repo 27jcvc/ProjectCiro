@@ -1,9 +1,10 @@
-<?php /* Formulario de alta. Las comprobaciones del navegador ayudan a corregir errores y el servidor valida la solicitud. */ ?>
+<?php /* El orden de los scripts importa porque forms.js llama al inicializador que define auth-form.js. */
+/* Formulario de alta. Las comprobaciones del navegador ayudan a corregir errores y el servidor valida la solicitud. */ ?>
 <!DOCTYPE html>
 <html lang="ca" class="h-full">
 
 <head>
-<?php /* Incluye el enlace al icono de la pestaña. Cambiarlo en Favicon.php actualiza todas las páginas. */ ?>
+<?php /* El favicon es común a la tienda y a los paneles. */ ?>
     <?php require __DIR__ . '/../shared/Favicon.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,19 +12,16 @@
 
     <link href="./public/src/output.css" rel="stylesheet">
 
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap"
         rel="stylesheet">
-<?php /* filemtime lee la última modificación del archivo en el servidor. Al cambiar el valor de ?v=,
-   el navegador solicita la versión nueva. */ ?>
-    <script src="./public/js/forms.js?v=<?= filemtime(__DIR__ . '/../../public/js/forms.js') ?>" defer></script>
+    <script src="./public/js/auth-form.js?v=<?= assetVersion('js/auth-form.js') ?>" defer></script>
+    <script src="./public/js/forms.js?v=<?= assetVersion('js/forms.js') ?>" defer></script>
 
-    <!-- Estils dels missatges de validació (no depenen de recompilar Tailwind) -->
-    <link rel="stylesheet" href="./public/css/auth.css?v=<?= filemtime(__DIR__ . '/../../public/css/auth.css') ?>">
-<?php /* Carga los estilos y el script del menú de cuenta que se mostrará en la cabecera. */ ?>
+    <link rel="stylesheet" href="./public/css/auth.css?v=<?= assetVersion('css/auth.css') ?>">
+<?php /* Estilos y posición del menú de cuenta. */ ?>
     <?php require __DIR__ . '/../shared/AccountAssets.php'; ?>
 </head>
 
@@ -35,7 +33,6 @@
         Saltar al contingut principal
     </a>
 
-    <!-- HEADER / NAVIGATION -->
     <header class="w-full px-6 py-3 md:px-12 flex items-center justify-between gap-4 border-b border-colorLine">
         <a href="index.php?action=home" aria-label="Ciro, joieria: inici" class="shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary rounded-sm">
             <img src="./public/logo/logoNegre.png" alt="Ciro, joieria" class="h-12 md:h-14 w-auto object-contain" />
@@ -43,7 +40,7 @@
         <nav aria-label="Navegació principal" class="flex items-center gap-4 md:gap-6 text-xs md:text-sm font-medium">
             <a href="index.php?action=contacto" class="text-colorTitol hover:text-colorPrimary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Contacte</a>
             <a href="index.php?action=home" class="text-colorTitol hover:text-colorPrimary underline underline-offset-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-colorPrimary focus-visible:ring-offset-2 rounded-sm">Tornar al inici</a>
-<?php /* Inserta el menú de la cuenta en la cabecera que está usando el visitante. */ ?>
+<?php /* Menú de cuenta de esta cabecera. */ ?>
         <?php if (!empty($viewer['id'])) require __DIR__ . '/../shared/AccountMenu.php'; ?>
         </nav>
     </header>
@@ -59,7 +56,6 @@
                     Registrar-me
                 </h1>
 
-                <!-- MOSTRAR ERRORES SI LOS HAY -->
                 <?php if (!empty($registerErrors)): ?>
                     <div class="form-message" data-state="error" role="alert">
                         <ul class="list-disc list-inside space-y-1">

@@ -2,16 +2,17 @@
 // Prepara el catálogo que se ve al entrar en la tienda. La ficha de una joya concreta se gestiona en ProductController.
 // Los cambios de filtros sin recargar la página pasan por el controlador AJAX.
 // Si hay un ID se muestra la ficha. En el listado se combinan preferencias, paginación y resumen de pedidos.
-// Carga las consultas para las joyas visibles, los filtros y la disponibilidad. require_once evita
-// repetir la carga.
+// El catálogo público filtra las joyas por disponibilidad.
 require_once __DIR__ . '/../../../model/CatalogModel.php';
 // Carga las consultas para el resumen de pedidos para la tienda.
 require_once __DIR__ . '/../../../model/ShopModel.php';
-// Carga las consultas para la lectura y escritura de artículos por ID.
+// Operaciones sobre una joya por su ID.
 require_once __DIR__ . '/../../../model/ArticleModel.php';
 
 if (isset($_GET['id'])) {
     // Delega la ficha de una joya concreta en el controlador de producto.
+    // El return posterior corta la ejecución de este archivo para que la ficha y el catálogo no se
+    // impriman en la misma respuesta.
     require __DIR__ . '/ProductController.php';
     return;
 }
@@ -44,8 +45,7 @@ function comprovarDades(?int $preferred): int {
             ]);
             return $articlesQt;
         }
-        header('Location: index.php?action=shop');
-        exit();
+        redirect('index.php?action=shop');
     }
     if (in_array($preferred, [6,12,24], true)) return $preferred;
     if (isset($_COOKIE['paginacio'])) {
@@ -69,7 +69,7 @@ $shopUserName = trim((string) ($_SESSION['user_nom'] ?? '')) ?: 'Usuari';
 $paginationParams = $_GET;
 // Lee las opciones de ordenación que comparten el catálogo y las preferencias de la cuenta.
 require_once __DIR__ . '/../../../config/shop_orders.php';
-// Carga las consultas para el perfil y los datos de la cuenta.
+// Datos del perfil del cliente.
 require_once __DIR__ . '/../../../model/AccountModel.php';
 $preferences = $isLoggedIn ? clientProfile((int) $_SESSION['user_id']) : [];
 $selectedOrder = $preferences['ordre_botiga'] ?? 'new';

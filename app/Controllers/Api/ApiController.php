@@ -10,6 +10,28 @@
 // carga.
 require_once __DIR__ . '/../../../lib/JwtHandler.php';
 
+/**
+ * La API admite cualquier valor JSON. Si el cuerpo está vacío, es inválido o contiene null, se usa un array vacío.
+ *
+ * @return mixed Datos JSON o una lista vacía si faltan o no se pueden decodificar.
+ */
+function apiRequestBody(): mixed
+{
+    // PHP deja el JSON fuera de $_POST. php://input permite leer el cuerpo y el segundo argumento
+    // convierte los objetos en arrays asociativos.
+    return json_decode(file_get_contents('php://input'), true) ?? [];
+}
+
+/**
+ * Responde con el error 405 de la API si el método no es POST.
+ *
+ * @return void Permite continuar únicamente con una petición POST.
+ */
+function requireApiPost(): void
+{
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') apiError('Mètode no permès', 405);
+}
+
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
@@ -65,6 +87,8 @@ function apiError(string $message, int $code = 400, mixed $errors = null): never
  */
 function getJwtPayload(): ?array {
     // Apache puede cambiar el nombre de la cabecera de autorización al reescribir la ruta.
+    // Tras una reescritura de Apache, la cabecera puede aparecer con el prefijo
+    // REDIRECT_. Por eso se consultan ambos nombres.
     $authHeader = $_SERVER['HTTP_AUTHORIZATION']
         ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION']
         ?? '';
@@ -72,6 +96,8 @@ function getJwtPayload(): ?array {
     if ($authHeader === '' && function_exists('apache_request_headers')) {
         $headers = apache_request_headers() ?: [];
         foreach ($headers as $name => $value) {
+            // Los nombres de las cabeceras HTTP admiten distintas combinaciones de mayúsculas.
+            // strcasecmp compara el nombre sin modificar el contenido del token.
             if (strcasecmp((string) $name, 'Authorization') === 0) {
                 $authHeader = (string) $value;
                 break;
@@ -82,6 +108,8 @@ function getJwtPayload(): ?array {
     if (!preg_match('/^Bearer\s+(.+)$/i', $authHeader, $matches)) {
         return null;
     }
+    // El primer grupo contiene solo el JWT. Bearer identifica el esquema de acceso
+    // y queda fuera de los datos que se verifican.
     return JwtHandler::validate($matches[1]);
 }
 

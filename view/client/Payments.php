@@ -1,16 +1,14 @@
 <?php
+/* legacyViewer adapta los datos de sesión a la plantilla antigua de pagos. El array vacío permite
+   calcular el nombre y las iniciales aunque falte viewer. */
 // Monta la sección de métodos de pago. ClientPayments contiene la presentación y los formularios de este apartado.
 /**
  * Client Payments - Mètodes de pagament
  */
-// Carga la estructura compartida del panel de cliente para reutilizar su navegación y presentación.
-// require_once evita repetir la carga.
+// ClientLayout muestra los métodos de pago junto al menú de la cuenta.
 require_once __DIR__ . '/ClientLayout.php';
 
-$userName = htmlspecialchars($viewer['name'] ?? 'Usuari');
-// substr toma los dos primeros bytes y strtoupper convierte las letras ASCII a mayúsculas. Por
-// ejemplo, Julia da JU.
-$userInitials = strtoupper(substr($viewer['name'] ?? 'U', 0, 2));
+[$userName, $userInitials] = \App\Helpers\Format::legacyViewer($viewer ?? []);
 $currentPage = 'payments';
 ?>
 <?php $clientContent = <<<'HTML'
@@ -34,5 +32,5 @@ $currentPage = 'payments';
 <a href="#" class="flex h-[58px] items-center justify-center rounded-xl border-2 border-dashed border-white text-xs font-medium text-colorPrimary transition-colors hover:bg-white/40">+&nbsp; Afegir mètode de pagament</a>
 <p class="text-[11px] text-label">Pagaments segurs i xifrats. Mai mostrem les dades completes de la targeta.</p>
 HTML;
-// Carga la estructura compartida del panel de cliente para reutilizar su navegación y presentación.
+// ClientLayout muestra los métodos de pago junto al menú de la cuenta.
 require __DIR__ . '/ClientLayout.php';

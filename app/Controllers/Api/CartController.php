@@ -3,6 +3,8 @@
 use App\Services\Cart;
 
 // Conserva las claves JSON que consume public/js/shop.js.
+// La consulta de la cesta se admite por GET. Las operaciones que cambian cantidades requieren
+// POST.
 if ($action !== 'cart_get' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     ajaxError('Método no permitido', 405);
 }

@@ -13,18 +13,17 @@
  */
 
 // Procesar TODO antes de cualquier output
-// Carga las consultas para las cuentas, las credenciales y los accesos persistentes. require_once
-// evita repetir la carga.
+// Consultas de usuarios y sesiones recordadas.
 require_once __DIR__ . '/../../../model/UserModel.php';
 
 // Si s'arriba des del modal de preferits, tornar a la botiga després del registre.
 if (($_GET['redirect'] ?? '') === 'shop') {
+    // Guardar el destino en sesión permite volver a la tienda después de enviar el formulario aunque
+    // se pierda la consulta inicial.
     $_SESSION['redirect_after_register'] = 'index.php?action=shop';
 }
 
-// ============================================================
 // PROCESAR FORMULARIO REGISTRO (POST)
-// ============================================================
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     // Validamos el formulario antes de crear la cuenta.
     if (!hash_equals($_SESSION['csrf_token'] ?? '', $_POST['csrf_token'] ?? '')) {
@@ -36,44 +35,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $password = $_POST["password"] ?? '';
     $confirmPassword = $_POST["confirm_password"] ?? '';
     
-    $errors = [];
-    
-    // Validaciones
-    if ($nom === '' || strlen($nom) < 2) {
-        $errors[] = "El nom ha de tenir almenys 2 caràcters.";
-    } elseif (strlen($nom) > 100) {
-        $errors[] = "El nom és massa llarg (màxim 100 caràcters).";
-    }
-    
-    if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $errors[] = "Email no vàlid.";
-    } elseif (strlen($email) > 255) {
-        $errors[] = "Email massa llarg.";
-    }
-    
-    if ($password === '' || strlen($password) < 8) {
-        $errors[] = "La contrasenya ha de tenir almenys 8 caràcters.";
-    } elseif (strlen($password) > 72) {
-        $errors[] = "La contrasenya és massa llarga (màxim 72 caràcters).";
-    }
-    
-    if ($password !== $confirmPassword) {
-        $errors[] = "Les contrasenyes no coincideixen.";
-    }
-    
-    if (!preg_match('/[A-Z]/', $password)) {
-        $errors[] = "La contrasenya ha de contenir almenys una majúscula.";
-    }
-    if (!preg_match('/[a-z]/', $password)) {
-        $errors[] = "La contrasenya ha de contenir almenys una minúscula.";
-    }
-    if (!preg_match('/[0-9]/', $password)) {
-        $errors[] = "La contrasenya ha de contenir almenys un número.";
-    }
-    
-    if (empty($errors) && emailExists($email)) {
-        $errors[] = "Aquest email ja està registrat.";
-    }
+    $errors = \App\Services\AccountRules::registration($nom, $email, $password, $confirmPassword);
     
     if (!empty($errors)) {
         $registerErrors = $errors;
@@ -98,8 +60,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $redirectUrl = $_SESSION['redirect_after_register'] ?? 'index.php?action=shop';
             unset($_SESSION['redirect_after_register']);
 
-            header('Location: ' . $redirectUrl);
-            exit;
+            redirect($redirectUrl);
         }
     }
     }

@@ -1,13 +1,13 @@
 <?php
 // Acceso a artículos para la API. El total permite calcular la paginación sin tener que descargar todas las filas en cada solicitud.
-// Carga las consultas para la lectura y escritura de artículos por ID. require_once evita repetir la
+// Operaciones sobre una joya por su ID. require_once evita repetir la
 // carga.
 require_once __DIR__ . '/ArticleModel.php';
 
 /**
  * Aplica búsqueda, orden y límites a la consulta de la API.
  *
- * @param int $limit Máximo de registros, por ejemplo 6.
+ * @param int $limit Máximo de registros.
  * @param int $offset Filas que se omiten, por ejemplo 6 para la segunda página de seis.
  * @param string $search Texto de búsqueda, vacío para omitir el filtro.
  * @param string $sort Campo de ordenación, por ejemplo id.
@@ -18,20 +18,11 @@ function getArticlesApi(int $limit, int $offset, string $search = '', string $so
     $db = Database::getConnection();
     if (!$db) return [];
 
-    $allowedSort = ['id', 'titol', 'preu'];
-    $sort = in_array($sort, $allowedSort) ? $sort : 'id';
-    // Normalizamos el orden a mayúsculas para comparar asc y ASC del mismo modo.
-    $order = strtoupper($order) === 'ASC' ? 'ASC' : 'DESC';
+    // Los parámetros de PDO representan valores. Para ordenar por una columna hay que elegir su nombre
+    // entre los admitidos.
+    [$sort, $order] = articleOrdering($sort, $order);
 
-    $where = '';
-    $params = [];
-
-    if ($search !== '') {
-        // Cada aparición del término necesita su propio marcador en las consultas preparadas de MySQL.
-        $where = 'WHERE titol LIKE :search_title OR cos LIKE :search_body';
-        $params[':search_title'] = "%$search%";
-        $params[':search_body'] = "%$search%";
-    }
+    [$where, $params] = apiArticleSearch($search);
 
     $sql = "SELECT id, titol, cos, preu, imatge FROM articles $where ORDER BY $sort $order LIMIT :limit OFFSET :offset";
     $stmt = $db->prepare($sql);
@@ -56,14 +47,7 @@ function getTotalArticlesApi(string $search = ''): int {
     $db = Database::getConnection();
     if (!$db) return 0;
 
-    $params = [];
-    $where = '';
-
-    if ($search !== '') {
-        $where = 'WHERE titol LIKE :search_title OR cos LIKE :search_body';
-        $params[':search_title'] = "%$search%";
-        $params[':search_body'] = "%$search%";
-    }
+    [$where, $params] = apiArticleSearch($search);
 
     $sql = "SELECT COUNT(*) FROM articles $where";
     $stmt = $db->prepare($sql);
@@ -89,4 +73,21 @@ function modifyArticleApi(array $data): bool
 
     $stmt = Database::getConnection()->prepare('UPDATE articles SET titol=?, cos=?, preu=?, imatge=? WHERE id=?');
     return $stmt->execute([$data['titol'], $data['cos'], $data['preu'], $data['imatge'], $data['id']]);
+}
+
+/**
+ * La consulta de resultados y el recuento usan el mismo filtro para que la última página coincida con el total.
+ *
+ * @param string $search Texto que se busca en el título o la descripción.
+ * @return array Par de cláusula WHERE y parámetros para PDO.
+ */
+function apiArticleSearch(string $search): array
+{
+    // MySQL necesita un marcador independiente para cada aparición del término.
+    if ($search === '') return ['', []];
+
+    return [
+        'WHERE titol LIKE :search_title OR cos LIKE :search_body',
+        [':search_title' => "%$search%", ':search_body' => "%$search%"],
+    ];
 }

@@ -8,11 +8,18 @@
   'use strict';
 
   // Direcciones y tarjetas comparten la confirmación, también al enviar con el teclado.
+  // Escuchar submit en el documento permite confirmar también los envíos con el teclado y los de
+  // formularios añadidos después.
   document.addEventListener('submit', function (event) {
     const message = event.target.dataset.confirm;
     if (message && !window.confirm(message)) event.preventDefault();
   });
 
+  /**
+   * El texto junto al interruptor debe reflejar su estado incluso al recuperar el formulario.
+   * @param {HTMLInputElement} input Casilla que controla la etiqueta.
+   * @returns {void}
+   */
   function syncSwitchLabel(input) {
     var label = input.closest('.jd-detail') || input.closest('label');
     var target = label ? label.querySelector('[data-switch-label]') : null;
@@ -24,6 +31,11 @@
       : (input.dataset.off || 'No disponible');
   }
 
+  /**
+   * Conecta los interruptores del fragmento recibido.
+   * @param {ParentNode} root Contenedor que se recorre.
+   * @returns {void}
+   */
   function initSwitches(root) {
     (root || document).querySelectorAll('[data-switch]').forEach(syncSwitchLabel);
   }

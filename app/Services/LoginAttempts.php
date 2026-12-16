@@ -3,17 +3,20 @@
 
 namespace App\Services;
 
+/** Gestiona el contador de fallos y decide cuándo pedir el captcha. */
 final class LoginAttempts
 {
     public const LIMIT = 3;
 
     /**
-     * Comprueba los fallos acumulados al iniciar sesión.
+     * Decide si el siguiente intento de acceso necesita resolver el captcha.
      *
      * @return bool true si hay que resolver el captcha.
      */
     public static function requiresCaptcha(): bool
     {
+        // Usar el mismo umbral para decidir cuándo pedir el desafío evita dispersar el número de intentos
+        // por los formularios.
         return ($_SESSION['loginTries'] ?? 0) >= self::LIMIT;
     }
 

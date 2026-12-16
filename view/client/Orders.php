@@ -1,16 +1,14 @@
 <?php
+/* legacyViewer adapta los datos de sesión a la plantilla antigua de pedidos. El array vacío
+   permite calcular el nombre y las iniciales aunque falte viewer. */
 // Entrada del historial de compras. ClientOrders presenta los pedidos dentro de la estructura común de la cuenta.
 /**
  * Client Orders - Gestió de comandes
  */
-// Carga la estructura compartida del panel de cliente para reutilizar su navegación y presentación.
-// require_once evita repetir la carga.
+// ClientLayout muestra los pedidos junto al menú de la cuenta.
 require_once __DIR__ . '/ClientLayout.php';
 
-$userName = htmlspecialchars($viewer['name'] ?? 'Usuari');
-// substr toma los dos primeros bytes y strtoupper convierte las letras ASCII a mayúsculas. Por
-// ejemplo, Julia da JU.
-$userInitials = strtoupper(substr($viewer['name'] ?? 'U', 0, 2));
+[$userName, $userInitials] = \App\Helpers\Format::legacyViewer($viewer ?? []);
 $currentPage = 'orders';
 ?>
 <?php $clientContent = <<<'HTML'
@@ -46,5 +44,5 @@ $currentPage = 'orders';
   <section class="rounded-xl border border-card-line bg-white shadow-card !rounded-xl p-4"><p class="text-[9.5px] uppercase tracking-wide text-label">Mètode de pagament</p><p class="mt-2 text-[13px] font-medium">Visa •••• 4417</p><p class="mt-1 text-xs text-muted">Caduca 08/28</p><a href="index.php?action=client&client_page=payments" class="mt-1 inline-block text-xs font-medium text-colorPrimary hover:underline">Canviar</a></section>
 </div>
 HTML;
-// Carga la estructura compartida del panel de cliente para reutilizar su navegación y presentación.
+// ClientLayout muestra los pedidos junto al menú de la cuenta.
 require __DIR__ . '/ClientLayout.php';

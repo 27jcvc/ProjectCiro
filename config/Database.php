@@ -14,6 +14,8 @@
 
 // FIX: si config/.env falta o no se puede leer, parse_ini_file() devolvía false y se generaban warnings al acceder a $env['...']. Ahora se valida la existencia y se usa un array vacío como fallback.
 $envPath = __DIR__ . '/.env';
+// La comprobación is_file permite prescindir del archivo local cuando la configuración procede del
+// entorno.
 $env = is_file($envPath) ? (parse_ini_file($envPath) ?: []) : [];
 
 // Lee una variable de entorno (getenv con fallback a $_ENV/$_SERVER). Devuelve null si no existe o está vacía.
@@ -55,6 +57,19 @@ unset($readEnv);
  */
 class Database
 {
+    /**
+     * Comprueba las tablas opcionales en instalaciones con esquemas anteriores.
+     *
+     * @param PDO $connection Conexión del modelo.
+     * @param string $table Nombre interno de la tabla.
+     * @return bool Indica si el esquema contiene una coincidencia.
+     * @throws PDOException Si MySQL rechaza la consulta.
+     */
+    public static function hasTable(PDO $connection, string $table): bool
+    {
+        return (bool) $connection->query('SHOW TABLES LIKE ' . $connection->quote($table))->fetchColumn();
+    }
+
     /**
      * Obtiene una conexión PDO configurada de forma segura
      * Configura atributos críticos de seguridad:
@@ -113,7 +128,7 @@ class Database
      * 1. db_schema.sql - Estructura de la BD (tablas, índices, FKs)
      * 2. db_seed.sql - Datos iniciales / de ejemplo
      *
-     * @return void No devuelve ningún valor.
+     * @return void
      */
     public static function inicialize(): void
     {
@@ -164,7 +179,7 @@ class Database
      * @param PDO $cn Conexión a la base de datos.
      * @param string $name Nombre completo, por ejemplo Ana Puig.
      * @param array $columns Definiciones de columnas, por ejemplo nombre y tipo SQL.
-     * @return void No devuelve ningún valor.
+     * @return void
      */
     private static function ensureFields(PDO $cn, string $name, array $columns): void
     {
@@ -196,7 +211,7 @@ class Database
      * Ejecuta solo el esquema de la base de datos (db_schema.sql)
      * Crea tablas, índices, foreign keys, etc.
      *
-     * @return void No devuelve ningún valor.
+     * @return void
      */
     public static function runSchema(): void
     {
@@ -207,7 +222,7 @@ class Database
      * Ejecuta solo los datos semilla (db_seed.sql)
      * Inserta datos iniciales / de ejemplo
      *
-     * @return void No devuelve ningún valor.
+     * @return void
      */
     public static function runSeed(): void
     {
@@ -218,7 +233,7 @@ class Database
      * Ejecuta un archivo SQL
      *
      * @param string $filename Nombre del archivo SQL.
-     * @return void No devuelve ningún valor.
+     * @return void
      */
     private static function executeSqlFile(string $filename): void
     {
@@ -245,19 +260,3 @@ class Database
         }
     }
 }
-
-/**
- * EJEMPLO DE USO CON bindParam() Y bindValue()
- * 
- * // bindValue: vincula VALOR (se evalúa ahora)
- * $stmt = $pdo->prepare('SELECT * FROM usuarios WHERE id = :id');
- * $stmt->bindValue(':id', $id, PDO::PARAM_INT);
- * $stmt->execute();
- * 
- * // bindParam: vincula VARIABLE POR REFERENCIA (se evalúa en execute())
- * $stmt = $pdo->prepare('INSERT INTO logs (mensaje) VALUES (:msg)');
- * $stmt->bindParam(':msg', $mensaje, PDO::PARAM_STR);
- * foreach ($mensajes as $mensaje) {
- *     $stmt->execute(); // $mensaje cambia en cada iteración
- * }
- */

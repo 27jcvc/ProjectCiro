@@ -1,7 +1,8 @@
 <?php
+/* Recibir un Article tipado permite usar los mismos métodos de acceso para cada tarjeta sin
+   depender de los nombres de las columnas SQL. */
 // Genera las tarjetas de la primera carga. Conserva los mismos atributos de acción que shop-catalog.js para que los botones funcionen al paginar.
 // Carga la clase que representa una joya con su identificador, nombre, precio y demás datos.
-// require_once evita repetir la carga.
 require_once __DIR__ . '/../../model/Article.php';
 /**
  * ArticlesPage.php - Renderizado de artículos y paginación de la tienda.
@@ -60,7 +61,7 @@ function renderArticleCard(Article $article): string
  * Renderiza las tarjetas de artículos dentro del grid ya existente en la vista.
  *
  * @param array $articles Colección de joyas que se muestran en la sección.
- * @return void No devuelve ningún valor.
+ * @return void
  */
 function renderArticleSection(array $articles): void
 {
@@ -92,8 +93,8 @@ function renderArticleSection(array $articles): void
  * @param int $currentPage Página activa, por ejemplo 2.
  * @param int $nPages Total de páginas disponibles.
  * @param array $opt_per_pagina Tamaños que ofrece el selector, por ejemplo [6, 12].
- * @param array $params Parámetros actuales del catálogo, por ejemplo ['p' => 1, 'qt_pagines' => 6].
- * @return void No devuelve ningún valor.
+ * @param array $params Filtros y página actuales, por ejemplo ['p' => 1, 'qt_pagines' => 6].
+ * @return void
  */
 function imprimirPaginacionCompleta(int $articles_per_pagina, int $currentPage, int $nPages, array $opt_per_pagina, array $params): void
 {
@@ -189,11 +190,11 @@ function imprimirPaginacionCompleta(int $articles_per_pagina, int $currentPage, 
     echo '</section>';
 }
 /**
- * Aplica los cambios a los filtros actuales y codifica los parámetros para el enlace.
+ * Al cambiar de página se conservan los filtros que el visitante ya había elegido.
  *
- * @param array $params Parámetros actuales del catálogo, por ejemplo ['p' => 1, 'qt_pagines' => 6].
- * @param array $canvis Claves que se sustituyen, por ejemplo ['p' => 2] para ir a la segunda página.
- * @return string Consulta que empieza por ? y conserva los filtros válidos.
+ * @param array $params Filtros y página actuales, por ejemplo ['p' => 1, 'qt_pagines' => 6].
+ * @param array $canvis Valores que cambian, por ejemplo ['p' => 2] para ir a la segunda página.
+ * @return string Parte del enlace que sigue a la ruta, incluido el signo de interrogación.
  */
 function urlPaginacio(array $params, array $canvis): string
 {

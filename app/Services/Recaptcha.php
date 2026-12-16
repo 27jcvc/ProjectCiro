@@ -4,6 +4,7 @@
 
 namespace App\Services;
 
+/** Separa la verificación remota del modo de pruebas. */
 final class Recaptcha
 {
     private const ENDPOINT = 'https://www.google.com/recaptcha/api/siteverify';
@@ -29,6 +30,8 @@ final class Recaptcha
     public static function configured(): self
     {
         $path = __DIR__ . '/../../config/.recaptcha.ini';
+        // Comprobar primero la existencia del archivo permite tratar la configuración ausente sin provocar
+        // un aviso de lectura.
         $config = is_file($path) ? (parse_ini_file($path, false, INI_SCANNER_RAW) ?: []) : [];
         $read = static fn(string $name): string => trim(getenv($name) ?: ($config[$name] ?? ''));
         $site = $read('RECAPTCHA_SITE_KEY');

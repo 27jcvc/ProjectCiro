@@ -1,4 +1,5 @@
 /* Única entrada de Tailwind. Incluye las tarjetas generadas por AJAX y las vistas PHP. */
+/* source(none) limita la detección de clases a las rutas declaradas con @source y evita explorar dependencias ajenas a las vistas. */
 @import "tailwindcss" source(none);
 @source "../js/**/*.js";
 @source "../../app/**/*.php";

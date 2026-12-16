@@ -17,10 +17,12 @@
 (function() {
     'use strict';
 
-    // ============================================================
-    // CONFIGURACIÓ
-    // ============================================================
     // Si el servidor de imágenes no responde, queda visible el nombre de la joya.
+    /**
+     * Oculta la imagen fallida para mostrar su alternativa.
+     * @param {HTMLImageElement} image Foto que no se pudo cargar.
+     * @returns {void}
+     */
     const hideBrokenPhoto = image => {
         if (image.matches?.('.jewel-photo img') && image.complete && !image.naturalWidth) image.remove();
     };
@@ -46,26 +48,26 @@
         }
     };
 
-    // ============================================================
     // UTILITATS GENERALS I D'ACCESSIBILITAT
-    // ============================================================
 
     /**
-     * Escape HTML per prevenir XSS
-     * @param {string} text 
-     * @returns {string}
+     * Codifica texto antes de interpolarlo en el HTML.
+     * @param {string} text Texto de origen.
+     * @returns {string} Texto escapado.
      */
     function escapeHtml(text) {
         if (text === null || text === undefined) return '';
         const div = document.createElement('div');
+        // Al asignar texto al nodo, el navegador trata las etiquetas como caracteres. Leer después
+        // innerHTML devuelve el texto escapado.
         div.textContent = String(text);
         return div.innerHTML;
     }
 
     /**
-     * Format preu en euros
-     * @param {number} price 
-     * @returns {string}
+     * Aplica el formato monetario de la tienda.
+     * @param {number} price Importe en euros.
+     * @returns {string} Importe localizado.
      */
     function formatPrice(price) {
         return new Intl.NumberFormat('ca-ES', {
@@ -76,9 +78,10 @@
     }
 
     /**
-     * Anuncia missatge a lectors de pantalla via regió viva
-     * @param {string} message - Missatge a anunciar
-     * @param {'polite'|'assertive'} priority - Prioritat
+     * Comunica cambios sin mover el foco.
+     * @param {string} message Aviso para lectores de pantalla.
+     * @param {string} [priority] Prioridad de la región viva.
+     * @returns {void}
      */
     function announce(message, priority = 'polite') {
         const status = document.getElementById('cart-status') || createLiveRegion();
@@ -91,8 +94,8 @@
     }
 
     /**
-     * Crea regió viva si no existeix
-     * @returns {HTMLElement}
+     * Prepara el destino de avisos accesibles.
+     * @returns {HTMLElement} Región disponible para anuncios.
      */
     function createLiveRegion() {
         const region = document.createElement('div');
@@ -106,9 +109,11 @@
     }
 
     /**
-     * Mostra notificació toast accessible (amb protecció XSS)
-     * @param {string} message 
-     * @param {string} type - 'success', 'error', 'info', 'warning'
+     * Muestra un aviso temporal de la tienda.
+     * @param {string} message Texto visible.
+     * @param {string} [type] Estilo del aviso.
+     * @param {string} [destination] Destino asociado al aviso.
+     * @returns {void}
      */
     function showToast(message, type = 'info', destination = '') {
         let container = document.getElementById('toast-container');
@@ -179,7 +184,9 @@
     }
 
     /**
-     * Actualitza badge del carret al header
+     * Refleja la cantidad actual de la cesta en la cabecera.
+     * @param {number} count Unidades de la cesta.
+     * @returns {void}
      */
     function updateCartBadge(count) {
         const badge = document.getElementById('cart-badge');
@@ -193,7 +200,9 @@
     }
 
     /**
-     * Actualitza badge de la wishlist al header
+     * Refleja los favoritos en la cabecera.
+     * @param {number} count Joyas guardadas.
+     * @returns {void}
      */
     function updateWishlistBadge(count) {
         const badge = document.getElementById('wishlist-badge');
@@ -212,6 +221,11 @@
 
     // La cabecera, el catálogo y la ficha reutilizan el mismo aviso de Drawers.php.
     // trigger identifica el botón que abrió el aviso para recuperar el foco al cerrar.
+    /**
+     * Solicita identificación y conserva el control que abrió el diálogo.
+     * @param {?HTMLElement} [trigger] Control de origen.
+     * @returns {void}
+     */
     function openAuthModal(trigger = null) {
         if (document.querySelector('#wishlist-drawer:not(.invisible)')) closeWishlist();
         if (document.querySelector('#cart-drawer:not(.invisible)')) closeCart();
@@ -225,6 +239,10 @@
         if (loginLink) loginLink.focus();
     }
 
+    /**
+     * Cierra el aviso de acceso y gestiona el foco.
+     * @returns {void}
+     */
     function closeAuthModal() {
         const modal = document.getElementById('auth-modal');
         if (!modal || modal.classList.contains('hidden')) return;
@@ -238,6 +256,10 @@
     }
 
     // Registra los controles de cierre una sola vez, aunque el aviso se abra varias veces.
+    /**
+     * Conecta las acciones y el teclado del diálogo de acceso.
+     * @returns {void}
+     */
     function initAuthModal() {
         const modal = document.getElementById('auth-modal');
         if (!modal) return;
@@ -262,7 +284,9 @@
     }
 
     /**
-     * Actualitza botons de wishlist (normalitzant IDs a Number)
+     * Sincroniza los corazones de las tarjetas visibles.
+     * @param {Array} wishlistIds Identificadores favoritos.
+     * @returns {void}
      */
     function updateWishlistButtons(wishlistIds) {
         const normalizedIds = (wishlistIds || []).map(Number);
@@ -281,9 +305,7 @@
         });
     }
 
-    // ============================================================
     // PETICIONS AJAX
-    // ============================================================
 
     /**
      * AjaxController lee ajax_action para decidir qué operación ejecutar.
@@ -295,6 +317,14 @@
      */
     // Punto común de las llamadas al servidor. action selecciona la operación de AjaxController.
     // La función devuelve una promesa, así que el llamador usa await antes de leer el resultado.
+    /**
+     * Envía datos al controlador AJAX y decodifica su respuesta.
+     * @param {string} action Acción solicitada.
+     * @param {Object} [data] Campos de la petición.
+     * @param {string} [method] Método HTTP.
+     * @returns {Promise<Object>} Respuesta JSON.
+     * @throws {Error} Si la petición falla o el cuerpo no contiene JSON válido.
+     */
     async function ajax(action, data = {}, method = 'POST') {
         if (method === 'GET') {
             const params = new URLSearchParams({ ajax_action: action, ...data });
@@ -322,9 +352,7 @@
         return response.json();
     }
 
-    // ============================================================
     // CARRET
-    // ============================================================
 
     // Un solo listener cubre las tarjetas del servidor y las que sustituye la paginación AJAX.
     document.addEventListener('click', event => {
@@ -337,6 +365,13 @@
         }
     });
 
+    /**
+     * Añade unidades y comunica el cambio a los paneles.
+     * @param {number} articleId ID de la joya.
+     * @param {number} [quantity=1] Unidades añadidas.
+     * @param {?HTMLElement} [button] Botón que se desactiva durante la petición.
+     * @returns {Promise<void>} Fin de la petición.
+     */
     window.addToCart = async function(articleId, quantity = 1, button = null) {
         let originalHtml = '';
         if (button) {
@@ -350,8 +385,7 @@
             const result = await ajax('cart_add', { article_id: articleId, quantity });
 
             if (result.success) {
-                state.cart = result.data.cart || [];
-                updateCartBadge(result.data.cart_count);
+                syncCart(result.data.cart, result.data.cart_count);
                 showToast(`Afegit al carret: ${result.data.item?.titol || 'Article'}`, 'success', 'cart');
                 announce(`Article afegit al carret. Total: ${result.data.cart_count} articles.`);
 
@@ -372,15 +406,17 @@
     };
 
     /**
-     * Actualitza quantitat al carret
+     * Sustituye la cantidad de una línea.
+     * @param {number} articleId ID de la joya.
+     * @param {number} quantity Nueva cantidad.
+     * @returns {Promise<void>} Fin de la actualización.
      */
     window.updateCartQuantity = async function(articleId, quantity) {
         try {
             const result = await ajax('cart_update', { article_id: articleId, quantity });
 
             if (result.success) {
-                state.cart = result.data.cart || [];
-                updateCartBadge(result.data.cart_count);
+                syncCart(result.data.cart, result.data.cart_count);
                 showToast('Carret actualitzat', 'success');
                 window.dispatchEvent(new CustomEvent('cart:updated', { detail: result.data }));
             } else {
@@ -393,15 +429,16 @@
     };
 
     /**
-     * Elimina del carret
+     * Retira una línea y notifica el cambio.
+     * @param {number} articleId ID de la joya.
+     * @returns {Promise<void>} Fin de la retirada.
      */
     window.removeFromCart = async function(articleId) {
         try {
             const result = await ajax('cart_remove', { article_id: articleId });
 
             if (result.success) {
-                state.cart = result.data.cart || [];
-                updateCartBadge(result.data.cart_count);
+                syncCart(result.data.cart, result.data.cart_count);
                 showToast('Eliminat del carret', 'info');
                 window.dispatchEvent(new CustomEvent('cart:updated', { detail: result.data }));
             } else {
@@ -414,27 +451,42 @@
     };
 
     /**
-     * Carrega carret a l'inici
+     * La consulta de cesta devuelve count y las modificaciones devuelven cart_count. El llamador selecciona el dato correcto.
+     * @param {Object} cart Líneas devueltas por el servidor.
+     * @param {number} count Unidades devueltas por la acción.
+     * @returns {void}
+     */
+    function syncCart(cart, count) {
+        state.cart = cart || [];
+        updateCartBadge(count);
+    }
+
+    /**
+     * Recupera el estado inicial de la cesta.
+     * @returns {Promise<void>} Estado procesado.
      */
     async function loadCart() {
         try {
             const result = await ajax('cart_get', {}, 'GET');
             if (result.success) {
-                state.cart = result.data.cart || [];
-                updateCartBadge(result.data.count);
+                syncCart(result.data.cart, result.data.count);
             }
         } catch (error) {
             console.error('Error loadCart:', error);
         }
     }
 
-    // ============================================================
     // WISHLIST / FAVORITS
-    // ============================================================
 
     // Guarda los ID que ya tienen una petición en curso para evitar enviar dos cambios por doble clic.
     // Cada ID es independiente, de modo que se puede seguir interactuando con otras joyas.
     const pendingFavorites = new Set();
+    /**
+     * Cambia la pertenencia a favoritos.
+     * @param {number} articleId ID de la joya.
+     * @param {?HTMLElement} [button] Control que inició el cambio.
+     * @returns {Promise<void>} Fin de la petición.
+     */
     window.toggleWishlist = async function(articleId, button = null) {
         if (!state.loggedIn) {
             openAuthModal(button);
@@ -484,6 +536,10 @@
         }
     };
 
+    /**
+     * Recupera favoritos para marcar las tarjetas.
+     * @returns {Promise<void>} Estado procesado.
+     */
     async function loadWishlist() {
         if (!state.loggedIn) {
             state.wishlist = [];
@@ -516,9 +572,6 @@
         state, ajax, escapeHtml, formatPrice, updateWishlistButtons, showToast, announce
     });
 
-    // ============================================================
-    // INICIALITZACIÓ
-    // ============================================================
 
     document.addEventListener('DOMContentLoaded', async () => {
         // Carregar carret i wishlist (els articles inicials ja els pinta PHP)
@@ -567,6 +620,10 @@
         const filterToggle = document.getElementById('filter-toggle');
         const categoryFilters = document.getElementById('category-filters');
         if (filterToggle && categoryFilters) {
+            /**
+             * Cierra los filtros de la tienda.
+             * @returns {void}
+             */
             const closeFilters = () => {
                 categoryFilters.classList.add('hidden');
                 filterToggle.setAttribute('aria-expanded', 'false');
@@ -635,13 +692,19 @@
         initAuthModal();
     });
 
-    // ============================================================
     // TOOLTIPS ACCESSIBLES (DELEGACIÓ SEGURA)
-    // ============================================================
 
+    /**
+     * Activa las ayudas por foco o puntero.
+     * @returns {void}
+     */
     function initAccessibleTooltips() {
         let activeTooltip = null;
 
+        /**
+         * Retira la ayuda activa.
+         * @returns {void}
+         */
         function removeTooltip() {
             if (activeTooltip) {
                 activeTooltip.remove();
@@ -649,6 +712,11 @@
             }
         }
 
+        /**
+         * Posiciona la ayuda del elemento activo.
+         * @param {HTMLElement} target Control con texto de ayuda.
+         * @returns {void}
+         */
         function showTooltip(target) {
             removeTooltip();
             const label = target.getAttribute('data-tooltip');

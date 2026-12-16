@@ -1,4 +1,6 @@
-<?php /* Menú de cuenta compartido. account.js coloca el panel con respecto al botón que lo abre. */ ?>
+<?php /* trim elimina los espacios antes de aplicar el nombre alternativo, de modo que un nombre en
+   blanco también recibe iniciales. */
+/* Menú de cuenta compartido. account.js coloca el panel con respecto al botón que lo abre. */ ?>
 <?php
 $accountName = trim((string) ($viewer['name'] ?? '')) ?: 'Usuari';
 $accountEmail = (string) ($viewer['email'] ?? '');
