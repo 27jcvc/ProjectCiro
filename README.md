@@ -43,8 +43,10 @@ Desde la raíz, en PowerShell con XAMPP y Node.js 22 o posterior instalado, ejec
 C:\xampp\php\php.exe tests/mvc.php
 C:\xampp\php\php.exe tests/assets.php
 C:\xampp\php\php.exe tests/rules.php
+
 node tests/auth-form.mjs
 node tests/http.mjs
+```
 
 ## Arquitectura y mantenimiento
 
